@@ -1,0 +1,354 @@
+import CoreGraphics
+import Foundation
+import TopSwitchCore
+
+private var passedCount = 0
+private var failedCount = 0
+
+private func runTest(_ name: String, _ block: () throws -> Void) {
+    do {
+        try block()
+        passedCount += 1
+        print("PASS: \(name)")
+    } catch {
+        failedCount += 1
+        fputs("FAIL: \(name) -> \(error)\n", stderr)
+    }
+}
+
+private struct AssertionError: Error, CustomStringConvertible {
+    let description: String
+}
+
+private func expectEqual<T: Equatable>(_ actual: T, _ expected: T, _ message: String = "", file: String = #fileID, line: Int = #line) throws {
+    guard actual == expected else {
+        throw AssertionError(description: "\(file):\(line) \(message) expected=\(expected) actual=\(actual)")
+    }
+}
+
+private func expectTrue(_ condition: Bool, _ message: String = "", file: String = #fileID, line: Int = #line) throws {
+    guard condition else {
+        throw AssertionError(description: "\(file):\(line) \(message) expected true")
+    }
+}
+
+private func expectFalse(_ condition: Bool, _ message: String = "", file: String = #fileID, line: Int = #line) throws {
+    guard !condition else {
+        throw AssertionError(description: "\(file):\(line) \(message) expected false")
+    }
+}
+
+// MARK: - MenuBarGeometry Tests
+
+runTest("MenuBarGeometry: single standard screen and corners") {
+    let primary = ScreenDescriptor(
+        cocoaFrame: CGRect(x: 0, y: 0, width: 1440, height: 900),
+        visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 875),
+        safeAreaTop: 0,
+        statusBarThickness: 24
+    )
+    let regions = MenuBarHitTester.regions(from: [primary])
+    try expectEqual(regions.count, 1)
+    try expectEqual(regions[0].menuBarQuartzRect, CGRect(x: 0, y: 0, width: 1440, height: 25))
+
+    try expectTrue(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 0, y: 0), regions: regions), "top-left corner")
+    try expectTrue(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 720, y: 12), regions: regions), "middle")
+    try expectTrue(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 1440, y: 0), regions: regions), "top-right corner")
+    try expectTrue(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 1440, y: 25), regions: regions), "bottom-right edge")
+    try expectFalse(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 720, y: 26), regions: regions), "below menu bar")
+}
+
+runTest("MenuBarGeometry: notched MacBook screen and fullscreen space") {
+    let notchedFullscreen = ScreenDescriptor(
+        cocoaFrame: CGRect(x: 0, y: 0, width: 1512, height: 982),
+        visibleFrame: CGRect(x: 0, y: 0, width: 1512, height: 982), // fullscreen space has visibleFrame == frame
+        safeAreaTop: 37,
+        statusBarThickness: 24
+    )
+    let regions = MenuBarHitTester.regions(from: [notchedFullscreen])
+    try expectEqual(regions[0].menuBarQuartzRect, CGRect(x: 0, y: 0, width: 1512, height: 37))
+    try expectTrue(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 800, y: 36), regions: regions))
+    try expectFalse(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 800, y: 38), regions: regions))
+
+    let standardFullscreen = ScreenDescriptor(
+        cocoaFrame: CGRect(x: 0, y: 0, width: 1920, height: 1080),
+        visibleFrame: CGRect(x: 0, y: 0, width: 1920, height: 1080),
+        safeAreaTop: 0,
+        statusBarThickness: 24
+    )
+    let fallbackRegions = MenuBarHitTester.regions(from: [standardFullscreen])
+    try expectEqual(fallbackRegions[0].menuBarQuartzRect.height, 24)
+    try expectTrue(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 100, y: 10), regions: fallbackRegions))
+}
+
+runTest("MenuBarGeometry: multi-monitor horizontal, above, and below") {
+    let primary = ScreenDescriptor(
+        cocoaFrame: CGRect(x: 0, y: 0, width: 1512, height: 982),
+        visibleFrame: CGRect(x: 0, y: 0, width: 1512, height: 945),
+        safeAreaTop: 37,
+        statusBarThickness: 24
+    )
+    let rightTaller = ScreenDescriptor(
+        cocoaFrame: CGRect(x: 1512, y: 0, width: 2560, height: 1440),
+        visibleFrame: CGRect(x: 1512, y: 0, width: 2560, height: 1415),
+        safeAreaTop: 0,
+        statusBarThickness: 24
+    )
+    let aboveScreen = ScreenDescriptor(
+        cocoaFrame: CGRect(x: 0, y: 982, width: 1920, height: 1080),
+        visibleFrame: CGRect(x: 0, y: 982, width: 1920, height: 1055),
+        safeAreaTop: 0,
+        statusBarThickness: 24
+    )
+    let belowScreen = ScreenDescriptor(
+        cocoaFrame: CGRect(x: 0, y: -1080, width: 1920, height: 1080),
+        visibleFrame: CGRect(x: 0, y: -1080, width: 1920, height: 1055),
+        safeAreaTop: 0,
+        statusBarThickness: 24
+    )
+
+    let regions = MenuBarHitTester.regions(from: [primary, rightTaller, aboveScreen, belowScreen])
+    try expectEqual(regions.count, 4)
+
+    // rightTaller quartzMinY = 982 - 1440 = -458
+    try expectEqual(regions[1].menuBarQuartzRect, CGRect(x: 1512, y: -458, width: 2560, height: 25))
+    try expectTrue(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 2000, y: -450), regions: regions))
+    try expectFalse(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 2000, y: -420), regions: regions))
+
+    // aboveScreen quartzMinY = 982 - 2062 = -1080
+    try expectEqual(regions[2].menuBarQuartzRect, CGRect(x: 0, y: -1080, width: 1920, height: 25))
+    try expectTrue(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 500, y: -1075), regions: regions))
+    try expectFalse(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 500, y: -1040), regions: regions))
+
+    // belowScreen quartzMinY = 982 - 0 = 982
+    try expectEqual(regions[3].menuBarQuartzRect, CGRect(x: 0, y: 982, width: 1920, height: 25))
+    try expectTrue(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 500, y: 990), regions: regions))
+    try expectFalse(MenuBarHitTester.isPointInMenuBar(CGPoint(x: 500, y: 1020), regions: regions))
+}
+
+// MARK: - ScrollGestureRecognizer Tests
+
+runTest("Wheel: UP -> left and DOWN -> right (Natural Scrolling OFF)") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig()
+
+    let up = ScrollSample(timestamp: 1.0, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: false, isInMenuBar: true)
+    try expectEqual(recognizer.process(up, config: config), .switchSpace(.left, consume: true))
+
+    let down = ScrollSample(timestamp: 1.5, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: false, isInMenuBar: true)
+    try expectEqual(recognizer.process(down, config: config), .switchSpace(.right, consume: true))
+}
+
+runTest("Wheel: UP -> left and DOWN -> right (Natural Scrolling ON)") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig()
+
+    // Natural Scrolling ON flips scrollingDeltaY sign: physical wheel UP -> scrollingDeltaY < 0
+    let up = ScrollSample(timestamp: 1.0, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: true, isInMenuBar: true)
+    try expectEqual(recognizer.process(up, config: config), .switchSpace(.left, consume: true))
+
+    let down = ScrollSample(timestamp: 1.5, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: true, isInMenuBar: true)
+    try expectEqual(recognizer.process(down, config: config), .switchSpace(.right, consume: true))
+}
+
+runTest("Wheel: inverted direction setting, slow notch fixedPt fallback, and cooldown") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(invertWheelDirection: true, wheelCooldownSeconds: 0.25)
+
+    // Slow notch: scrollingDeltaY == 0, fixedPtDeltaY == 0.1 (physical UP -> inverted -> .right)
+    let first = ScrollSample(timestamp: 10.0, scrollingDeltaY: 0, fixedPtDeltaY: 0.1, isContinuous: false, isDirectionInvertedFromDevice: false, isInMenuBar: true)
+    try expectEqual(recognizer.process(first, config: config), .switchSpace(.right, consume: true))
+
+    // Within 250ms cooldown -> consumeOnly
+    let tooSoon = ScrollSample(timestamp: 10.10, scrollingDeltaY: -1.0, isContinuous: false, isDirectionInvertedFromDevice: false, isInMenuBar: true)
+    try expectEqual(recognizer.process(tooSoon, config: config), .consumeOnly)
+
+    // After 250ms cooldown -> triggers (.left because physical DOWN + inverted)
+    let afterCooldown = ScrollSample(timestamp: 10.30, scrollingDeltaY: -1.0, isContinuous: false, isDirectionInvertedFromDevice: false, isInMenuBar: true)
+    try expectEqual(recognizer.process(afterCooldown, config: config), .switchSpace(.left, consume: true))
+}
+
+runTest("Swipe: trackpad two-finger LEFT -> left, RIGHT -> right (Natural ON & OFF)") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(swipeThresholdPt: 20.0)
+
+    // Natural Scrolling ON: fingers move LEFT -> scrollingDeltaX < 0, isDirectionInvertedFromDevice == true
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.0, scrollingDeltaX: -8, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.02, scrollingDeltaX: -14, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, isInMenuBar: true), config: config),
+        .switchSpace(.left, consume: true)
+    )
+    // Extra changed events in same gesture MUST be locked out
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.04, scrollingDeltaX: -30, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    // Ended resets lock
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.06, scrollingDeltaX: 0, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 8, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    // Momentum phase after ended MUST NEVER trigger another switch and should be consumed
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.08, scrollingDeltaX: -40, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, momentumPhaseRaw: 4, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.12, scrollingDeltaX: 0, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, momentumPhaseRaw: 8, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+
+    // Next gesture: fingers move RIGHT (Natural OFF: scrollingDeltaX < 0, inverted == false)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.50, scrollingDeltaX: -10, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 1, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.52, scrollingDeltaX: -15, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 4, isInMenuBar: true), config: config),
+        .switchSpace(.right, consume: true)
+    )
+}
+
+runTest("Swipe: vertical two-finger scroll and inverted swipe toggle") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(invertSwipeDirection: true, swipeThresholdPt: 18.0)
+
+    // Natural ON: fingers move UP -> scrollingDeltaY < 0 -> physicalY > 0 -> default .left, inverted -> .right
+    _ = recognizer.process(ScrollSample(timestamp: 2.0, scrollingDeltaY: -10, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, isInMenuBar: true), config: config)
+    let decision = recognizer.process(ScrollSample(timestamp: 2.02, scrollingDeltaY: -12, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, isInMenuBar: true), config: config)
+    try expectEqual(decision, .switchSpace(.right, consume: true))
+}
+
+runTest("Swipe: window-to-menubar drift does NOT accidentally switch spaces") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(swipeThresholdPt: 15.0)
+
+    // Gesture begins INSIDE normal app window (isInMenuBar == false)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 3.0, scrollingDeltaY: -10, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, isInMenuBar: false), config: config),
+        .passThrough
+    )
+    // Cursor drifts up into menu bar mid-scroll -> must STILL pass through!
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 3.02, scrollingDeltaY: -30, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, isInMenuBar: true), config: config),
+        .passThrough
+    )
+    // Gesture ends and momentum continues -> must pass through!
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 3.05, scrollingDeltaY: 0, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 8, isInMenuBar: true), config: config),
+        .passThrough
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 3.07, scrollingDeltaY: -30, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, momentumPhaseRaw: 4, isInMenuBar: true), config: config),
+        .passThrough
+    )
+}
+
+runTest("Swipe: phaseless continuous device (Magic Mouse) idle-gap reset") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(swipeThresholdPt: 20.0)
+
+    // First swipe left (Natural ON: scrollingDeltaX < 0)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.00, scrollingDeltaX: -12, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.02, scrollingDeltaX: -12, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, isInMenuBar: true), config: config),
+        .switchSpace(.left, consume: true)
+    )
+    // Continued movement without gap -> locked
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.05, scrollingDeltaX: -25, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    // After >0.18s idle gap -> fresh swipe right
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.30, scrollingDeltaX: 25, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, isInMenuBar: true), config: config),
+        .switchSpace(.right, consume: true)
+    )
+}
+
+runTest("Behavior: Option bypass, disabled toggle, and non-consume mode") {
+    let recognizer = ScrollGestureRecognizer()
+
+    let bypassed = recognizer.process(
+        ScrollSample(timestamp: 1.0, scrollingDeltaY: 3.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: true),
+        config: RecognizerConfig(bypassWithOptionKey: true)
+    )
+    try expectEqual(bypassed, .passThrough)
+
+    let notBypassed = recognizer.process(
+        ScrollSample(timestamp: 1.0, scrollingDeltaY: 3.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: true),
+        config: RecognizerConfig(consumeScrollEvent: false, bypassWithOptionKey: false)
+    )
+    try expectEqual(notBypassed, .switchSpace(.left, consume: false))
+
+    let disabled = recognizer.process(
+        ScrollSample(timestamp: 2.0, scrollingDeltaY: 3.0, isContinuous: false, isInMenuBar: true),
+        config: RecognizerConfig(isEnabled: false)
+    )
+    try expectEqual(disabled, .passThrough)
+}
+
+// MARK: - Settings Persistence Tests
+
+runTest("Settings: UserDefaults persistence, clamping, and reset") {
+    let suiteName = "com.topswitch.tests.\(UUID().uuidString)"
+    guard let suite = UserDefaults(suiteName: suiteName) else {
+        throw AssertionError(description: "Failed to create UserDefaults suite")
+    }
+    defer { suite.removePersistentDomain(forName: suiteName) }
+
+    let settings = TopSwitchSettings(userDefaults: suite)
+    try expectEqual(settings.configSnapshot(), RecognizerConfig())
+
+    settings.invertWheelDirection = true
+    settings.invertSwipeDirection = true
+    settings.wheelCooldownSeconds = 2.0 // should clamp to 0.60
+    settings.swipeThresholdPt = 1.0 // should clamp to 8.0
+    settings.bypassWithOptionKey = false
+    settings.hideStatusBarIcon = true
+    settings.enableSettingsHotKey = false
+
+    let reloaded = TopSwitchSettings(userDefaults: suite)
+    let snap = reloaded.configSnapshot()
+    try expectTrue(snap.invertWheelDirection)
+    try expectTrue(snap.invertSwipeDirection)
+    try expectEqual(snap.wheelCooldownSeconds, 0.60)
+    try expectEqual(snap.swipeThresholdPt, 8.0)
+    try expectFalse(snap.bypassWithOptionKey)
+    try expectTrue(reloaded.hideStatusBarIcon)
+    try expectFalse(reloaded.enableSettingsHotKey)
+
+    reloaded.resetToDefaults()
+    try expectEqual(reloaded.configSnapshot(), RecognizerConfig())
+    try expectFalse(reloaded.hideStatusBarIcon)
+    try expectTrue(reloaded.enableSettingsHotKey)
+}
+
+// MARK: - SkyLight HotKey Bridge Tests
+
+runTest("SkyLight: bridge loads and resolves Space hotkeys safely") {
+    let bridge = SkyLightHotKeyBridge.shared
+    try expectTrue(bridge.isAvailable, "SkyLight symbols should resolve on macOS")
+
+    let left = bridge.readHotKeyBinding(for: .left)
+    let right = bridge.readHotKeyBinding(for: .right)
+    try expectTrue(left != nil, "Left space hotkey binding should be readable")
+    try expectTrue(right != nil, "Right space hotkey binding should be readable")
+    if let left = left, let right = right {
+        try expectEqual(left.hotKeyID, 79)
+        try expectEqual(right.hotKeyID, 81)
+        try expectTrue(left.keyCode != 0xFFFF)
+        try expectTrue(right.keyCode != 0xFFFF)
+    }
+}
+
+print("\nSummary: \(passedCount) passed, \(failedCount) failed")
+if failedCount > 0 {
+    exit(1)
+}
