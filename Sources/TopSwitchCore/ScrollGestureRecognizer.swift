@@ -11,6 +11,7 @@ public struct ScrollSample: Equatable, Sendable {
     public let isDirectionInvertedFromDevice: Bool
     public let phaseRaw: UInt64
     public let momentumPhaseRaw: UInt64
+    public let isSyntheticEvent: Bool
     public let optionKeyHeld: Bool
     public let isInMenuBar: Bool
     public let isAppSwitchSessionActive: Bool
@@ -25,6 +26,7 @@ public struct ScrollSample: Equatable, Sendable {
         isDirectionInvertedFromDevice: Bool = false,
         phaseRaw: UInt64 = 0,
         momentumPhaseRaw: UInt64 = 0,
+        isSyntheticEvent: Bool = false,
         optionKeyHeld: Bool = false,
         isInMenuBar: Bool,
         isAppSwitchSessionActive: Bool = false
@@ -38,6 +40,7 @@ public struct ScrollSample: Equatable, Sendable {
         self.isDirectionInvertedFromDevice = isDirectionInvertedFromDevice
         self.phaseRaw = phaseRaw
         self.momentumPhaseRaw = momentumPhaseRaw
+        self.isSyntheticEvent = isSyntheticEvent
         self.optionKeyHeld = optionKeyHeld
         self.isInMenuBar = isInMenuBar
         self.isAppSwitchSessionActive = isAppSwitchSessionActive
@@ -178,18 +181,23 @@ public final class ScrollGestureRecognizer {
 
     // MARK: - 统一方向归一化与映射
 
+    /// 判断是否为真实硬件触控板/妙控鼠标手势（排除用户态软件合成的带相位平滑滚轮事件）
+    private func isRealTrackpadSample(_ sample: ScrollSample) -> Bool {
+        sample.isContinuous
+            && !sample.isSyntheticEvent
+            && (sample.phaseRaw != 0 || sample.momentumPhaseRaw != 0)
+    }
+
     /// 统一归一化滚动增量：
-    /// - 带真实触控相位的触控板手势（isContinuous && phase != 0）：根据 isDirectionInvertedFromDevice 归一化为物理手指方向；
-    /// - 鼠标滚轮（!isContinuous）及无相位连续滚轮流（isContinuous && phase == 0）：
-    ///   不再乘以 isDirectionInvertedFromDevice，直接信任系统事件自身的滚动符号（与 Safari / Finder 保持一致），
-    ///   彻底消除离散帧（isInverted = true）与平滑合成帧（isInverted = false）混合时产生的随机反向跳屏。
+    /// - 真实硬件多点触控手势（isRealTrackpadSample）：根据 isDirectionInvertedFromDevice 归一化为物理手指方向；
+    /// - 鼠标滚轮（!isContinuous）及任何平滑/合成滚轮流（phase == 0 或 isSyntheticEvent）：
+    ///   不乘以 isDirectionInvertedFromDevice，保持离散帧与平滑帧符号完全一致。
     private func normalizedDeltas(for sample: ScrollSample) -> (x: Double, y: Double) {
         let hasPrimaryDelta = abs(sample.scrollingDeltaX) > 0.0001 || abs(sample.scrollingDeltaY) > 0.0001
         let rawX = hasPrimaryDelta ? sample.scrollingDeltaX : sample.fixedPtDeltaX
         let rawY = hasPrimaryDelta ? sample.scrollingDeltaY : sample.fixedPtDeltaY
 
-        let isPhasedTrackpad = sample.isContinuous && (sample.phaseRaw != 0 || sample.momentumPhaseRaw != 0)
-        let sign: Double = (isPhasedTrackpad && sample.isDirectionInvertedFromDevice) ? -1.0 : 1.0
+        let sign: Double = (isRealTrackpadSample(sample) && sample.isDirectionInvertedFromDevice) ? -1.0 : 1.0
         return (rawX * sign, rawY * sign)
     }
 
@@ -287,7 +295,7 @@ public final class ScrollGestureRecognizer {
             appGestureOrigin = eligible ? .menuBar : .outsideMenuBar
             appAccX = 0
             appAccY = 0
-            currentAppContinuousHasPhase = true
+            currentAppContinuousHasPhase = !sample.isSyntheticEvent
         } else if isPhaseless {
             if sample.timestamp - lastAppContinuousTimestamp > phaselessResetGap {
                 appGestureOrigin = eligible ? .menuBar : .outsideMenuBar
@@ -296,7 +304,7 @@ public final class ScrollGestureRecognizer {
                 currentAppContinuousHasPhase = false
             }
         } else {
-            currentAppContinuousHasPhase = true
+            currentAppContinuousHasPhase = !sample.isSyntheticEvent
             if appGestureOrigin == .unknown {
                 appGestureOrigin = eligible ? .menuBar : .outsideMenuBar
                 appAccX = 0
@@ -464,7 +472,7 @@ public final class ScrollGestureRecognizer {
             accX = 0
             accY = 0
             switchedInCurrentGesture = false
-            currentContinuousHasPhase = true
+            currentContinuousHasPhase = !sample.isSyntheticEvent
         } else if isPhaseless {
             if sample.timestamp - lastContinuousTimestamp > phaselessResetGap {
                 gestureOrigin = sample.isInMenuBar ? .menuBar : .outsideMenuBar
@@ -475,7 +483,7 @@ public final class ScrollGestureRecognizer {
                 currentContinuousHasPhase = false
             }
         } else {
-            currentContinuousHasPhase = true
+            currentContinuousHasPhase = !sample.isSyntheticEvent
             if isChanged && gestureOrigin == .unknown {
                 gestureOrigin = sample.isInMenuBar ? .menuBar : .outsideMenuBar
                 accX = 0
@@ -522,7 +530,10 @@ public final class ScrollGestureRecognizer {
             return config.consumeScrollEvent ? .consumeOnly : .passThrough
         }
 
-        if sample.timestamp - lastSwitchTimestamp < continuousMinimumCooldown {
+        let effectiveCooldown = currentContinuousHasPhase
+            ? continuousMinimumCooldown
+            : max(continuousMinimumCooldown, config.wheelCooldownSeconds)
+        if sample.timestamp - lastSwitchTimestamp < effectiveCooldown {
             return config.consumeScrollEvent ? .consumeOnly : .passThrough
         }
 

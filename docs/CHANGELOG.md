@@ -5,6 +5,13 @@ All notable changes to **TopSwitch** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-05
+
+### Fixed
+- **彻底解决与 LinearMouse 等按应用切换配置的鼠标软件冲突导致的方向错乱**：
+  - 将 `CGEventTap` 提升至 `.cghidEventTap`（`.headInsertEventTap`）捕获顶部菜单栏原始硬件滚轮事件（普通应用窗口内事件 100% 透传，不影响鼠标软件在应用内的正常工作），避免切换桌面时各应用独立规则改写菜单栏滚动方向与模式；
+  - 通过内核字段 `eventSourceUnixProcessID != 0` 识别软件合成的带相位平滑滚轮事件，防止其被误判为触控板而错用触控板方向开关。
+
 ## [1.0.1] - 2026-12-05
 
 ### Changed

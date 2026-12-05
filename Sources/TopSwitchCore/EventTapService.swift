@@ -91,8 +91,15 @@ public final class EventTapService {
         }
 
         guard let tap = CGEvent.tapCreate(
+            tap: .cghidEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: mask,
+            callback: callback,
+            userInfo: refcon
+        ) ?? CGEvent.tapCreate(
             tap: .cgSessionEventTap,
-            place: .tailAppendEventTap,
+            place: .headInsertEventTap,
             options: .defaultTap,
             eventsOfInterest: mask,
             callback: callback,
@@ -272,6 +279,7 @@ public final class EventTapService {
         let isInverted = nsEvent?.isDirectionInvertedFromDevice ?? false
         let phaseRaw = nsEvent.map { UInt64($0.phase.rawValue) } ?? fallbackPhase
         let momentumPhaseRaw = nsEvent.map { UInt64($0.momentumPhase.rawValue) } ?? fallbackMomentum
+        let isSyntheticEvent = event.getIntegerValueField(.eventSourceUnixProcessID) != 0
         let optionHeld = event.flags.contains(.maskAlternate)
 
         let decision: ScrollDecision
@@ -287,6 +295,7 @@ public final class EventTapService {
             isDirectionInvertedFromDevice: isInverted,
             phaseRaw: phaseRaw,
             momentumPhaseRaw: momentumPhaseRaw,
+            isSyntheticEvent: isSyntheticEvent,
             optionKeyHeld: optionHeld,
             isInMenuBar: inMenuBar,
             isAppSwitchSessionActive: appSwitchSessionActive

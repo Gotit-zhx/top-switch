@@ -507,6 +507,56 @@ runTest("Wheel: prevents wrong-direction switch from fixedPtX noise, burst deten
     )
 }
 
+runTest("Wheel: synthetic phased smooth-scroll stream follows wheel inversion, NOT trackpad swipe inversion") {
+    let recognizer = ScrollGestureRecognizer()
+    // User has wheel inverted, trackpad NOT inverted
+    let config = RecognizerConfig(invertWheelDirection: true, invertSwipeDirection: false, wheelCooldownSeconds: 0.25, swipeThresholdPt: 22.0)
+
+    // 1. Discrete mouse wheel click (cont=0, dY=-3, ptY=-24, inv=1) -> .right flipped by invertWheelDirection -> .left
+    let discrete = ScrollSample(
+        timestamp: 0.686,
+        scrollingDeltaY: -24.0,
+        isContinuous: false,
+        isDirectionInvertedFromDevice: true,
+        phaseRaw: 0,
+        isSyntheticEvent: false,
+        isInMenuBar: true
+    )
+    try expectEqual(recognizer.process(discrete, config: config), .switchSpace(.left, consume: true))
+
+    // 2. Synthetic smooth-scroll burst with forged phaseRaw=1/4/8 (pid != 0, inv=0, ptY=-12, -15) ->
+    // MUST STILL follow invertWheelDirection (.left), NEVER misclassified as trackpad (.right)!
+    try expectEqual(
+        recognizer.process(
+            ScrollSample(timestamp: 2.102, scrollingDeltaY: -12.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 1, isSyntheticEvent: true, isInMenuBar: true),
+            config: config
+        ),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(
+            ScrollSample(timestamp: 2.112, scrollingDeltaY: -15.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 4, isSyntheticEvent: true, isInMenuBar: true),
+            config: config
+        ),
+        .switchSpace(.left, consume: true)
+    )
+    // Ended + momentum frames must NOT re-trigger
+    try expectEqual(
+        recognizer.process(
+            ScrollSample(timestamp: 2.197, scrollingDeltaY: 0.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 8, isSyntheticEvent: true, isInMenuBar: true),
+            config: config
+        ),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(
+            ScrollSample(timestamp: 2.204, scrollingDeltaY: -268.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 0, momentumPhaseRaw: 1, isSyntheticEvent: true, isInMenuBar: true),
+            config: config
+        ),
+        .consumeOnly
+    )
+}
+
 // MARK: - SkyLight HotKey Bridge Tests
 
 runTest("SkyLight: bridge loads and resolves Space hotkeys safely") {
