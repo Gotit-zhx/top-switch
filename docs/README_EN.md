@@ -33,7 +33,7 @@ Built purely with native Swift, zero third-party dependencies, and 100% offline 
 
 - **Full-Width Menu Bar Trigger**: Works across single and multi-monitor layouts (horizontal or stacked), MacBook notch displays, and fullscreen app Spaces.
 - **Native `⌘ + Tab` App Switching (`⌥ Option + Scroll`)**: Drives macOS's real system App Switcher HUD; release `⌥` to confirm, press `Esc` to cancel, or use native `Q` / `H` / click actions. Outside the menu bar, `⌥ + Scroll` passes straight through untouched so zooming in apps never breaks.
-- **Mouse Wheel & Trackpad Ready**: Automatically adapts to macOS "Natural Scrolling" and provides **independent inversion toggles** for Mouse Wheel and Trackpad Gestures — compatible out of the box with **Mos**, **LinearMouse**, and **Scroll Reverser**.
+- **Mouse Wheel & Trackpad Ready**: Independent direction inversion toggles for **Mouse Wheel** and **Trackpad Gestures**, shared consistently across both Space switching and `⌥ Option` App switching.
 - **Boundary Guard & Anti-Accidental Protection**: Prevents edge-of-space bounce-backs at the leftmost/rightmost desktop, ignores trackpad momentum, and avoids accidental switches when scrolling from a window into the menu bar.
 - **Native Apple Design**: Minimalist Control-Center popover, macOS System-Settings-style preferences window, optional hidden menu bar icon mode (`⌃⌥⌘ ,` to summon anytime), and effortless drag-to-authorize Accessibility setup.
 - **Private & Offline by Design**: Zero network requests, zero telemetry, zero keystroke logging. See [SECURITY.md](SECURITY.md).

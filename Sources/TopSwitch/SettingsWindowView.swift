@@ -43,7 +43,7 @@ struct SettingsWindowView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             harmoniousBottomBar
         }
-        .frame(width: 480, height: 648)
+        .frame(width: 480, height: 600)
     }
 
     // MARK: - Section 1: 顶部应用概览
@@ -101,14 +101,16 @@ struct SettingsWindowView: View {
         }
     }
 
-    // MARK: - Section 2: 方向映射
+    // MARK: - Section 2: 方向映射（桌面切换与应用切换共用）
 
     private var directionSection: some View {
         Section("方向映射") {
             DirectionMappingVisualizer(
                 invertWheel: settings.invertWheelDirection,
                 invertSwipe: settings.invertSwipeDirection,
-                compact: false
+                compact: false,
+                primaryTarget: "左桌面 / 上一个",
+                secondaryTarget: "右桌面 / 下一个"
             )
             .padding(.vertical, 2)
 
@@ -116,7 +118,7 @@ struct SettingsWindowView: View {
                 symbol: "computermouse.fill",
                 tint: .blue,
                 title: "反转鼠标滚轮方向",
-                subtitle: "调换向上与向下滚动对应的左右桌面",
+                subtitle: "调换鼠标滚轮向上与向下滚动的切换方向",
                 isOn: $settings.invertWheelDirection
             )
 
@@ -124,7 +126,7 @@ struct SettingsWindowView: View {
                 symbol: "hand.draw.fill",
                 tint: .indigo,
                 title: "反转触控板与手势方向",
-                subtitle: "调换双指左右或上下滑动对应的左右桌面",
+                subtitle: "调换触控板双指滑动的切换方向",
                 isOn: $settings.invertSwipeDirection
             )
         }
@@ -134,43 +136,13 @@ struct SettingsWindowView: View {
 
     private var appSwitcherSection: some View {
         Section("应用切换（⌥ + 滚动）") {
-            DirectionMappingVisualizer(
-                invertWheel: settings.invertAppSwitchWheelDirection,
-                invertSwipe: settings.invertAppSwitchSwipeDirection,
-                compact: false,
-                primaryTarget: "上一个",
-                secondaryTarget: "下一个"
-            )
-            .padding(.vertical, 2)
-            .opacity(settings.optionScrollSwitchesApps ? 1.0 : 0.45)
-
             settingsToggleRow(
                 symbol: "rectangle.stack.fill",
                 tint: .orange,
                 title: "按住 ⌥ Option 滚动切换应用",
-                subtitle: "在顶部菜单栏按住 Option 滚动时直接呼出系统原生 ⌘+Tab 切换器，松开后切换；关闭则透传滚轮",
+                subtitle: "在顶部菜单栏按住 Option 滚动呼出系统原生 ⌘+Tab 切换器，松开确认切换",
                 isOn: $settings.optionScrollSwitchesApps
             )
-
-            settingsToggleRow(
-                symbol: "computermouse.fill",
-                tint: .blue,
-                title: "反转鼠标滚轮切换方向",
-                subtitle: "适配鼠标自然滚动或 Mos、LinearMouse 等第三方滚轮工具",
-                isOn: $settings.invertAppSwitchWheelDirection
-            )
-            .disabled(!settings.optionScrollSwitchesApps)
-            .opacity(settings.optionScrollSwitchesApps ? 1.0 : 0.5)
-
-            settingsToggleRow(
-                symbol: "hand.draw.fill",
-                tint: .indigo,
-                title: "反转触控板手势切换方向",
-                subtitle: "单独调整按住 Option 时触控板双指滑动的应用选择方向",
-                isOn: $settings.invertAppSwitchSwipeDirection
-            )
-            .disabled(!settings.optionScrollSwitchesApps)
-            .opacity(settings.optionScrollSwitchesApps ? 1.0 : 0.5)
         }
     }
 
@@ -303,7 +275,7 @@ struct SettingsWindowView: View {
                 .frame(height: 0.5)
 
             HStack(spacing: 14) {
-                Text("TopSwitch 1.0")
+                Text("TopSwitch \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.1")")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.tertiary)
 

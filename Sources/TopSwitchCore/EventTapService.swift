@@ -92,7 +92,7 @@ public final class EventTapService {
 
         guard let tap = CGEvent.tapCreate(
             tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
+            place: .tailAppendEventTap,
             options: .defaultTap,
             eventsOfInterest: mask,
             callback: callback,
@@ -264,11 +264,11 @@ public final class EventTapService {
         let nsEvent = NSEvent(cgEvent: event)
         let nsScrollX = nsEvent.map { Double($0.scrollingDeltaX) } ?? 0
         let nsScrollY = nsEvent.map { Double($0.scrollingDeltaY) } ?? 0
-        // 优先成对使用 NSEvent.scrollingDelta；若滚轮微动导致整数 deltaAxis 归零，则优先回退到 pointDelta
-        // （主流第三方滚轮工具 Mos / LinearMouse / Scroll Reverser 均同步翻转 pointDelta，而常忽略 fixedPtDelta）
-        let hasNSScroll = abs(nsScrollX) > 0.0001 || abs(nsScrollY) > 0.0001
-        let scrollingDeltaX = hasNSScroll ? nsScrollX : pointDeltaX
-        let scrollingDeltaY = hasNSScroll ? nsScrollY : pointDeltaY
+        // 统一以 pointDelta 为第一权威方向源（快滚、慢滚、平滑帧均读取同一字段，避免不同字段符号打架）；
+        // 仅当 pointDelta 双轴均为 0 时，才依次成对回退到 NSEvent.scrollingDelta 与 fixedPtDelta。
+        let hasPointDelta = abs(pointDeltaX) > 0.0001 || abs(pointDeltaY) > 0.0001
+        let scrollingDeltaX = hasPointDelta ? pointDeltaX : nsScrollX
+        let scrollingDeltaY = hasPointDelta ? pointDeltaY : nsScrollY
         let isInverted = nsEvent?.isDirectionInvertedFromDevice ?? false
         let phaseRaw = nsEvent.map { UInt64($0.phase.rawValue) } ?? fallbackPhase
         let momentumPhaseRaw = nsEvent.map { UInt64($0.momentumPhase.rawValue) } ?? fallbackMomentum

@@ -5,6 +5,19 @@ All notable changes to **TopSwitch** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-05
+
+### Changed
+- **统一桌面切换与应用切换滚动方向**：桌面切换与 `⌥ Option` 应用切换共用同一套滚动方向引擎与「反转鼠标滚轮方向 / 反转触控板与手势方向」开关，移除重复方向设置项并精简界面说明文案。
+- **底部版本号动态读取**：设置窗口底栏自动读取 `Info.plist` 当前版本号。
+
+### Fixed
+- **彻底修复鼠标滚轮方向偶发时左时右的异常**：
+  - 将 `CGEventTap` 挂载点调整为 `.tailAppendEventTap`，确保无论是否安装鼠标工具及启动顺序如何，始终消费最终生效的滚动事件；
+  - 统一优先读取 `scrollWheelEventPointDeltaAxis1/2` 作为权威滚动位移源，消除快滚与慢滚跨字段正负冲突；
+  - 鼠标滚轮与无相位连续滚轮流不再二次乘以 `isDirectionInvertedFromDevice`，彻底根除离散帧与平滑合成帧之间符号反转的问题；
+  - 增强离散快滚停手后的机械回弹拦截、微弱水平轴抖动过滤，以及无相位平滑滚轮在 `⌥ Option` 应用切换下的步进防飞跃节流。
+
 ## [1.0.0] - 2026-12-05
 
 ### Added

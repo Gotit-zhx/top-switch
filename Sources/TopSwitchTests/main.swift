@@ -139,16 +139,21 @@ runTest("Wheel: UP -> left and DOWN -> right (Natural Scrolling OFF)") {
     try expectEqual(recognizer.process(down, config: config), .switchSpace(.right, consume: true))
 }
 
-runTest("Wheel: UP -> left and DOWN -> right (Natural Scrolling ON)") {
+runTest("Wheel: consistent direction across discrete (isInverted=true) and smooth (isInverted=false) events") {
     let recognizer = ScrollGestureRecognizer()
     let config = RecognizerConfig()
 
-    // Natural Scrolling ON flips scrollingDeltaY sign: physical wheel UP -> scrollingDeltaY < 0
-    let up = ScrollSample(timestamp: 1.0, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: true, isInMenuBar: true)
-    try expectEqual(recognizer.process(up, config: config), .switchSpace(.left, consume: true))
+    // Discrete mouse wheel tick with negative scrollingDeltaY (even if isDirectionInvertedFromDevice == true) -> .right
+    let discreteDown = ScrollSample(timestamp: 1.0, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: true, isInMenuBar: true)
+    try expectEqual(recognizer.process(discreteDown, config: config), .switchSpace(.right, consume: true))
 
-    let down = ScrollSample(timestamp: 1.5, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: true, isInMenuBar: true)
-    try expectEqual(recognizer.process(down, config: config), .switchSpace(.right, consume: true))
+    // Synthetic smooth-scroll tick (> 0.65s later) with same negative scrollingDeltaY and isDirectionInvertedFromDevice == false -> MUST ALSO BE .right!
+    let smoothDown = ScrollSample(timestamp: 2.0, scrollingDeltaY: -25.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 0, isInMenuBar: true)
+    try expectEqual(recognizer.process(smoothDown, config: config), .switchSpace(.right, consume: true))
+
+    // Positive scrollingDeltaY -> .left regardless of isDirectionInvertedFromDevice
+    let discreteUp = ScrollSample(timestamp: 3.0, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: true, isInMenuBar: true)
+    try expectEqual(recognizer.process(discreteUp, config: config), .switchSpace(.left, consume: true))
 }
 
 runTest("Wheel: inverted direction setting, slow notch fixedPt fallback, and cooldown") {
@@ -251,24 +256,24 @@ runTest("Swipe: phaseless continuous device (Magic Mouse) idle-gap reset") {
     let recognizer = ScrollGestureRecognizer()
     let config = RecognizerConfig(swipeThresholdPt: 20.0)
 
-    // First swipe left (Natural ON: scrollingDeltaX < 0)
+    // Phaseless continuous stream uses direct event sign (not flipped by isDirectionInvertedFromDevice)
     try expectEqual(
         recognizer.process(ScrollSample(timestamp: 5.00, scrollingDeltaX: -12, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, isInMenuBar: true), config: config),
         .consumeOnly
     )
     try expectEqual(
         recognizer.process(ScrollSample(timestamp: 5.02, scrollingDeltaX: -12, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, isInMenuBar: true), config: config),
-        .switchSpace(.left, consume: true)
+        .switchSpace(.right, consume: true)
     )
     // Continued movement without gap -> locked
     try expectEqual(
         recognizer.process(ScrollSample(timestamp: 5.05, scrollingDeltaX: -25, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, isInMenuBar: true), config: config),
         .consumeOnly
     )
-    // After >0.45s true idle pause -> fresh swipe right
+    // After >0.45s true idle pause -> fresh opposite swipe
     try expectEqual(
         recognizer.process(ScrollSample(timestamp: 5.60, scrollingDeltaX: 25, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, isInMenuBar: true), config: config),
-        .switchSpace(.right, consume: true)
+        .switchSpace(.left, consume: true)
     )
 }
 
@@ -341,30 +346,34 @@ runTest("Behavior: Option bypass (when app switcher disabled), disabled toggle, 
 
 // MARK: - Option + Scroll App Switcher Tests
 
-runTest("AppSwitcher: Option + wheel down -> next, up -> previous, and independent wheel inversion") {
+runTest("AppSwitcher: Option + wheel shares unified wheel inversion with Space switching") {
     let recognizer = ScrollGestureRecognizer()
-    let config = RecognizerConfig(optionScrollSwitchesApps: true, invertAppSwitchWheelDirection: false, invertAppSwitchSwipeDirection: true)
+    let config = RecognizerConfig(invertWheelDirection: false, invertSwipeDirection: true, optionScrollSwitchesApps: true)
 
-    // Physical wheel DOWN -> .next (swipe inversion MUST NOT affect discrete mouse wheel)
-    let down = ScrollSample(timestamp: 1.0, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true)
+    // Wheel DOWN (deltaY < 0) -> .next (swipe inversion MUST NOT affect mouse wheel)
+    let down = ScrollSample(timestamp: 1.0, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: true, optionKeyHeld: true, isInMenuBar: true)
     try expectEqual(recognizer.process(down, config: config), .stepAppSwitcher(.next, consume: true))
 
     // Within 80ms micro-debounce -> consumeOnly
-    let tooSoon = ScrollSample(timestamp: 1.04, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
+    let tooSoon = ScrollSample(timestamp: 1.04, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: true, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
     try expectEqual(recognizer.process(tooSoon, config: config), .consumeOnly)
 
-    // Physical wheel UP after debounce -> .previous
-    let up = ScrollSample(timestamp: 1.15, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
+    // Wheel UP (deltaY > 0) after debounce -> .previous
+    let up = ScrollSample(timestamp: 1.15, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: true, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
     try expectEqual(recognizer.process(up, config: config), .stepAppSwitcher(.previous, consume: true))
 
-    // Inverted wheel direction swaps UP -> .next
-    let invertedWheelConfig = RecognizerConfig(optionScrollSwitchesApps: true, invertAppSwitchWheelDirection: true, invertAppSwitchSwipeDirection: false)
+    // Unified invertWheelDirection = true swaps BOTH Space (.left -> .right) and AppSwitcher (.previous -> .next)
+    let invertedWheelConfig = RecognizerConfig(invertWheelDirection: true, invertSwipeDirection: false, optionScrollSwitchesApps: true)
     let upInverted = ScrollSample(timestamp: 1.30, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
     try expectEqual(recognizer.process(upInverted, config: invertedWheelConfig), .stepAppSwitcher(.next, consume: true))
 
-    // Phaseless continuous smooth mouse wheel (e.g. Mos) follows wheel inversion, NOT swipe inversion
-    let mosWheelUp = ScrollSample(timestamp: 1.60, scrollingDeltaY: 24.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 0, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
-    try expectEqual(recognizer.process(mosWheelUp, config: invertedWheelConfig), .stepAppSwitcher(.next, consume: true))
+    // Phaseless continuous smooth wheel follows unified invertWheelDirection with anti-overshoot pacing
+    let smoothWheelUp = ScrollSample(timestamp: 2.10, scrollingDeltaY: 36.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 0, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
+    try expectEqual(recognizer.process(smoothWheelUp, config: invertedWheelConfig), .stepAppSwitcher(.next, consume: true))
+
+    // Immediate next smooth frame within 90ms pacing window must NOT overshoot a second app
+    let smoothWheelOvershoot = ScrollSample(timestamp: 2.13, scrollingDeltaY: 40.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 0, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
+    try expectEqual(recognizer.process(smoothWheelOvershoot, config: invertedWheelConfig), .consumeOnly)
 }
 
 runTest("AppSwitcher: outside menu bar passes through unless session is already active") {
@@ -380,9 +389,9 @@ runTest("AppSwitcher: outside menu bar passes through unless session is already 
     try expectEqual(recognizer.process(driftedStep, config: config), .stepAppSwitcher(.next, consume: true))
 }
 
-runTest("AppSwitcher: continuous trackpad multi-step scrubbing, independent swipe inversion, and momentum filtering") {
+runTest("AppSwitcher: continuous trackpad multi-step scrubbing, unified swipe inversion, and momentum filtering") {
     let recognizer = ScrollGestureRecognizer()
-    let config = RecognizerConfig(swipeThresholdPt: 20.0, optionScrollSwitchesApps: true, invertAppSwitchWheelDirection: true, invertAppSwitchSwipeDirection: false)
+    let config = RecognizerConfig(invertWheelDirection: true, invertSwipeDirection: false, swipeThresholdPt: 20.0, optionScrollSwitchesApps: true)
 
     // Natural ON: dragging fingers DOWN gives scrollingDeltaY > 0 -> physicalY < 0 -> .next (wheel inversion must NOT flip phased trackpad)
     try expectEqual(
@@ -404,8 +413,8 @@ runTest("AppSwitcher: continuous trackpad multi-step scrubbing, independent swip
         .consumeOnly
     )
 
-    // Phased trackpad with invertAppSwitchSwipeDirection = true flips DOWN -> .previous
-    let invertedSwipeConfig = RecognizerConfig(swipeThresholdPt: 20.0, optionScrollSwitchesApps: true, invertAppSwitchWheelDirection: false, invertAppSwitchSwipeDirection: true)
+    // Phased trackpad with unified invertSwipeDirection = true flips DOWN -> .previous
+    let invertedSwipeConfig = RecognizerConfig(invertWheelDirection: false, invertSwipeDirection: true, swipeThresholdPt: 20.0, optionScrollSwitchesApps: true)
     _ = recognizer.process(ScrollSample(timestamp: 3.50, scrollingDeltaY: 0, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: invertedSwipeConfig)
     try expectEqual(
         recognizer.process(ScrollSample(timestamp: 3.52, scrollingDeltaY: 22, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: invertedSwipeConfig),
@@ -433,8 +442,6 @@ runTest("Settings: UserDefaults persistence, clamping, and reset") {
     settings.hideStatusBarIcon = true
     settings.enableSettingsHotKey = false
     settings.optionScrollSwitchesApps = false
-    settings.invertAppSwitchWheelDirection = true
-    settings.invertAppSwitchSwipeDirection = true
 
     let reloaded = TopSwitchSettings(userDefaults: suite)
     let snap = reloaded.configSnapshot()
@@ -444,8 +451,6 @@ runTest("Settings: UserDefaults persistence, clamping, and reset") {
     try expectEqual(snap.swipeThresholdPt, 8.0)
     try expectFalse(snap.bypassWithOptionKey)
     try expectFalse(snap.optionScrollSwitchesApps)
-    try expectTrue(snap.invertAppSwitchWheelDirection)
-    try expectTrue(snap.invertAppSwitchSwipeDirection)
     try expectTrue(reloaded.hideStatusBarIcon)
     try expectFalse(reloaded.enableSettingsHotKey)
 
@@ -454,8 +459,6 @@ runTest("Settings: UserDefaults persistence, clamping, and reset") {
     try expectFalse(reloaded.hideStatusBarIcon)
     try expectTrue(reloaded.enableSettingsHotKey)
     try expectTrue(reloaded.optionScrollSwitchesApps)
-    try expectFalse(reloaded.invertAppSwitchWheelDirection)
-    try expectFalse(reloaded.invertAppSwitchSwipeDirection)
 }
 
 runTest("Wheel: prevents wrong-direction switch from fixedPtX noise, burst detent bounce, and phaseless tail") {
