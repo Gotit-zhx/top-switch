@@ -28,7 +28,7 @@ make run
 # 安装到 /Applications/TopSwitch.app
 make install
 
-# 构建通用二进制（arm64 + x86_64）发布包 build/release/TopSwitch-<version>.zip
+# 构建通用二进制（arm64 + x86_64）DMG 安装包 build/release/TopSwitch-<version>.dmg
 make release VERSION=1.0.0
 ```
 

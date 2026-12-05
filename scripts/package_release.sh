@@ -9,27 +9,41 @@ fi
 VERSION="${RAW_VERSION#v}"
 
 RELEASE_DIR="$ROOT_DIR/build/release"
-ARCHIVE_NAME="TopSwitch-${VERSION}.zip"
-ARCHIVE_PATH="$RELEASE_DIR/$ARCHIVE_NAME"
-SHA_PATH="$ARCHIVE_PATH.sha256"
+STAGING_DIR="$RELEASE_DIR/dmg-staging"
+DMG_NAME="TopSwitch-${VERSION}.dmg"
+DMG_PATH="$RELEASE_DIR/$DMG_NAME"
+SHA_PATH="$DMG_PATH.sha256"
 
 mkdir -p "$RELEASE_DIR"
-rm -f "$ARCHIVE_PATH" "$SHA_PATH"
+rm -rf "$STAGING_DIR" "$DMG_PATH" "$SHA_PATH"
 
-echo "==> 开始打包 TopSwitch v${VERSION} (Universal Binary)..."
+echo "==> 开始打包 TopSwitch v${VERSION} (Universal Binary DMG)..."
 TOPSWITCH_UNIVERSAL=1 TOPSWITCH_VERSION="$VERSION" "$ROOT_DIR/scripts/build_app.sh"
 
-echo "==> 压缩为 $ARCHIVE_PATH..."
-/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$ROOT_DIR/build/TopSwitch.app" "$ARCHIVE_PATH"
+echo "==> 准备 DMG 镜像目录（包含 TopSwitch.app 与 Applications 快捷方式）..."
+mkdir -p "$STAGING_DIR"
+cp -R "$ROOT_DIR/build/TopSwitch.app" "$STAGING_DIR/TopSwitch.app"
+ln -s /Applications "$STAGING_DIR/Applications"
+
+echo "==> 使用 hdiutil 生成压缩镜像 $DMG_PATH..."
+/usr/bin/hdiutil create \
+    -volname "TopSwitch ${VERSION}" \
+    -srcfolder "$STAGING_DIR" \
+    -ov \
+    -format UDZO \
+    -imagekey zlib-level=9 \
+    "$DMG_PATH"
+
+rm -rf "$STAGING_DIR"
 
 echo "==> 计算 SHA-256 校验值..."
 (
     cd "$RELEASE_DIR"
-    shasum -a 256 "$ARCHIVE_NAME" > "$ARCHIVE_NAME.sha256"
+    shasum -a 256 "$DMG_NAME" > "$DMG_NAME.sha256"
 )
 
 SHA256="$(awk '{print $1}' "$SHA_PATH")"
 echo ""
-echo "✅ 发布包已生成：$ARCHIVE_PATH"
+echo "✅ DMG 发布包已生成：$DMG_PATH"
 echo "   SHA-256：$SHA256"
 echo "   提示：可执行 ./scripts/update_cask.sh \"$VERSION\" \"$SHA256\" 更新 Homebrew Cask"

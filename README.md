@@ -73,20 +73,21 @@
 
 ### 方式一：使用 Homebrew 安装（推荐）
 
-一行添加 Tap，一行完成安装与自动配置（支持 Apple Silicon 与 Intel）：
+支持 Apple Silicon 与 Intel，升级自动保留辅助功能权限：
 
 ```bash
 brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git
+brew trust gotit-zhx/top-switch
 brew install --cask topswitch
 ```
 
-> 升级使用 `brew upgrade --cask topswitch`，彻底卸载使用 `brew uninstall --cask --zap topswitch`。更多说明见 [Homebrew 指南](docs/HOMEBREW.md)。
+> 提示：Homebrew 7+ 默认要求对第三方 Tap 执行一次 `brew trust` 才允许加载安装（旧版本如无 `brew trust` 子命令可跳过该行）。升级使用 `brew upgrade --cask topswitch`，彻底卸载使用 `brew uninstall --cask --zap topswitch`。更多说明见 [Homebrew 指南](docs/HOMEBREW.md)。
 
-### 方式二：从 GitHub Releases 下载
+### 方式二：下载 DMG 安装包（GitHub Releases）
 
-1. 前往 [Releases 页面](https://github.com/Gotit-zhx/top-switch/releases) 下载最新的 `TopSwitch-x.y.z.zip`。
-2. 解压后将 `TopSwitch.app` 拖入 **应用程序（Applications）** 文件夹。
-3. 由于项目采用开源本地签名，若首次双击提示「已损坏或无法验证开发者」，在终端执行一次 `xattr -cr /Applications/TopSwitch.app` 即可正常打开。
+1. 前往 [Releases 页面](https://github.com/Gotit-zhx/top-switch/releases) 下载最新的 `TopSwitch-x.y.z.dmg`。
+2. 双击打开 DMG 镜像，将 `TopSwitch.app` 直接拖入右侧 **Applications（应用程序）** 文件夹。
+3. 由于项目采用开源持久化证书签名（未接入付费 Apple Developer ID 公证），若首次双击提示「已损坏或无法验证开发者」，在终端执行一次 `xattr -cr /Applications/TopSwitch.app` 即可正常打开。
 
 <details>
 <summary><strong>方式三：从源码本地编译（仅需系统 Command Line Tools，无需完整 Xcode）</strong></summary>

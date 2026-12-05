@@ -70,8 +70,8 @@
 ## 6. 常见问题（FAQ）
 
 ### Q1：首次打开提示「“TopSwitch”已损坏，无法打开」或「无法验证开发者」？
-因为 TopSwitch 是免费开源项目，目前使用 Ad-Hoc 本地签名（尚未接入付费 Apple Developer ID 公证）。
-无论是通过 Homebrew 还是手动下载 `.zip` 安装，在终端运行以下一行命令清除下载隔离属性后即可正常打开：
+因为 TopSwitch 是免费开源项目，目前使用持久化自签名证书（尚未接入付费 Apple Developer ID 公证）。
+无论是通过 Homebrew 还是手动下载 `.dmg` 安装，在终端运行以下一行命令清除下载隔离属性后即可正常打开：
 ```bash
 xattr -cr /Applications/TopSwitch.app
 ```

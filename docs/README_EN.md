@@ -72,16 +72,17 @@ Built purely with native Swift, zero third-party dependencies, and 100% offline 
 
 ```bash
 brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git
+brew trust gotit-zhx/top-switch
 brew install --cask topswitch
 ```
 
-Upgrade anytime with `brew upgrade --cask topswitch`, or uninstall cleanly with `brew uninstall --cask --zap topswitch`. See [HOMEBREW.md](HOMEBREW.md) for details.
+> Note: Homebrew 7+ requires running `brew trust gotit-zhx/top-switch` once before installing from third-party taps (skip this line on older Homebrew versions without `brew trust`). Upgrade anytime with `brew upgrade --cask topswitch`, or uninstall cleanly with `brew uninstall --cask --zap topswitch`. See [HOMEBREW.md](HOMEBREW.md) for details.
 
-### Option 2: GitHub Releases
+### Option 2: Download DMG Installer (GitHub Releases)
 
-1. Download the latest `TopSwitch-x.y.z.zip` from [GitHub Releases](https://github.com/Gotit-zhx/top-switch/releases).
-2. Unzip and drag `TopSwitch.app` into `/Applications`.
-3. Because TopSwitch is open-source and ad-hoc signed, if macOS warns that the app is damaged or from an unidentified developer, run `xattr -cr /Applications/TopSwitch.app` once in Terminal.
+1. Download the latest `TopSwitch-x.y.z.dmg` from [GitHub Releases](https://github.com/Gotit-zhx/top-switch/releases).
+2. Open the DMG and drag `TopSwitch.app` into the `Applications` folder shortcut.
+3. Because TopSwitch is open-source and signed with a persistent self-signed certificate (no paid Apple Developer ID notarization), if macOS warns that the app is damaged or cannot be verified, run `xattr -cr /Applications/TopSwitch.app` once in Terminal.
 
 <details>
 <summary><strong>Option 3: Build from Source (Command Line Tools only — no full Xcode needed)</strong></summary>
