@@ -1,4 +1,4 @@
-.PHONY: build test run install clean
+.PHONY: build test run install release clean
 
 SWIFT_MODULE_CACHE := $(CURDIR)/.build/swift-module-cache
 CLANG_MODULE_CACHE := $(CURDIR)/.build/clang-cache
@@ -20,6 +20,9 @@ install: build
 	@rm -rf /Applications/TopSwitch.app
 	@cp -R build/TopSwitch.app /Applications/TopSwitch.app
 	@echo "✅ 已安装到 /Applications/TopSwitch.app"
+
+release:
+	@./scripts/package_release.sh "$(VERSION)"
 
 clean:
 	@rm -rf .build build

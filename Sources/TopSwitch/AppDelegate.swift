@@ -236,38 +236,105 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.statusItem = item
     }
 
-    /// 矢量绘制极简开放式状态栏模板图标（顶部状态栏胶囊 + 下方 ‹ • › 切屏意象）
+    /// 矢量绘制 macOS 标准模板状态栏图标（饱满线条与视觉配重：顶部横条 + 宽体镂空滚轮胶囊 + 左右圆点与尖角）
     private func makeStatusBarTemplateIcon() -> NSImage {
-        let size = NSSize(width: 18, height: 18)
+        let size = NSSize(width: 24, height: 19)
         let image = NSImage(size: size, flipped: false) { _ in
-            NSColor.black.setFill()
-            NSColor.black.setStroke()
+            guard let ctx = NSGraphicsContext.current?.cgContext else {
+                return false
+            }
 
-            // 1. 顶部菜单栏极简圆角胶囊
-            let barRect = NSRect(x: 2.0, y: 12.8, width: 14.0, height: 2.2)
-            let barPath = NSBezierPath(roundedRect: barRect, xRadius: 1.1, yRadius: 1.1)
-            barPath.fill()
+            let centerX: CGFloat = 12.0
+            let wheelCenterY: CGFloat = 7.7
 
-            // 2. 下方左右切屏尖角 ‹ ›
-            let chevrons = NSBezierPath()
-            chevrons.lineWidth = 1.55
-            chevrons.lineCapStyle = .round
-            chevrons.lineJoinStyle = .round
+            ctx.setFillColor(NSColor.black.cgColor)
+            ctx.setStrokeColor(NSColor.black.cgColor)
 
-            // 左尖角 ‹
-            chevrons.move(to: NSPoint(x: 6.0, y: 9.3))
-            chevrons.line(to: NSPoint(x: 3.3, y: 6.6))
-            chevrons.line(to: NSPoint(x: 6.0, y: 3.9))
+            // 1. 顶部菜单栏圆角横条（加宽加厚提升视觉分量）
+            let topBarWidth: CGFloat = 8.4
+            let topBarHeight: CGFloat = 2.0
+            let topBarRect = CGRect(
+                x: centerX - topBarWidth / 2.0,
+                y: 16.0,
+                width: topBarWidth,
+                height: topBarHeight
+            )
+            let topBarPath = CGPath(
+                roundedRect: topBarRect,
+                cornerWidth: topBarHeight / 2.0,
+                cornerHeight: topBarHeight / 2.0,
+                transform: nil
+            )
+            ctx.addPath(topBarPath)
+            ctx.fillPath()
 
-            // 右尖角 ›
-            chevrons.move(to: NSPoint(x: 12.0, y: 9.3))
-            chevrons.line(to: NSPoint(x: 14.7, y: 6.6))
-            chevrons.line(to: NSPoint(x: 12.0, y: 3.9))
-            chevrons.stroke()
+            // 2. 中央宽体竖向滚轮胶囊（Even-Odd 精确镂空 4 条清晰防滑凹槽）
+            let wheelWidth: CGFloat = 6.2
+            let wheelHeight: CGFloat = 13.4
+            let wheelRect = CGRect(
+                x: centerX - wheelWidth / 2.0,
+                y: wheelCenterY - wheelHeight / 2.0,
+                width: wheelWidth,
+                height: wheelHeight
+            )
+            let wheelCompound = CGMutablePath()
+            wheelCompound.addPath(
+                CGPath(
+                    roundedRect: wheelRect,
+                    cornerWidth: wheelWidth / 2.0,
+                    cornerHeight: wheelWidth / 2.0,
+                    transform: nil
+                )
+            )
 
-            // 3. 中心桌面圆点 •
-            let dotRect = NSRect(x: 9.0 - 1.05, y: 6.6 - 1.05, width: 2.1, height: 2.1)
-            NSBezierPath(ovalIn: dotRect).fill()
+            let grooveCount = 4
+            let grooveWidth: CGFloat = 3.8
+            let grooveHeight: CGFloat = 1.05
+            let grooveSpan: CGFloat = 7.2
+            let grooveTopY = wheelCenterY + grooveSpan / 2.0
+            let grooveStep = grooveSpan / CGFloat(grooveCount - 1)
+            for i in 0..<grooveCount {
+                let gy = grooveTopY - CGFloat(i) * grooveStep
+                let grooveRect = CGRect(
+                    x: centerX - grooveWidth / 2.0,
+                    y: gy - grooveHeight / 2.0,
+                    width: grooveWidth,
+                    height: grooveHeight
+                )
+                wheelCompound.addPath(
+                    CGPath(
+                        roundedRect: grooveRect,
+                        cornerWidth: grooveHeight / 2.0,
+                        cornerHeight: grooveHeight / 2.0,
+                        transform: nil
+                    )
+                )
+            }
+            ctx.addPath(wheelCompound)
+            ctx.fillPath(using: .evenOdd)
+
+            // 3. 左右对称圆点 •（饱满圆润）
+            let dotRadius: CGFloat = 1.15
+            let dotOffsetX: CGFloat = 5.5
+            ctx.fillEllipse(in: CGRect(x: centerX - dotOffsetX - dotRadius, y: wheelCenterY - dotRadius, width: dotRadius * 2, height: dotRadius * 2))
+            ctx.fillEllipse(in: CGRect(x: centerX + dotOffsetX - dotRadius, y: wheelCenterY - dotRadius, width: dotRadius * 2, height: dotRadius * 2))
+
+            // 4. 左右对称饱满尖角 <  >
+            ctx.setLineWidth(1.95)
+            ctx.setLineCap(.round)
+            ctx.setLineJoin(.round)
+
+            let chevronHalfH: CGFloat = 2.85
+            // 左尖角 <
+            ctx.beginPath()
+            ctx.move(to: CGPoint(x: 4.5, y: wheelCenterY + chevronHalfH))
+            ctx.addLine(to: CGPoint(x: 1.7, y: wheelCenterY))
+            ctx.addLine(to: CGPoint(x: 4.5, y: wheelCenterY - chevronHalfH))
+            // 右尖角 >
+            ctx.move(to: CGPoint(x: 19.5, y: wheelCenterY + chevronHalfH))
+            ctx.addLine(to: CGPoint(x: 22.3, y: wheelCenterY))
+            ctx.addLine(to: CGPoint(x: 19.5, y: wheelCenterY - chevronHalfH))
+            ctx.strokePath()
 
             return true
         }
@@ -305,7 +372,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 )
             )
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 480, height: 600),
+                contentRect: NSRect(x: 0, y: 0, width: 480, height: 648),
                 styleMask: [.titled, .closable, .miniaturizable],
                 backing: .buffered,
                 defer: false

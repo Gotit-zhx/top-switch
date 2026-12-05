@@ -254,16 +254,21 @@ public final class EventTapService {
 
         let location = event.location
         let isContinuous = event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
+        let pointDeltaX = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis2)
+        let pointDeltaY = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)
         let fixedPtDeltaX = event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2)
         let fixedPtDeltaY = event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
         let fallbackPhase = UInt64(bitPattern: event.getIntegerValueField(.scrollWheelEventScrollPhase))
         let fallbackMomentum = UInt64(bitPattern: event.getIntegerValueField(.scrollWheelEventMomentumPhase))
 
         let nsEvent = NSEvent(cgEvent: event)
-        let scrollingDeltaX = nsEvent.map { Double($0.scrollingDeltaX) }
-            ?? event.getDoubleValueField(.scrollWheelEventPointDeltaAxis2)
-        let scrollingDeltaY = nsEvent.map { Double($0.scrollingDeltaY) }
-            ?? event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)
+        let nsScrollX = nsEvent.map { Double($0.scrollingDeltaX) } ?? 0
+        let nsScrollY = nsEvent.map { Double($0.scrollingDeltaY) } ?? 0
+        // 优先成对使用 NSEvent.scrollingDelta；若滚轮微动导致整数 deltaAxis 归零，则优先回退到 pointDelta
+        // （主流第三方滚轮工具 Mos / LinearMouse / Scroll Reverser 均同步翻转 pointDelta，而常忽略 fixedPtDelta）
+        let hasNSScroll = abs(nsScrollX) > 0.0001 || abs(nsScrollY) > 0.0001
+        let scrollingDeltaX = hasNSScroll ? nsScrollX : pointDeltaX
+        let scrollingDeltaY = hasNSScroll ? nsScrollY : pointDeltaY
         let isInverted = nsEvent?.isDirectionInvertedFromDevice ?? false
         let phaseRaw = nsEvent.map { UInt64($0.phase.rawValue) } ?? fallbackPhase
         let momentumPhaseRaw = nsEvent.map { UInt64($0.momentumPhase.rawValue) } ?? fallbackMomentum

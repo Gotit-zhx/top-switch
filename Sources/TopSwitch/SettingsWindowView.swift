@@ -38,10 +38,12 @@ struct SettingsWindowView: View {
             appSwitcherSection
             sensitivitySection
             generalSection
-            maintenanceSection
         }
         .formStyle(.grouped)
-        .frame(width: 480, height: 600)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            harmoniousBottomBar
+        }
+        .frame(width: 480, height: 648)
     }
 
     // MARK: - Section 1: 顶部应用概览
@@ -292,46 +294,49 @@ struct SettingsWindowView: View {
         }
     }
 
-    // MARK: - Section 6: 重置与退出（融入原生分组卡片，无底部固定下巴）
+    // MARK: - 和谐半透明底部栏（与上方 20pt 分组卡片严格左右对齐，支持滚动内容柔和穿透）
 
-    private var maintenanceSection: some View {
-        Section {
-            HStack(spacing: 10) {
-                SettingsCategoryBadge(symbol: "arrow.counterclockwise", tint: .gray)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("恢复默认设置")
-                        .font(.system(size: 13))
-                    Text("将所有切屏方向、灵敏度与显示选项还原为初始值")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 10)
-                Button("恢复默认") {
+    private var harmoniousBottomBar: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(Color.primary.opacity(0.065))
+                .frame(height: 0.5)
+
+            HStack(spacing: 14) {
+                Text("TopSwitch 1.0")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.tertiary)
+
+                Spacer()
+
+                Button {
                     settings.resetToDefaults()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.counterclockwise")
+                            .font(.system(size: 10.5, weight: .medium))
+                        Text("恢复默认")
+                            .font(.system(size: 12))
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
-            .padding(.vertical, 2)
+                .buttonStyle(.plain)
 
-            HStack(spacing: 10) {
-                SettingsCategoryBadge(symbol: "power", tint: .red)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("退出 TopSwitch")
-                        .font(.system(size: 13))
-                    Text("版本 1.0 · 关闭后台菜单栏监听服务")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 10)
-                Button("退出") {
+                Button("退出 TopSwitch") {
                     appState.quitApp()
                 }
                 .buttonStyle(.bordered)
-                .controlSize(.small)
+                .controlSize(.regular)
             }
-            .padding(.vertical, 2)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 11)
         }
+        .background(
+            VisualEffectSurfaceView(material: .headerView, blendingMode: .withinWindow)
+        )
     }
 
     // MARK: - 通用分组行

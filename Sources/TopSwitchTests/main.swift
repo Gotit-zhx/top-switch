@@ -458,6 +458,52 @@ runTest("Settings: UserDefaults persistence, clamping, and reset") {
     try expectFalse(reloaded.invertAppSwitchSwipeDirection)
 }
 
+runTest("Wheel: prevents wrong-direction switch from fixedPtX noise, burst detent bounce, and phaseless tail") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(wheelCooldownSeconds: 0.25, swipeThresholdPt: 22.0)
+
+    // 1. Vertical scroll DOWN (-1) must NOT be overridden by larger fixedPtDeltaX (+2.5)
+    let verticalWithNoiseX = ScrollSample(
+        timestamp: 1.0,
+        scrollingDeltaX: 0,
+        scrollingDeltaY: -1.0,
+        fixedPtDeltaX: 2.5,
+        fixedPtDeltaY: 0.1,
+        isContinuous: false,
+        isDirectionInvertedFromDevice: false,
+        isInMenuBar: true
+    )
+    try expectEqual(recognizer.process(verticalWithNoiseX, config: config), .switchSpace(.right, consume: true))
+
+    // 2. Fast burst continues downward at 1.12s (inside cooldown), then 1-notch detent bounce UP (+1) at 1.27s
+    // (0.27s after switch > 0.25s cooldown, but only 0.15s after last downward tick < 0.18s burst detent guard)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.12, scrollingDeltaY: -1.0, isContinuous: false, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.27, scrollingDeltaY: 1.0, isContinuous: false, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+
+    // 3. Phaseless smooth-scroll opposite tail accumulated during guard must be cleared and NOT fire at +0.46s
+    recognizer.reset()
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.00, scrollingDeltaY: -25.0, isContinuous: true, phaseRaw: 0, isInMenuBar: true), config: config),
+        .switchSpace(.right, consume: true)
+    )
+    // After 0.35s gap (> phaselessResetGap 0.30s, < oppositeReboundGuard 0.45s), opposite rebound arrives -> blocked AND cleared
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.36, scrollingDeltaY: 25.0, isContinuous: true, phaseRaw: 0, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    // At 5.47s (> 0.45s), tiny +2.0 residual must NOT combine with previously blocked +25.0 to trigger .left
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.47, scrollingDeltaY: 2.0, isContinuous: true, phaseRaw: 0, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+}
+
 // MARK: - SkyLight HotKey Bridge Tests
 
 runTest("SkyLight: bridge loads and resolves Space hotkeys safely") {

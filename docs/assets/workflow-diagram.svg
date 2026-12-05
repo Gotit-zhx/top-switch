@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" width="880" height="330" role="img" aria-label="TopSwitch 顶部菜单栏交互原理示意图">
+  <defs>
+    <linearGradient id="bgCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <linearGradient id="menuZone" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#007AFF"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="screenGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DBEAFE"/>
+      <stop offset="50%" stop-color="#EFF6FF"/>
+      <stop offset="100%" stop-color="#E0E7FF"/>
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#007AFF"/>
+    </linearGradient>
+    <linearGradient id="accentAmber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <filter id="pillShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#007AFF" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Rounded Canvas -->
+  <rect x="6" y="6" width="868" height="318" rx="20" fill="url(#bgCard)" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- Top Mini macOS Screen Illustration -->
+  <g transform="translate(40, 24)" filter="url(#cardShadow)">
+    <!-- Screen Bezel -->
+    <rect x="0" y="0" width="800" height="82" rx="14" fill="url(#screenGrad)" stroke="#CBD5E1" stroke-width="1"/>
+
+    <!-- Highlighted Full-Width Top Menu Bar Trigger Zone -->
+    <path d="M 14 0 H 786 A 14 14 0 0 1 800 14 V 30 H 0 V 14 A 14 14 0 0 1 14 0 Z" fill="url(#menuZone)"/>
+
+    <!-- Left Menu Bar Items -->
+    <circle cx="24" cy="15" r="4.5" fill="#FFFFFF" opacity="0.95"/>
+    <rect x="40" y="12" width="38" height="6" rx="3" fill="#FFFFFF" opacity="0.88"/>
+    <rect x="88" y="12" width="28" height="6" rx="3" fill="#FFFFFF" opacity="0.65"/>
+    <rect x="126" y="12" width="28" height="6" rx="3" fill="#FFFFFF" opacity="0.65"/>
+    <rect x="164" y="12" width="28" height="6" rx="3" fill="#FFFFFF" opacity="0.65"/>
+
+    <!-- Center Trigger Zone Badge -->
+    <rect x="296" y="5" width="208" height="20" rx="10" fill="#FFFFFF" opacity="0.22"/>
+    <text x="400" y="19" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF">全宽顶部菜单栏触发热区</text>
+
+    <!-- Right Menu Bar Status Icons (including TopSwitch glyph) -->
+    <g transform="translate(686, 6)">
+      <rect x="0" y="0" width="24" height="18" rx="5" fill="#FFFFFF" opacity="0.24"/>
+      <rect x="8.5" y="2.5" width="7" height="1.8" rx="0.9" fill="#FFFFFF"/>
+      <rect x="9.5" y="5.8" width="5" height="9.5" rx="2.5" fill="#FFFFFF"/>
+      <path d="M 6.2 8.2 L 3.8 10.5 L 6.2 12.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 17.8 8.2 L 20.2 10.5 L 17.8 12.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <rect x="722" y="12" width="22" height="6" rx="3" fill="#FFFFFF" opacity="0.72"/>
+    <rect x="752" y="12" width="32" height="6" rx="3" fill="#FFFFFF" opacity="0.88"/>
+
+    <!-- Desktop Area Hint -->
+    <text x="400" y="61" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif" font-size="12.5" fill="#475569">
+      普通窗口区域滚轮与 ⌥ + 滚轮缩放完全透传，互不干扰 · 适配多显示器、MacBook 刘海屏与全屏空间
+    </text>
+  </g>
+
+  <!-- Connector Arrows Down to Two Core Modes -->
+  <path d="M 240 108 V 126" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round"/>
+  <path d="M 235 122 L 240 128 L 245 122" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <path d="M 640 108 V 126" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round"/>
+  <path d="M 635 122 L 640 128 L 645 122" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Left Card: Space Switching -->
+  <g transform="translate(40, 134)" filter="url(#cardShadow)">
+    <rect x="0" y="0" width="386" height="164" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Header Pill -->
+    <rect x="18" y="16" width="32" height="32" rx="9" fill="url(#accentBlue)"/>
+    <path d="M 28 32 L 40 32 M 31.5 28.5 L 28 32 L 31.5 35.5 M 36.5 28.5 L 40 32 L 36.5 35.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="62" y="30" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">模式一：丝滑切换左右桌面</text>
+    <text x="62" y="46" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif" font-size="11.5" fill="#64748B">光标移至菜单栏 · 直接滚动滚轮或双指滑动</text>
+
+    <!-- Visual Spaces Row -->
+    <g transform="translate(18, 66)">
+      <rect x="0" y="4" width="96" height="52" rx="9" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="48" y="34" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12" font-weight="600" fill="#64748B">桌面 1</text>
+
+      <path d="M 103 30 H 121 M 107 26 L 103 30 L 107 34" fill="none" stroke="#007AFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <rect x="127" y="0" width="96" height="60" rx="10" fill="#EFF6FF" stroke="#007AFF" stroke-width="2" filter="url(#pillShadow)"/>
+      <text x="175" y="29" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12.5" font-weight="700" fill="#007AFF">当前桌面</text>
+      <text x="175" y="46" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="10" fill="#3B82F6">边界自动守护</text>
+
+      <path d="M 229 30 H 247 M 243 26 L 247 30 L 243 34" fill="none" stroke="#007AFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <rect x="254" y="4" width="96" height="52" rx="9" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="302" y="34" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12" font-weight="600" fill="#64748B">桌面 3</text>
+    </g>
+
+    <text x="193" y="146" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5" fill="#475569">
+      ↑ 上滚 / ← 左滑 = 左桌面 · ↓ 下滚 / → 右滑 = 右桌面（独立可反转）
+    </text>
+  </g>
+
+  <!-- Right Card: Native Option+Scroll App Switcher -->
+  <g transform="translate(454, 134)" filter="url(#cardShadow)">
+    <rect x="0" y="0" width="386" height="164" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Header Pill -->
+    <rect x="18" y="16" width="32" height="32" rx="9" fill="url(#accentAmber)"/>
+    <rect x="25" y="24" width="18" height="16" rx="3.5" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <line x1="25" y1="29" x2="43" y2="29" stroke="#FFFFFF" stroke-width="1.6"/>
+    <text x="62" y="30" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">模式二：原生 ⌘+Tab 应用切换器</text>
+    <text x="62" y="46" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif" font-size="11.5" fill="#64748B">菜单栏按住 ⌥ Option 滚动 · 松开 ⌥ 立即切换</text>
+
+    <!-- Native Cmd+Tab HUD Mockup -->
+    <g transform="translate(18, 66)">
+      <rect x="0" y="2" width="350" height="58" rx="14" fill="#1E293B" opacity="0.92"/>
+      <!-- App Icons inside HUD -->
+      <rect x="24" y="13" width="36" height="36" rx="9" fill="#38BDF8"/>
+      <rect x="86" y="13" width="36" height="36" rx="9" fill="#34D399"/>
+
+      <!-- Highlighted Active App -->
+      <rect x="142" y="7" width="48" height="48" rx="12" fill="#FFFFFF" opacity="0.22" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1"/>
+      <rect x="148" y="13" width="36" height="36" rx="9" fill="#F97316"/>
+
+      <rect x="210" y="13" width="36" height="36" rx="9" fill="#A78BFA"/>
+      <rect x="272" y="13" width="36" height="36" rx="9" fill="#F43F5E"/>
+    </g>
+
+    <text x="193" y="146" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5" fill="#475569">
+      直接驱动系统原生界面 · 支持 Esc 取消 / Q 退出 / H 隐藏 / 鼠标点击
+    </text>
+  </g>
+</svg>

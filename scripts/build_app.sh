@@ -12,20 +12,43 @@ RESOURCES_DIR="$CONTENTS_DIR/Resources"
 TMP_ICNS="$BUILD_DIR/AppIcon.icns"
 SWIFT_MODULE_CACHE="$ROOT_DIR/.build/swift-module-cache"
 CLANG_MODULE_CACHE="$ROOT_DIR/.build/clang-cache"
+UNIVERSAL="${TOPSWITCH_UNIVERSAL:-0}"
+VERSION_OVERRIDE="${TOPSWITCH_VERSION:-}"
+SIGN_IDENTITY="${TOPSWITCH_SIGN_IDENTITY:--}"
+SIGN_KEYCHAIN="${TOPSWITCH_SIGN_KEYCHAIN:-}"
+SIGN_REQUIREMENTS="${TOPSWITCH_SIGN_REQUIREMENTS:-}"
 
 mkdir -p "$BUILD_DIR" "$SWIFT_MODULE_CACHE" "$CLANG_MODULE_CACHE"
 rm -rf "$BUILD_DIR/AppIcon.iconset"
 
-echo "==> [1/4] 编译 Release 版本 $APP_NAME..."
+ARCH_ARGS=()
+if [[ "$UNIVERSAL" == "1" ]]; then
+    ARCH_ARGS=(--arch arm64 --arch x86_64)
+    echo "==> [1/4] 编译 Universal Binary (arm64 + x86_64) Release 版本 $APP_NAME..."
+else
+    echo "==> [1/4] 编译 Release 版本 $APP_NAME..."
+fi
+
 CLANG_MODULE_CACHE_PATH="$CLANG_MODULE_CACHE" \
 swift build -c release \
+    ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} \
     --package-path "$ROOT_DIR" \
     --disable-sandbox \
     --scratch-path "$ROOT_DIR/.build" \
     -Xswiftc -module-cache-path -Xswiftc "$SWIFT_MODULE_CACHE" \
     --product "$APP_NAME"
 
-BINARY_PATH="$ROOT_DIR/.build/release/$APP_NAME"
+BIN_DIR="$(
+    CLANG_MODULE_CACHE_PATH="$CLANG_MODULE_CACHE" \
+    swift build -c release \
+        ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} \
+        --package-path "$ROOT_DIR" \
+        --disable-sandbox \
+        --scratch-path "$ROOT_DIR/.build" \
+        -Xswiftc -module-cache-path -Xswiftc "$SWIFT_MODULE_CACHE" \
+        --show-bin-path
+)"
+BINARY_PATH="$BIN_DIR/$APP_NAME"
 if [[ ! -f "$BINARY_PATH" ]]; then
     echo "错误：未找到编译产物 $BINARY_PATH" >&2
     exit 1
@@ -43,13 +66,33 @@ mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BINARY_PATH" "$MACOS_DIR/$APP_NAME"
 chmod +x "$MACOS_DIR/$APP_NAME"
 cp "$ROOT_DIR/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
+if [[ -n "$VERSION_OVERRIDE" ]]; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION_OVERRIDE" "$CONTENTS_DIR/Info.plist"
+fi
 cp "$TMP_ICNS" "$RESOURCES_DIR/AppIcon.icns"
 rm -f "$TMP_ICNS"
 printf "APPL????" > "$CONTENTS_DIR/PkgInfo"
 
-echo "==> [4/4] 执行 Ad-Hoc 代码签名与校验..."
-/usr/bin/codesign --force --deep --sign - --identifier "$BUNDLE_ID" "$APP_BUNDLE"
+echo "==> [4/4] 执行代码签名与校验..."
+CODESIGN_ARGS=(--force --deep --sign "$SIGN_IDENTITY" --identifier "$BUNDLE_ID")
+if [[ -n "$SIGN_KEYCHAIN" ]]; then
+    CODESIGN_ARGS+=(--keychain "$SIGN_KEYCHAIN")
+fi
+if [[ -n "$SIGN_REQUIREMENTS" ]]; then
+    CODESIGN_ARGS+=(--requirements "$SIGN_REQUIREMENTS")
+fi
+if [[ "$SIGN_IDENTITY" != "-" ]]; then
+    echo "   使用持久化证书签名：$SIGN_IDENTITY"
+else
+    echo "   使用本地 Ad-Hoc 签名（如需跨版本保留辅助功能授权，请配置持久化签名证书）"
+fi
+
+/usr/bin/codesign "${CODESIGN_ARGS[@]}" "$APP_BUNDLE"
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
 
 echo ""
 echo "✅ 构建完成：$APP_BUNDLE"
+if command -v lipo >/dev/null 2>&1; then
+    echo "   架构信息：$(lipo -info "$MACOS_DIR/$APP_NAME")"
+fi
+echo "   签名约束：$(/usr/bin/codesign -d -r - "$APP_BUNDLE" 2>&1 | grep 'designated =>' || true)"

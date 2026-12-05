@@ -146,6 +146,7 @@ struct PermissionSheetView: View {
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                             .lineSpacing(2)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: 268)
                     }
 

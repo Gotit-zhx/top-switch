@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to **TopSwitch** will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-12-05
+
+### Added
+- **菜单栏滚动/手势切换桌面**：在任意显示器顶部菜单栏区域滚动鼠标滚轮或进行触控板双指滑动，即可丝滑切换左右桌面（Spaces），原生适配多显示器排列、MacBook 刘海屏与全屏应用空间。
+- **按住 `⌥ Option` 滚动切换应用**：在顶部菜单栏按住 `⌥ Option` 滚动，直接调用 macOS 系统原生 `⌘ + Tab` 应用切换器，松开 `⌥` 确认切换、按 `Esc` 取消，并支持原生 `Q`/`H`/点击交互。
+- **双设备独立方向反转**：为桌面切换与 `⌥ Option` 应用切换均提供独立的「鼠标滚轮」与「触控板手势」方向反转开关，并智能区分带相位触控板手势与第三方平滑滚轮工具（如 Mos、LinearMouse）派生的无相位事件。
+- **边界守卫与防误触保护**：
+  - 基于 SkyLight 查询当前显示器空间列表，在最左/最右桌面边界拦截多余切屏热键。
+  - 内置跨流合成回声抑制、微弱机械回弹防护、触控板惯性事件过滤、单次手势单屏锁及窗口起手滑入菜单栏防误触。
+- **Apple 原生设计界面**：
+  - 独立「TopSwitch 设置」窗口采用 macOS 系统设置 `.formStyle(.grouped)` 分组表单与半透明毛玻璃底部栏。
+  - 支持隐藏顶部状态栏图标，并通过双击应用、Spotlight 或全局快捷键 `⌃⌥⌘,` 重新唤起设置窗口。
+  - 极简原生辅助功能授权窗口，支持自动清理旧签名 TCC 记录并将图标直接拖入系统设置列表一步生效。
+  - 原生矢量模板状态栏图标与符合 macOS HIG 网格规范的多分辨率 `AppIcon.icns`。
+- **零依赖构建与单元测试**：基于 Swift Package Manager + `Makefile` 构建，无需安装完整 Xcode，内含 18 项核心逻辑单元测试。

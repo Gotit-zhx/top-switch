@@ -1,52 +1,146 @@
 import SwiftUI
 
-/// 原生 macOS 连续曲率圆角应用图标（纯净 Apple 系统蓝渐变 + 顶部磨砂胶囊菜单栏 + 双向切屏箭头）
+/// 仅底部圆角的矩形 Shape（兼容 macOS 13+）
+private struct BottomRoundedTabShape: InsettableShape {
+    let radius: CGFloat
+    var insetAmount: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        let cr = min(radius, min(r.width / 2, r.height))
+        var path = Path()
+        path.move(to: CGPoint(x: r.minX, y: r.minY))
+        path.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        path.addLine(to: CGPoint(x: r.maxX, y: r.maxY - cr))
+        path.addArc(
+            tangent1End: CGPoint(x: r.maxX, y: r.maxY),
+            tangent2End: CGPoint(x: r.maxX - cr, y: r.maxY),
+            radius: cr
+        )
+        path.addLine(to: CGPoint(x: r.minX + cr, y: r.maxY))
+        path.addArc(
+            tangent1End: CGPoint(x: r.minX, y: r.maxY),
+            tangent2End: CGPoint(x: r.minX, y: r.maxY - cr),
+            radius: cr
+        )
+        path.closeSubpath()
+        return path
+    }
+
+    func inset(by amount: CGFloat) -> some InsettableShape {
+        var copy = self
+        copy.insetAmount += amount
+        return copy
+    }
+}
+
+/// 原生 macOS 连续曲率圆角应用图标（严格还原参考图：天蓝至钴蓝渐变 + 顶部浅冰蓝菜单栏 + 立体滚轮胶囊 + 左右白尖角）
 struct AppBrandIconView: View {
     let size: CGFloat
 
+    private var ridgeCount: Int {
+        if size <= 30 { return 4 }
+        if size <= 48 { return 5 }
+        return 7
+    }
+
     var body: some View {
         let cornerRadius = size * 0.225
+        let wheelWidth = size * 0.27
+        let wheelHeight = size * 0.60
+        let ridgeWidth = wheelWidth * 0.58
+        let ridgeHeight = max(1.1, size * (size <= 30 ? 0.032 : 0.023))
+
         ZStack {
+            // 天蓝 -> 蔚蓝 -> 钴蓝背景渐变
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [
-                            Color(red: 0.16, green: 0.59, blue: 1.0),
-                            Color(red: 0.00, green: 0.34, blue: 0.84)
+                        stops: [
+                            .init(color: Color(red: 0.41, green: 0.85, blue: 1.00), location: 0.0),
+                            .init(color: Color(red: 0.19, green: 0.62, blue: 1.00), location: 0.52),
+                            .init(color: Color(red: 0.10, green: 0.36, blue: 1.00), location: 1.0)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
                     )
                 )
 
+            // 顶部浅冰蓝菜单栏标签（贴顶，先撑满 size×size 再按完整图标圆角裁切）
             VStack(spacing: 0) {
-                Capsule(style: .continuous)
-                    .fill(Color.white.opacity(0.32))
-                    .frame(width: size * 0.64, height: max(3, size * 0.115))
-                    .padding(.top, size * 0.16)
-
-                Spacer(minLength: 0)
-
-                Image(systemName: "arrow.left.and.right")
-                    .font(.system(size: size * 0.34, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.96))
+                BottomRoundedTabShape(radius: size * 0.042)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.88, green: 0.96, blue: 1.0).opacity(0.76),
+                                Color(red: 0.76, green: 0.92, blue: 1.0).opacity(0.60)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .overlay(
+                        BottomRoundedTabShape(radius: size * 0.042)
+                            .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.5)
+                    )
+                    .frame(width: size * 0.675, height: size * 0.145)
+                    .shadow(color: Color.blue.opacity(0.14), radius: size * 0.02, y: size * 0.01)
 
                 Spacer(minLength: 0)
             }
-            .padding(.bottom, size * 0.06)
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
 
+            // 中央立体滚轮 + 左右白色尖角
+            HStack(spacing: size * 0.085) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: size * 0.16, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.96))
+
+                ZStack {
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: Color(red: 0.98, green: 0.99, blue: 1.00), location: 0.0),
+                                    .init(color: Color(red: 0.93, green: 0.95, blue: 0.97), location: 0.60),
+                                    .init(color: Color(red: 0.81, green: 0.85, blue: 0.90), location: 1.0)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .shadow(color: Color(red: 0.02, green: 0.10, blue: 0.34).opacity(0.24), radius: size * 0.04, y: size * 0.025)
+
+                    VStack(spacing: (wheelHeight * 0.72 - CGFloat(ridgeCount) * ridgeHeight) / CGFloat(max(1, ridgeCount - 1))) {
+                        ForEach(0..<ridgeCount, id: \.self) { _ in
+                            Capsule(style: .continuous)
+                                .fill(Color(red: 0.73, green: 0.76, blue: 0.81).opacity(0.92))
+                                .frame(width: ridgeWidth, height: ridgeHeight)
+                        }
+                    }
+                }
+                .frame(width: wheelWidth, height: wheelHeight)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: size * 0.16, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.96))
+            }
+            .offset(y: size * 0.045)
+
+            // 顶部微妙高光外框
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .strokeBorder(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.34), Color.white.opacity(0.05)],
+                        colors: [Color.white.opacity(0.36), Color.white.opacity(0.06)],
                         startPoint: .top,
                         endPoint: .bottom
                     ),
-                    lineWidth: 0.75
+                    lineWidth: 0.6
                 )
         }
         .frame(width: size, height: size)
-        .shadow(color: Color.black.opacity(0.12), radius: size * 0.07, y: size * 0.035)
+        .shadow(color: Color.black.opacity(0.14), radius: size * 0.07, y: size * 0.035)
     }
 }
 

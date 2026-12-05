@@ -1,57 +1,138 @@
+<div align="center">
+
+<img src="docs/assets/app-icon.png" alt="TopSwitch Icon" width="112" height="112" />
+
 # TopSwitch
 
-**TopSwitch** 是一款轻量级原生 macOS 菜单栏工具（Swift 编写，零第三方依赖）：将鼠标移动到任意显示器顶部菜单栏（状态栏）区域，通过**滚动鼠标滚轮**或**触控板双指滑动 / 妙控鼠标滑动**，即可快速切换左右桌面（Spaces）。
+**在 macOS 顶部菜单栏，轻轻一滚，丝滑切换桌面与应用**
 
-## 功能特性
+[![macOS](https://img.shields.io/badge/macOS-13.0%2B-007AFF?logo=apple&logoColor=white)](https://www.apple.com/macos/)
+[![Arch](https://img.shields.io/badge/Apple%20Silicon%20%26%20Intel-Universal-111827)](#安装)
+[![Homebrew](https://img.shields.io/badge/Homebrew-Cask-FBB040?logo=homebrew&logoColor=white)](docs/HOMEBREW.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-34C759.svg)](LICENSE)
 
-- **全宽顶部菜单栏触发**：支持单屏、多显示器任意排列、MacBook 刘海屏及全屏应用空间顶部菜单栏。
-- **同时支持滚轮与触控板手势**：
-  - 默认映射：滚轮向上 / 双指向左滑（或向上滑）→ 切换到**左侧桌面**；滚轮向下 / 双指向右滑（或向下滑）→ 切换到**右侧桌面**。
-  - 自动适配 macOS「自然滚动」设置，并在菜单栏设置面板中支持**分别独立反转**鼠标滚轮方向与手势滑动方向。
-- **防误触与流畅体验**：
-  - 单次手势仅切换一个桌面，自动过滤触控板惯性（Momentum）事件。
-  - 在普通应用窗口内起手滚动并滑入菜单栏时不会误触发切屏。
-  - 可调节手势触发灵敏度（`8–60 pt`）与鼠标滚轮冷却间隔（`100–600 ms`）。
-  - 支持在顶部菜单栏**按住 `⌥ Option` 键滚动切换应用**（直接调用 macOS 系统原生 `⌘ + Tab` 应用切换界面，松开 `⌥` 确认切换、按 `Esc` 取消，并支持原生 `Q`/`H`/点击交互；关闭该功能时按住 `⌥` 自动透传给第三方状态栏插件）。
-- **尊重系统快捷键**：自动读取 macOS 调度中心「向左/右移动一个空间」快捷键配置（即便系统设置中暂时关闭了该快捷键也可正常切换）。
-- **无 Dock 图标常驻与独立设置窗口**：支持开机自动启动、左键设置弹窗、右键快捷菜单，并提供独立的 **「TopSwitch 设置」** 窗口；支持一键 **隐藏状态栏中的图标**（隐藏后仍后台正常运行，随时可通过双击应用 / Spotlight 搜索 TopSwitch 或快捷键 `⌃⌥⌘,` 重新呼出设置窗口）。
+简体中文 | [English](docs/README_EN.md)
 
-## 构建与运行
+[安装下载](#安装) · [界面预览](#界面预览) · [快速上手](#三步快速上手) · [详细指南](docs/GUIDE.md) · [文档中心](docs/README.md)
 
-无需安装完整 Xcode，系统自带 Command Line Tools（Swift 5.9+）即可构建：
+</div>
+
+---
+
+在多桌面办公时，反复用快捷键或把鼠标移回触控板切屏总是打断心流。**TopSwitch** 把整个 macOS 顶部菜单栏变成你的切屏触控条——**光标移至屏幕最上方，滚动鼠标滚轮或双指轻扫，即可丝滑切换左右桌面；按住 `⌥ Option` 滚动，直接操控系统原生 `⌘ + Tab` 应用切换器**。
+
+纯原生 Swift 打造，零第三方依赖、完全离线无联网、几乎不占内存，贴合 macOS 系统级体验。
+
+<p align="center">
+  <img src="docs/assets/workflow-diagram.svg" alt="TopSwitch 顶部菜单栏双模式交互原理图" width="820" />
+</p>
+
+---
+
+## 你会喜欢它的理由
+
+- **抬手即切，全屏宽触发**：顶部菜单栏一整条区域都能触发，不用费力瞄准小图标；天然适配多显示器排列、MacBook 刘海屏与全屏应用空间。
+- **按住 `⌥ Option` 滚动，直呼原生 `⌘ + Tab`**：不造简陋仿制品，直接驱动 macOS 原生应用切换栏；松开 `⌥` 立即切换，`Esc` 取消，还支持原生 `Q` 退出、`H` 隐藏和点击切换。普通窗口内的 `⌥ + 滚轮` 缩放完全不受影响。
+- **鼠标与触控板，各走各的习惯**：自动适配 macOS「自然滚动」，并为**鼠标滚轮**与**触控板手势**分别提供独立反转开关——即使同时用了 **Mos、LinearMouse、Scroll Reverser** 等第三方滚轮增强工具，也能完美顺手。
+- **稳准防误触，绝不乱跳**：
+  - 切到最左或最右桌面自动止步，不再多滚一下误回跳；
+  - 自动过滤触控板惯性余波与滚轮回弹，单次轻扫稳切一屏；
+  - 网页滚动时不慎划到顶部菜单栏也不会误切桌面。
+- **原生美学，可隐身运行**：遵循 Apple macOS 设计语言，支持隐藏顶部状态栏图标，随时按 **`⌃⌥⌘ ,`** 呼出设置。
+- **100% 离线隐私安全**：无联网请求、无统计埋点、绝不记录任何键盘输入，代码完全开源透明（详见 [安全与隐私说明](docs/SECURITY.md)）。
+
+---
+
+## 界面预览
+
+<table>
+  <tr>
+    <td align="center" width="56%" rowspan="2">
+      <img src="docs/assets/settings-window.png" alt="TopSwitch 独立设置窗口" width="420" />
+      <br />
+      <sub><strong>「TopSwitch 设置」独立窗口</strong><br />macOS 系统设置风格分组表单，方向映射实时可见，滚轮与触控板独立反转</sub>
+    </td>
+    <td align="center" width="44%">
+      <img src="docs/assets/popover-card.png" alt="TopSwitch 菜单栏控制中心卡片" width="248" />
+      <br />
+      <sub><strong>极简菜单栏控制卡片</strong><br />一键启停、状态一目了然，拒绝信息噪音</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="44%">
+      <img src="docs/assets/onboarding-sheet.png" alt="TopSwitch 原生辅助功能授权窗口" width="300" />
+      <br />
+      <sub><strong>一步拖拽式权限引导</strong><br />自动清理旧签名残留，图标拖入列表即刻生效</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 安装
+
+### 方式一：使用 Homebrew 安装（推荐）
+
+一行添加 Tap，一行完成安装与自动配置（支持 Apple Silicon 与 Intel）：
 
 ```bash
-# 运行单元测试
-make test
+brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git
+brew install --cask topswitch
+```
 
-# 编译 Release 版本并打包 build/TopSwitch.app
-make build
+> 升级使用 `brew upgrade --cask topswitch`，彻底卸载使用 `brew uninstall --cask --zap topswitch`。更多说明见 [Homebrew 指南](docs/HOMEBREW.md)。
 
-# 编译并直接启动 TopSwitch.app
-make run
+### 方式二：从 GitHub Releases 下载
 
-# 安装到 /Applications/TopSwitch.app（推荐，便于开启“开机自动启动”）
+1. 前往 [Releases 页面](https://github.com/Gotit-zhx/top-switch/releases) 下载最新的 `TopSwitch-x.y.z.zip`。
+2. 解压后将 `TopSwitch.app` 拖入 **应用程序（Applications）** 文件夹。
+3. 由于项目采用开源本地签名，若首次双击提示「已损坏或无法验证开发者」，在终端执行一次 `xattr -cr /Applications/TopSwitch.app` 即可正常打开。
+
+<details>
+<summary><strong>方式三：从源码本地编译（仅需系统 Command Line Tools，无需完整 Xcode）</strong></summary>
+
+```bash
+git clone https://github.com/Gotit-zhx/top-switch.git
+cd top-switch
+
+# 编译并直接安装到 /Applications/TopSwitch.app
 make install
 ```
 
-## 首次使用：授予“辅助功能”权限
+</details>
 
-由于 TopSwitch 需要监听顶部菜单栏滚轮事件并触发桌面切换，首次启动时需要授予辅助功能权限：
+---
 
-1. 启动 `TopSwitch.app` 后，点击顶部菜单栏右侧的 TopSwitch 图标打开设置面板。
-2. 点击橙色提示卡中的 **「打开辅助功能设置」**（或手动前往 **系统设置 → 隐私与安全性 → 辅助功能**）。
-3. 勾选 **TopSwitch**（若列表中没有，点击「在 Finder 中显示」并将 `TopSwitch.app` 拖入列表）。
-4. 授权后无需重启应用，约 1.5 秒内自动激活并显示绿色 **「运行中」** 状态。
+## 三步快速上手
 
-> **开发重新编译提示**：若修改代码后重新执行 `make build` 生成了新的 Ad-Hoc 签名应用，macOS 可能需要刷新一次旧权限记录，可执行：
-> ```bash
-> tccutil reset Accessibility com.topswitch.app
-> ```
-> 然后在系统设置中重新勾选 TopSwitch 即可。
+1. **启动应用**：在「应用程序」或聚焦搜索中打开 **TopSwitch**。
+2. **授予辅助功能权限**：首次打开会自动弹出简洁引导窗，点击 **「打开系统设置」**，在「辅助功能」列表中开启 **TopSwitch** 开关，或直接按住引导窗左侧的 TopSwitch 图标拖入列表，**无需重启立即生效**。
+3. **开始体验**：把光标移到屏幕顶部菜单栏，滚一下滚轮试试！
 
-## 项目结构
+### 常用操作速查
 
-- `Sources/TopSwitchCore/`：核心库（配置模型、多屏菜单栏坐标几何、滚轮与手势状态机、SkyLight 桌面切换引擎、`CGEventTap` 事件监听服务）
-- `Sources/TopSwitch/`：菜单栏状态项、SwiftUI 设置弹窗与开机自启管理
-- `Sources/TopSwitchTests/`：核心逻辑单元测试套件
-- `scripts/build_app.sh` & `scripts/generate_icon.swift`：自动生成 `.icns` 图标、打包 `.app` 并完成代码签名
+| 你想做什么 | 操作方式 |
+| --- | --- |
+| 切换左侧 / 右侧桌面 | 光标移至顶部菜单栏 + 滚动滚轮 / 双指左右滑动 |
+| 切换正在运行的应用 | 光标移至顶部菜单栏 + 按住 **`⌥ Option`** 滚动，松开 `⌥` 确认 |
+| 取消切换 / 退出或隐藏选中应用 | 呼出原生 `⌘ + Tab` 期间按 **`Esc`** / **`Q`** / **`H`** |
+| 随时打开设置（隐藏图标后也适用） | 全局快捷键 **`⌃⌥⌘ ,`** 或重新打开 `TopSwitch` |
+
+---
+
+## 文档导航
+
+所有进阶指南、更新日志与开发者文档均统一整理在 [`docs/`](docs/) 目录中：
+
+- [详细使用指南与常见问题（含 Mos / LinearMouse 搭配技巧）](docs/GUIDE.md)
+- [Homebrew 安装、更新与发版指南](docs/HOMEBREW.md)
+- [更新日志 (CHANGELOG)](docs/CHANGELOG.md)
+- [安全与隐私说明 (SECURITY)](docs/SECURITY.md)
+- [贡献指南与项目架构 (CONTRIBUTING)](docs/CONTRIBUTING.md)
+- [文档中心总目录](docs/README.md)
+
+---
+
+## 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源，欢迎 Star、反馈建议或提交 Pull Request。

@@ -83,6 +83,7 @@ public final class ScrollGestureRecognizer {
     private var lastSwitchTimestamp: TimeInterval = -.infinity
     private var lastSpaceSwitchDirection: SpaceDirection?
     private var lastDiscreteWheelTimestamp: TimeInterval = -.infinity
+    private var lastSameDirectionWheelTimestamp: TimeInterval = -.infinity
     private var lastContinuousTimestamp: TimeInterval = -.infinity
 
     // Option + 滚动应用切换状态
@@ -116,6 +117,7 @@ public final class ScrollGestureRecognizer {
         lastSwitchTimestamp = -.infinity
         lastSpaceSwitchDirection = nil
         lastDiscreteWheelTimestamp = -.infinity
+        lastSameDirectionWheelTimestamp = -.infinity
         lastContinuousTimestamp = -.infinity
         resetAppSwitchState()
     }
@@ -142,8 +144,10 @@ public final class ScrollGestureRecognizer {
         // physicalX > 0: 手指物理向左滑 / 滚轮左倾
         // physicalX < 0: 手指物理向右滑 / 滚轮右倾
         let sign: Double = sample.isDirectionInvertedFromDevice ? -1.0 : 1.0
-        let rawX = abs(sample.scrollingDeltaX) > 0.0001 ? sample.scrollingDeltaX : sample.fixedPtDeltaX
-        let rawY = abs(sample.scrollingDeltaY) > 0.0001 ? sample.scrollingDeltaY : sample.fixedPtDeltaY
+        // 成对回退：仅当 scrollingDeltaX 与 scrollingDeltaY 均为 0 时才回退到 fixedPtDelta，避免垂直滚轮混入水平轴残留噪声
+        let hasPrimaryDelta = abs(sample.scrollingDeltaX) > 0.0001 || abs(sample.scrollingDeltaY) > 0.0001
+        let rawX = hasPrimaryDelta ? sample.scrollingDeltaX : sample.fixedPtDeltaX
+        let rawY = hasPrimaryDelta ? sample.scrollingDeltaY : sample.fixedPtDeltaY
         let physicalX = rawX * sign
         let physicalY = rawY * sign
 
@@ -311,6 +315,8 @@ public final class ScrollGestureRecognizer {
         }
 
         lastDiscreteWheelTimestamp = sample.timestamp
+        // 清理连续手势累加器，避免历史残留位移在后续无相位平滑流中触发反方向切屏
+        resetGestureTrackingOnly()
 
         var direction: SpaceDirection = dominant > 0 ? .left : .right
         if config.invertWheelDirection {
@@ -319,18 +325,28 @@ public final class ScrollGestureRecognizer {
 
         let elapsed = sample.timestamp - lastSwitchTimestamp
         if elapsed < config.wheelCooldownSeconds {
+            if direction == lastSpaceSwitchDirection {
+                lastSameDirectionWheelTimestamp = sample.timestamp
+            }
             return config.consumeScrollEvent ? .consumeOnly : .passThrough
         }
 
-        // 防止鼠标滚轮机械止动微弱回弹（< 0.6 行）在最左/最右边界处反向回跳
+        // 防止鼠标滚轮机械止动回弹：
+        // 1) 微弱亚格回弹（< 0.6 行）在 oppositeReboundGuardSeconds 内一律拦截；
+        // 2) 连续多格快滚刚停手后的单格（<= 1.0 行）机械回弹在 0.18s 内拦截（不干扰正常停顿后的有意反向切换）。
         if let lastDir = lastSpaceSwitchDirection,
-           direction != lastDir,
-           elapsed < max(config.wheelCooldownSeconds, oppositeReboundGuardSeconds),
-           abs(dominant) < 0.6 {
-            return config.consumeScrollEvent ? .consumeOnly : .passThrough
+           direction != lastDir {
+            let withinWeakGuard = elapsed < max(config.wheelCooldownSeconds, oppositeReboundGuardSeconds)
+                && abs(dominant) < 0.6
+            let withinBurstDetentGuard = (sample.timestamp - lastSameDirectionWheelTimestamp) < 0.18
+                && abs(dominant) <= 1.0
+            if withinWeakGuard || withinBurstDetentGuard {
+                return config.consumeScrollEvent ? .consumeOnly : .passThrough
+            }
         }
 
         lastSwitchTimestamp = sample.timestamp
+        lastSameDirectionWheelTimestamp = sample.timestamp
         lastSpaceSwitchDirection = direction
         return .switchSpace(direction, consume: config.consumeScrollEvent)
     }
@@ -356,9 +372,10 @@ public final class ScrollGestureRecognizer {
         let isChanged = (sample.phaseRaw & PhaseMask.changed) != 0
         let isPhaseless = sample.phaseRaw == 0
 
-        // 若刚处理过物理离散滚轮事件，抑制 Mos 等第三方平滑工具在 0.65s 内派生的无相位合成回声
+        // 若刚处理过物理离散滚轮事件，抑制 Mos 等第三方平滑工具在 0.65s 内派生的无相位合成回声，
+        // 同时彻底重置连续手势状态，防止回声窗口结束后残留旧状态引发误切换
         if isPhaseless && (sample.timestamp - lastDiscreteWheelTimestamp < discreteToPhaselessEchoWindow) {
-            lastContinuousTimestamp = sample.timestamp
+            resetGestureTrackingOnly()
             return (sample.isInMenuBar && config.consumeScrollEvent) ? .consumeOnly : .passThrough
         }
 
@@ -411,6 +428,16 @@ public final class ScrollGestureRecognizer {
             return config.consumeScrollEvent ? .consumeOnly : .passThrough
         }
 
+        // 无相位流若在达到阈值前发生方向反转，立即清零旧方向残留累加，避免新旧方向互相干扰
+        if isPhaseless {
+            if (accX > 0 && physicalX < 0) || (accX < 0 && physicalX > 0) {
+                accX = 0
+            }
+            if (accY > 0 && physicalY < 0) || (accY < 0 && physicalY > 0) {
+                accY = 0
+            }
+        }
+
         accX += physicalX
         accY += physicalY
 
@@ -431,11 +458,13 @@ public final class ScrollGestureRecognizer {
             direction = direction.flipped
         }
 
-        // 无相位平滑滚轮流的反向尾流回弹保护（真实触控板带相位手势不受影响）
+        // 无相位平滑滚轮流的反向尾流回弹保护：拦截时必须清零累加器，避免窗口期一过立刻爆发反向误切
         if !currentContinuousHasPhase,
            let lastDir = lastSpaceSwitchDirection,
            direction != lastDir,
            (sample.timestamp - lastSwitchTimestamp) < oppositeReboundGuardSeconds {
+            accX = 0
+            accY = 0
             return config.consumeScrollEvent ? .consumeOnly : .passThrough
         }
 
