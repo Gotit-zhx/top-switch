@@ -3,17 +3,27 @@ import ApplicationServices
 import CoreGraphics
 import Foundation
 
-/// 全局滚轮/手势 CGEventTap 监听服务
+/// 全局滚轮/手势及修饰键 CGEventTap 监听服务
 public final class EventTapService {
+    private enum HardwareOptionKey {
+        static let leftOption: CGKeyCode = 0x3A
+        static let rightOption: CGKeyCode = 0x3D
+    }
+
     private let settings: TopSwitchSettings
     private let spaceSwitcher: SpaceSwitching
+    private let appSwitcher: AppSwitching
     private let stateLock = NSLock()
     private let recognizer = ScrollGestureRecognizer()
     private var menuBarRegions: [ScreenMenuBarRegion] = []
+    private var appSwitchSessionActive: Bool = false
+    private var appSwitchWatchdog: DispatchSourceTimer?
 
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private let switchQueue = DispatchQueue(label: "com.topswitch.switcher", qos: .userInteractive)
+    private let appSwitchQueue = DispatchQueue(label: "com.topswitch.app-switcher", qos: .userInteractive)
+    private let watchdogQueue = DispatchQueue(label: "com.topswitch.option-watchdog", qos: .utility)
 
     public var onSpaceSwitched: ((SpaceDirection) -> Void)?
 
@@ -23,10 +33,12 @@ public final class EventTapService {
 
     public init(
         settings: TopSwitchSettings,
-        spaceSwitcher: SpaceSwitching = SystemSpaceSwitcher()
+        spaceSwitcher: SpaceSwitching = SystemSpaceSwitcher(),
+        appSwitcher: AppSwitching = NativeAppSwitcher()
     ) {
         self.settings = settings
         self.spaceSwitcher = spaceSwitcher
+        self.appSwitcher = appSwitcher
     }
 
     deinit {
@@ -60,7 +72,14 @@ public final class EventTapService {
             return true
         }
 
-        let mask = CGEventMask(1 << CGEventType.scrollWheel.rawValue)
+        let maskBits: UInt64 =
+            (1 << UInt64(CGEventType.scrollWheel.rawValue))
+            | (1 << UInt64(CGEventType.flagsChanged.rawValue))
+            | (1 << UInt64(CGEventType.keyDown.rawValue))
+            | (1 << UInt64(CGEventType.keyUp.rawValue))
+            | (1 << UInt64(CGEventType.leftMouseDown.rawValue))
+            | (1 << UInt64(CGEventType.leftMouseUp.rawValue))
+        let mask = CGEventMask(maskBits)
         let refcon = Unmanaged.passUnretained(self).toOpaque()
 
         let callback: CGEventTapCallBack = { _, type, event, userInfo in
@@ -108,11 +127,15 @@ public final class EventTapService {
         runLoopSource = nil
 
         stateLock.lock()
+        stopWatchdogLocked()
+        appSwitchSessionActive = false
         recognizer.reset()
         stateLock.unlock()
+
+        appSwitcher.resetIfNeeded()
     }
 
-    /// 手动触发一次桌面切换（用于快捷菜单与设置页测试按钮）
+    /// 手动触发一次桌面切换
     public func triggerSwitch(_ direction: SpaceDirection) {
         switchQueue.async { [spaceSwitcher] in
             spaceSwitcher.switchSpace(direction)
@@ -130,10 +153,100 @@ public final class EventTapService {
             return Unmanaged.passUnretained(event)
         }
 
+        // 放行本应用自身合成的 Command+Tab 键盘事件，避免自环干扰
+        if event.getIntegerValueField(.eventSourceUserData) == NativeAppSwitcher.syntheticEventUserData {
+            return Unmanaged.passUnretained(event)
+        }
+
+        if type == .flagsChanged {
+            return handleFlagsChanged(event)
+        }
+
+        if type == .keyDown || type == .keyUp {
+            return handleKeyEvent(type: type, event: event)
+        }
+
+        if type == .leftMouseDown || type == .leftMouseUp {
+            return handleMouseClick(type: type, event: event)
+        }
+
         guard type == .scrollWheel else {
             return Unmanaged.passUnretained(event)
         }
 
+        return handleScrollWheel(event)
+    }
+
+    private func handleFlagsChanged(_ event: CGEvent) -> Unmanaged<CGEvent>? {
+        let optionStillHeld = event.flags.contains(.maskAlternate)
+
+        stateLock.lock()
+        let active = appSwitchSessionActive
+        if active && !optionStillHeld {
+            appSwitchSessionActive = false
+            stopWatchdogLocked()
+            recognizer.resetAppSwitchState()
+        }
+        stateLock.unlock()
+
+        if active {
+            if !optionStillHeld {
+                appSwitchQueue.async { [appSwitcher] in
+                    appSwitcher.commit()
+                }
+            } else {
+                rewriteOptionToCommand(event)
+            }
+        }
+
+        return Unmanaged.passUnretained(event)
+    }
+
+    private func handleKeyEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+        stateLock.lock()
+        let active = appSwitchSessionActive
+        if active && type == .keyDown && event.getIntegerValueField(.keyboardEventKeycode) == 53 {
+            appSwitchSessionActive = false
+            stopWatchdogLocked()
+            recognizer.resetAppSwitchState()
+            stateLock.unlock()
+
+            appSwitchQueue.async { [appSwitcher] in
+                appSwitcher.cancel()
+            }
+            return nil
+        }
+        stateLock.unlock()
+
+        if active {
+            rewriteOptionToCommand(event)
+        }
+        return Unmanaged.passUnretained(event)
+    }
+
+    private func handleMouseClick(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+        stateLock.lock()
+        let active = appSwitchSessionActive
+        if active && type == .leftMouseUp {
+            appSwitchSessionActive = false
+            stopWatchdogLocked()
+            recognizer.resetAppSwitchState()
+        }
+        stateLock.unlock()
+
+        if active {
+            rewriteOptionToCommand(event)
+            if type == .leftMouseUp {
+                appSwitchQueue.asyncAfter(deadline: .now() + .milliseconds(30)) { [appSwitcher] in
+                    appSwitcher.commit()
+                }
+            }
+        }
+
+        return Unmanaged.passUnretained(event)
+    }
+
+    private func handleScrollWheel(_ event: CGEvent) -> Unmanaged<CGEvent>? {
         let config = settings.configSnapshot()
         guard config.isEnabled else {
             return Unmanaged.passUnretained(event)
@@ -170,9 +283,16 @@ public final class EventTapService {
             phaseRaw: phaseRaw,
             momentumPhaseRaw: momentumPhaseRaw,
             optionKeyHeld: optionHeld,
-            isInMenuBar: inMenuBar
+            isInMenuBar: inMenuBar,
+            isAppSwitchSessionActive: appSwitchSessionActive
         )
         decision = recognizer.process(sample, config: config)
+        if case .stepAppSwitcher = decision {
+            if !appSwitchSessionActive {
+                appSwitchSessionActive = true
+                startWatchdogLocked()
+            }
+        }
         stateLock.unlock()
 
         switch decision {
@@ -182,12 +302,64 @@ public final class EventTapService {
             return nil
         case let .switchSpace(direction, consume):
             switchQueue.async { [spaceSwitcher] in
-                spaceSwitcher.switchSpace(direction)
+                spaceSwitcher.switchSpace(direction, atPoint: location)
             }
             DispatchQueue.main.async { [weak self] in
                 self?.onSpaceSwitched?(direction)
             }
             return consume ? nil : Unmanaged.passUnretained(event)
+        case let .stepAppSwitcher(direction, consume):
+            appSwitchQueue.async { [appSwitcher] in
+                appSwitcher.step(direction)
+            }
+            return consume ? nil : Unmanaged.passUnretained(event)
+        }
+    }
+
+    private func rewriteOptionToCommand(_ event: CGEvent) {
+        var flags = event.flags
+        flags.remove(.maskAlternate)
+        flags.insert(.maskCommand)
+        event.flags = flags
+    }
+
+    private func startWatchdogLocked() {
+        stopWatchdogLocked()
+        let timer = DispatchSource.makeTimerSource(queue: watchdogQueue)
+        timer.schedule(deadline: .now() + .milliseconds(100), repeating: .milliseconds(100))
+        timer.setEventHandler { [weak self] in
+            self?.checkPhysicalOptionKeyRelease()
+        }
+        appSwitchWatchdog = timer
+        timer.resume()
+    }
+
+    private func stopWatchdogLocked() {
+        appSwitchWatchdog?.cancel()
+        appSwitchWatchdog = nil
+    }
+
+    private func checkPhysicalOptionKeyRelease() {
+        let physicalOptionHeld =
+            CGEventSource.keyState(.hidSystemState, key: HardwareOptionKey.leftOption)
+            || CGEventSource.keyState(.hidSystemState, key: HardwareOptionKey.rightOption)
+
+        guard !physicalOptionHeld else { return }
+
+        var shouldCommit = false
+        stateLock.lock()
+        if appSwitchSessionActive {
+            appSwitchSessionActive = false
+            stopWatchdogLocked()
+            recognizer.resetAppSwitchState()
+            shouldCommit = true
+        }
+        stateLock.unlock()
+
+        if shouldCommit {
+            appSwitchQueue.async { [appSwitcher] in
+                appSwitcher.commit()
+            }
         }
     }
 }

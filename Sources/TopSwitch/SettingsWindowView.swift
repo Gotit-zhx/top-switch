@@ -1,37 +1,26 @@
 import SwiftUI
 import TopSwitchCore
 
-/// 独立设置窗口视图：支持调节所有切屏参数与隐藏顶部状态栏图标
+/// 独立设置窗口视图：纯净 macOS「系统设置」分组表单（无底部固定横条下巴）
 struct SettingsWindowView: View {
     @ObservedObject var appState: AppState
     @ObservedObject var settings: TopSwitchSettings
     @ObservedObject var launchAtLogin: LaunchAtLoginManager
 
-    private var wheelMappingSummary: String {
-        settings.invertWheelDirection ? "上 → 右 / 下 → 左" : "上 → 左 / 下 → 右"
-    }
-
-    private var swipeMappingSummary: String {
-        settings.invertSwipeDirection ? "左滑 → 右 / 右滑 → 左" : "左滑 → 左 / 右滑 → 右"
-    }
-
-    private var statusBadge: (text: String, color: Color) {
-        if !appState.isAccessibilityTrusted {
-            return ("需辅助功能权限", .orange)
-        }
-        if !settings.isEnabled {
-            return ("已暂停", .secondary)
-        }
-        if appState.isEventTapRunning {
-            return ("运行中", .green)
-        }
-        return ("监听未启动", .orange)
+    private var thresholdBinding: Binding<Double> {
+        Binding<Double>(
+            get: { settings.swipeThresholdPt },
+            set: { settings.swipeThresholdPt = $0.rounded() }
+        )
     }
 
     private var cooldownMillisecondsBinding: Binding<Double> {
         Binding<Double>(
             get: { round(settings.wheelCooldownSeconds * 1000.0) },
-            set: { settings.wheelCooldownSeconds = $0 / 1000.0 }
+            set: {
+                let stepped = ($0 / 10.0).rounded() * 10.0
+                settings.wheelCooldownSeconds = stepped / 1000.0
+            }
         )
     }
 
@@ -43,259 +32,333 @@ struct SettingsWindowView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                headerCard
-
-                if !appState.isAccessibilityTrusted {
-                    permissionCard
-                }
-
-                statusBarSection
-                directionSection
-                behaviorSection
-                footerBar
-            }
-            .padding(18)
+        Form {
+            overviewSection
+            directionSection
+            appSwitcherSection
+            sensitivitySection
+            generalSection
+            maintenanceSection
         }
-        .frame(width: 440)
-        .frame(minHeight: 540, maxHeight: 680)
+        .formStyle(.grouped)
+        .frame(width: 480, height: 600)
     }
 
-    private var headerCard: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.accentColor, Color.indigo],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: 42, height: 42)
-                Image(systemName: "menubar.arrow.up.rectangle")
-                    .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
+    // MARK: - Section 1: 顶部应用概览
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text("TopSwitch")
-                    .font(.system(size: 16, weight: .semibold))
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(statusBadge.color)
-                        .frame(width: 8, height: 8)
-                    Text(statusBadge.text)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                }
-            }
+    private var overviewSection: some View {
+        Section {
+            HStack(spacing: 14) {
+                AppBrandIconView(size: 44)
 
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: 2) {
-                Toggle("启用状态栏切屏", isOn: $settings.isEnabled)
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
-            }
-        }
-        .padding(12)
-        .background(cardBackground)
-    }
-
-    private var permissionCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                    .font(.system(size: 15))
-                    .padding(.top, 1)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("需要授予“辅助功能”权限")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text("TopSwitch 需要辅助功能权限来监听顶部菜单栏滚轮/手势并切换桌面。在系统设置中勾选授权后会自动生效，无需重启。")
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text("TopSwitch")
+                            .font(.system(size: 15, weight: .semibold))
+                        if !appState.isAccessibilityTrusted {
+                            Button {
+                                appState.openPermissionOnboarding()
+                            } label: {
+                                StatusCapsuleBadge(
+                                    isTrusted: appState.isAccessibilityTrusted,
+                                    isEnabled: settings.isEnabled,
+                                    isRunning: appState.isEventTapRunning
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .help("打开辅助功能授权向导")
+                        } else {
+                            StatusCapsuleBadge(
+                                isTrusted: appState.isAccessibilityTrusted,
+                                isEnabled: settings.isEnabled,
+                                isRunning: appState.isEventTapRunning
+                            )
+                        }
+                    }
+                    Text("鼠标移至顶部菜单栏滚动滚轮或双指滑动即可切换桌面")
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 8)
+
+                if !appState.isAccessibilityTrusted {
+                    Button("去授权") {
+                        appState.openPermissionOnboarding()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                } else {
+                    Toggle("", isOn: $settings.isEnabled)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .help(settings.isEnabled ? "暂停状态栏切屏" : "启用状态栏切屏")
                 }
             }
+            .padding(.vertical, 4)
+        }
+    }
 
-            HStack(spacing: 8) {
-                Button("打开辅助功能设置") {
-                    appState.openAccessibilitySettings()
+    // MARK: - Section 2: 方向映射
+
+    private var directionSection: some View {
+        Section("方向映射") {
+            DirectionMappingVisualizer(
+                invertWheel: settings.invertWheelDirection,
+                invertSwipe: settings.invertSwipeDirection,
+                compact: false
+            )
+            .padding(.vertical, 2)
+
+            settingsToggleRow(
+                symbol: "computermouse.fill",
+                tint: .blue,
+                title: "反转鼠标滚轮方向",
+                subtitle: "调换向上与向下滚动对应的左右桌面",
+                isOn: $settings.invertWheelDirection
+            )
+
+            settingsToggleRow(
+                symbol: "hand.draw.fill",
+                tint: .indigo,
+                title: "反转触控板与手势方向",
+                subtitle: "调换双指左右或上下滑动对应的左右桌面",
+                isOn: $settings.invertSwipeDirection
+            )
+        }
+    }
+
+    // MARK: - Section 3: Option + 滚动切换应用
+
+    private var appSwitcherSection: some View {
+        Section("应用切换（⌥ + 滚动）") {
+            DirectionMappingVisualizer(
+                invertWheel: settings.invertAppSwitchWheelDirection,
+                invertSwipe: settings.invertAppSwitchSwipeDirection,
+                compact: false,
+                primaryTarget: "上一个",
+                secondaryTarget: "下一个"
+            )
+            .padding(.vertical, 2)
+            .opacity(settings.optionScrollSwitchesApps ? 1.0 : 0.45)
+
+            settingsToggleRow(
+                symbol: "rectangle.stack.fill",
+                tint: .orange,
+                title: "按住 ⌥ Option 滚动切换应用",
+                subtitle: "在顶部菜单栏按住 Option 滚动时直接呼出系统原生 ⌘+Tab 切换器，松开后切换；关闭则透传滚轮",
+                isOn: $settings.optionScrollSwitchesApps
+            )
+
+            settingsToggleRow(
+                symbol: "computermouse.fill",
+                tint: .blue,
+                title: "反转鼠标滚轮切换方向",
+                subtitle: "适配鼠标自然滚动或 Mos、LinearMouse 等第三方滚轮工具",
+                isOn: $settings.invertAppSwitchWheelDirection
+            )
+            .disabled(!settings.optionScrollSwitchesApps)
+            .opacity(settings.optionScrollSwitchesApps ? 1.0 : 0.5)
+
+            settingsToggleRow(
+                symbol: "hand.draw.fill",
+                tint: .indigo,
+                title: "反转触控板手势切换方向",
+                subtitle: "单独调整按住 Option 时触控板双指滑动的应用选择方向",
+                isOn: $settings.invertAppSwitchSwipeDirection
+            )
+            .disabled(!settings.optionScrollSwitchesApps)
+            .opacity(settings.optionScrollSwitchesApps ? 1.0 : 0.5)
+        }
+    }
+
+    // MARK: - Section 4: 灵敏度与交互
+
+    private var sensitivitySection: some View {
+        Section("灵敏度与交互") {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) {
+                    SettingsCategoryBadge(symbol: "arrow.left.and.right", tint: .teal)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("手势触发阈值")
+                            .font(.system(size: 13))
+                        Text("数值越小越灵敏，越大越不易误触")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    ValuePillBadge(text: "\(Int(round(settings.swipeThresholdPt))) pt")
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
 
-                Button("在 Finder 中显示") {
-                    appState.revealAppInFinder()
+                VStack(spacing: 2) {
+                    Slider(
+                        value: thresholdBinding,
+                        in: RecognizerConfig.swipeThresholdRange
+                    )
+                    .controlSize(.small)
+
+                    HStack {
+                        Text("灵敏")
+                        Spacer()
+                        Text("防误触")
+                    }
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                }
+                .padding(.leading, 34)
+            }
+            .padding(.vertical, 2)
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) {
+                    SettingsCategoryBadge(symbol: "timer", tint: .purple)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("滚轮冷却间隔")
+                            .font(.system(size: 13))
+                        Text("防止快速拨动鼠标滚轮时一次跳过多个桌面")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    ValuePillBadge(text: "\(Int(round(settings.wheelCooldownSeconds * 1000))) ms")
+                }
+
+                VStack(spacing: 2) {
+                    Slider(
+                        value: cooldownMillisecondsBinding,
+                        in: 100...600
+                    )
+                    .controlSize(.small)
+
+                    HStack {
+                        Text("快速")
+                        Spacer()
+                        Text("稳健")
+                    }
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                }
+                .padding(.leading, 34)
+            }
+            .padding(.vertical, 2)
+
+            settingsToggleRow(
+                symbol: "hand.raised.fill",
+                tint: .cyan,
+                title: "拦截菜单栏滚轮事件",
+                subtitle: "切屏时阻止下方背景窗口跟随滚动",
+                isOn: $settings.consumeScrollEvent
+            )
+        }
+    }
+
+    // MARK: - Section 5: 通用与状态栏
+
+    private var generalSection: some View {
+        Section("通用与状态栏") {
+            settingsToggleRow(
+                symbol: "power",
+                tint: .green,
+                title: "登录时自动打开",
+                subtitle: launchAtLogin.lastErrorMessage ?? "开机进入桌面后自动在后台运行",
+                subtitleIsError: launchAtLogin.lastErrorMessage != nil,
+                isOn: launchAtLoginBinding
+            )
+
+            settingsToggleRow(
+                symbol: "eye.slash.fill",
+                tint: .gray,
+                title: "隐藏状态栏中的图标",
+                subtitle: "隐藏后仍在后台运行，双击应用或按快捷键可重新呼出本窗口",
+                isOn: $settings.hideStatusBarIcon
+            )
+
+            HStack(spacing: 10) {
+                SettingsCategoryBadge(symbol: "keyboard.fill", tint: .indigo)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("快捷键打开设置窗口")
+                        .font(.system(size: 13))
+                    Text("任意界面按下组合键即可唤起 TopSwitch 设置")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                KeycapComboBadge(keys: ["⌃", "⌥", "⌘", ","])
+                Toggle("", isOn: $settings.enableSettingsHotKey)
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
+    // MARK: - Section 6: 重置与退出（融入原生分组卡片，无底部固定下巴）
+
+    private var maintenanceSection: some View {
+        Section {
+            HStack(spacing: 10) {
+                SettingsCategoryBadge(symbol: "arrow.counterclockwise", tint: .gray)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("恢复默认设置")
+                        .font(.system(size: 13))
+                    Text("将所有切屏方向、灵敏度与显示选项还原为初始值")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 10)
+                Button("恢复默认") {
+                    settings.resetToDefaults()
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
             }
+            .padding(.vertical, 2)
+
+            HStack(spacing: 10) {
+                SettingsCategoryBadge(symbol: "power", tint: .red)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("退出 TopSwitch")
+                        .font(.system(size: 13))
+                    Text("版本 1.0 · 关闭后台菜单栏监听服务")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 10)
+                Button("退出") {
+                    appState.quitApp()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            .padding(.vertical, 2)
         }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.orange.opacity(0.10))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Color.orange.opacity(0.30), lineWidth: 1)
-                )
-        )
     }
 
-    private var statusBarSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("状态栏与窗口")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
+    // MARK: - 通用分组行
 
-            VStack(alignment: .leading, spacing: 10) {
-                Toggle("隐藏状态栏中的图标", isOn: $settings.hideStatusBarIcon)
+    private func settingsToggleRow(
+        symbol: String,
+        tint: Color,
+        title: String,
+        subtitle: String,
+        subtitleIsError: Bool = false,
+        isOn: Binding<Bool>
+    ) -> some View {
+        HStack(spacing: 10) {
+            SettingsCategoryBadge(symbol: symbol, tint: tint)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
                     .font(.system(size: 13))
-
-                Toggle("启用全局快捷键 ⌃⌥⌘, 打开设置窗口", isOn: $settings.enableSettingsHotKey)
-                    .font(.system(size: 13))
-
-                Text("隐藏状态栏图标后，TopSwitch 仍会在后台正常响应顶部菜单栏滚轮与手势。随时可按 ⌃⌥⌘, 或重新双击打开 TopSwitch 应用（或在 Spotlight 中搜索 TopSwitch）来呼出本设置窗口。")
+                Text(subtitle)
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(subtitleIsError ? Color.red : Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(cardBackground)
+            Spacer(minLength: 10)
+            Toggle("", isOn: isOn)
+                .toggleStyle(.switch)
+                .labelsHidden()
         }
-    }
-
-    private var directionSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("方向映射")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
-
-            VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Label("滚轮：\(wheelMappingSummary)", systemImage: "computermouse")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                    Label("手势：\(swipeMappingSummary)", systemImage: "hand.draw")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 6)
-                .padding(.horizontal, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Color.primary.opacity(0.04))
-                )
-
-                Toggle("反转鼠标滚轮方向", isOn: $settings.invertWheelDirection)
-                    .font(.system(size: 13))
-
-                Toggle("反转触控板 / 手势方向", isOn: $settings.invertSwipeDirection)
-                    .font(.system(size: 13))
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(cardBackground)
-        }
-    }
-
-    private var behaviorSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("灵敏度与行为")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
-
-            VStack(alignment: .leading, spacing: 11) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text("手势触发阈值")
-                            .font(.system(size: 13))
-                        Spacer()
-                        Text("\(Int(round(settings.swipeThresholdPt))) pt")
-                            .font(.system(size: 12, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                    }
-                    Slider(
-                        value: $settings.swipeThresholdPt,
-                        in: RecognizerConfig.swipeThresholdRange,
-                        step: 1
-                    )
-                    .controlSize(.small)
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text("滚轮冷却间隔")
-                            .font(.system(size: 13))
-                        Spacer()
-                        Text("\(Int(round(settings.wheelCooldownSeconds * 1000))) ms")
-                            .font(.system(size: 12, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                    }
-                    Slider(
-                        value: cooldownMillisecondsBinding,
-                        in: 100...600,
-                        step: 10
-                    )
-                    .controlSize(.small)
-                }
-
-                Divider()
-
-                Toggle("拦截菜单栏滚轮事件（防背景窗口滚动）", isOn: $settings.consumeScrollEvent)
-                    .font(.system(size: 13))
-
-                Toggle("按住 ⌥ Option 时临时跳过", isOn: $settings.bypassWithOptionKey)
-                    .font(.system(size: 13))
-
-                Toggle("开机自动启动", isOn: launchAtLoginBinding)
-                    .font(.system(size: 13))
-
-                if let errorMsg = launchAtLogin.lastErrorMessage {
-                    Text(errorMsg)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.red)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(cardBackground)
-        }
-    }
-
-    private var footerBar: some View {
-        HStack {
-            Button("恢复默认设置") {
-                settings.resetToDefaults()
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-
-            Spacer()
-
-            Button("退出 TopSwitch") {
-                appState.quitApp()
-            }
-            .buttonStyle(.bordered)
-            .tint(.red)
-            .controlSize(.small)
-        }
-        .padding(.top, 2)
-    }
-
-    private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(Color(nsColor: .controlBackgroundColor))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-            )
+        .padding(.vertical, 2)
     }
 }

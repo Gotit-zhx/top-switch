@@ -38,73 +38,51 @@ func renderIconImage(pixels: Int) -> CGImage? {
     NSGraphicsContext.current = nsCtx
     let ctx = nsCtx.cgContext
     let size = CGFloat(pixels)
-    let padding = size * 0.08
+    let padding = size * 0.09
     let cardRect = CGRect(x: padding, y: padding, width: size - padding * 2, height: size - padding * 2)
-    let cornerRadius = cardRect.width * 0.22
+    let cornerRadius = cardRect.width * 0.225
 
-    // Rounded squircle background with blue-indigo gradient
     let bgPath = CGPath(roundedRect: cardRect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
     ctx.saveGState()
     ctx.addPath(bgPath)
     ctx.clip()
 
+    // 纯净 Apple 系统蓝垂直渐变
     let colorSpace = CGColorSpaceCreateDeviceRGB()
     let colors = [
-        CGColor(red: 0.16, green: 0.45, blue: 0.98, alpha: 1.0),
-        CGColor(red: 0.36, green: 0.24, blue: 0.90, alpha: 1.0)
+        CGColor(red: 0.16, green: 0.59, blue: 1.00, alpha: 1.0),
+        CGColor(red: 0.00, green: 0.34, blue: 0.84, alpha: 1.0)
     ] as CFArray
     if let gradient = CGGradient(colorsSpace: colorSpace, colors: colors, locations: [0.0, 1.0]) {
         ctx.drawLinearGradient(
             gradient,
-            start: CGPoint(x: cardRect.minX, y: cardRect.maxY),
-            end: CGPoint(x: cardRect.maxX, y: cardRect.minY),
+            start: CGPoint(x: cardRect.midX, y: cardRect.maxY),
+            end: CGPoint(x: cardRect.midX, y: cardRect.minY),
             options: []
         )
     }
 
-    // Subtle top menu bar strip inside icon
-    let barHeight = cardRect.height * 0.19
-    let barRect = CGRect(
-        x: cardRect.minX,
-        y: cardRect.maxY - barHeight,
-        width: cardRect.width,
-        height: barHeight
+    // 顶部极简半透明磨砂胶囊（示意顶部菜单栏）
+    let pillWidth = cardRect.width * 0.64
+    let pillHeight = max(2.0, cardRect.height * 0.115)
+    let pillRect = CGRect(
+        x: cardRect.midX - pillWidth / 2.0,
+        y: cardRect.maxY - cardRect.height * 0.16 - pillHeight,
+        width: pillWidth,
+        height: pillHeight
     )
-    ctx.setFillColor(CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.26))
-    ctx.fill(barRect)
-
-    // Status dots on the right side of the top menu bar strip
-    let dotRadius = max(1.0, cardRect.width * 0.028)
-    let dotY = barRect.midY
-    ctx.setFillColor(CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.88))
-    for i in 0..<3 {
-        let dotX = cardRect.maxX - cardRect.width * (0.14 + CGFloat(i) * 0.085)
-        ctx.fillEllipse(in: CGRect(x: dotX - dotRadius, y: dotY - dotRadius, width: dotRadius * 2, height: dotRadius * 2))
-    }
-
-    // Desktop preview area
-    let desktopRect = CGRect(
-        x: cardRect.minX + cardRect.width * 0.16,
-        y: cardRect.minY + cardRect.height * 0.16,
-        width: cardRect.width * 0.68,
-        height: cardRect.height * 0.50
-    )
-    let desktopPath = CGPath(
-        roundedRect: desktopRect,
-        cornerWidth: cardRect.width * 0.08,
-        cornerHeight: cardRect.width * 0.08,
-        transform: nil
-    )
-    ctx.setFillColor(CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.14))
-    ctx.addPath(desktopPath)
+    let pillPath = CGPath(roundedRect: pillRect, cornerWidth: pillHeight / 2.0, cornerHeight: pillHeight / 2.0, transform: nil)
+    ctx.setFillColor(CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.34))
+    ctx.addPath(pillPath)
     ctx.fillPath()
 
-    // Left-Right switch arrow in center of desktop area
-    let midY = desktopRect.midY
-    let leftX = desktopRect.minX + desktopRect.width * 0.18
-    let rightX = desktopRect.maxX - desktopRect.width * 0.18
-    let headSize = desktopRect.height * 0.26
-    let lineWidth = max(1.5, cardRect.width * 0.065)
+    // 居中利落双向切屏箭头
+    let midY = cardRect.minY + cardRect.height * 0.41
+    let span = cardRect.width * 0.52
+    let leftX = cardRect.midX - span / 2.0
+    let rightX = cardRect.midX + span / 2.0
+    let headSize = cardRect.width * 0.135
+    let lineWidth = max(1.5, cardRect.width * 0.068)
 
     ctx.setStrokeColor(CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.96))
     ctx.setLineWidth(lineWidth)
@@ -124,8 +102,8 @@ func renderIconImage(pixels: Int) -> CGImage? {
 
     ctx.restoreGState()
 
-    // Crisp outer border highlight
-    ctx.setStrokeColor(CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.22))
+    // 微妙外缘高光描边
+    ctx.setStrokeColor(CGColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 0.24))
     ctx.setLineWidth(max(1.0, size * 0.012))
     ctx.addPath(bgPath)
     ctx.strokePath()

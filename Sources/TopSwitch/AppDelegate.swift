@@ -13,8 +13,7 @@ final class AppState: ObservableObject {
     @Published var isEventTapRunning: Bool = false
 
     var onOpenSettingsWindow: (() -> Void)?
-    var onOpenAccessibilitySettings: (() -> Void)?
-    var onRevealAppInFinder: (() -> Void)?
+    var onOpenPermissionOnboarding: (() -> Void)?
     var onQuit: (() -> Void)?
 
     init(settings: TopSwitchSettings, launchAtLogin: LaunchAtLoginManager) {
@@ -26,12 +25,8 @@ final class AppState: ObservableObject {
         onOpenSettingsWindow?()
     }
 
-    func openAccessibilitySettings() {
-        onOpenAccessibilitySettings?()
-    }
-
-    func revealAppInFinder() {
-        onRevealAppInFinder?()
+    func openPermissionOnboarding() {
+        onOpenPermissionOnboarding?()
     }
 
     func quitApp() {
@@ -45,12 +40,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var launchAtLogin = LaunchAtLoginManager()
     private lazy var appState = AppState(settings: settings, launchAtLogin: launchAtLogin)
     private lazy var eventTapService = EventTapService(settings: settings)
+    private let permissionOnboarding = PermissionOnboardingController()
 
     private var statusItem: NSStatusItem?
     private let popover = NSPopover()
     private var settingsWindow: NSWindow?
     private var hotKeyMonitor: GlobalHotKeyMonitor?
     private var permissionTimer: Timer?
+    private var pendingOpenSettingsAfterAuth: Bool = false
     private var cancellables = Set<AnyCancellable>()
     private var screenObserver: NSObjectProtocol?
     private var spaceObserver: NSObjectProtocol?
@@ -66,22 +63,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observeSystemChanges()
 
         refreshMenuBarRegions()
-        startEventTapOrPollPermissions(promptIfNeeded: true)
+        let trusted = startEventTapOrPollPermissions()
         updateStatusIconAppearance()
 
-        if CommandLine.arguments.contains("--open-settings") {
+        let requestedSettings = CommandLine.arguments.contains("--open-settings")
+        if !trusted {
+            pendingOpenSettingsAfterAuth = requestedSettings
+            permissionOnboarding.showWelcome()
+        } else if requestedSettings {
             showSettingsWindow()
         }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        showSettingsWindow()
+        if !EventTapService.isAccessibilityTrusted() {
+            permissionOnboarding.showWelcome()
+        } else {
+            showSettingsWindow()
+        }
         return true
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         permissionTimer?.invalidate()
         permissionTimer = nil
+        permissionOnboarding.closeAll()
         hotKeyMonitor?.stop()
         hotKeyMonitor = nil
         eventTapService.stop()
@@ -140,18 +146,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func configureCallbacks() {
+        permissionOnboarding.onCompletedAuthorization = { [weak self] in
+            guard let self = self else { return }
+            if self.pendingOpenSettingsAfterAuth {
+                self.pendingOpenSettingsAfterAuth = false
+                self.showSettingsWindow()
+            }
+        }
+
         appState.onOpenSettingsWindow = { [weak self] in
             self?.showSettingsWindow()
         }
 
-        appState.onOpenAccessibilitySettings = {
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                NSWorkspace.shared.open(url)
+        appState.onOpenPermissionOnboarding = { [weak self] in
+            guard let self = self else { return }
+            if self.popover.isShown {
+                self.popover.performClose(nil)
             }
-        }
-
-        appState.onRevealAppInFinder = {
-            NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+            self.permissionOnboarding.showWelcome()
         }
 
         appState.onQuit = {
@@ -214,11 +226,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = item.button {
-            let symbolImage = NSImage(systemSymbolName: "menubar.arrow.up.rectangle", accessibilityDescription: "TopSwitch")
-                ?? NSImage(systemSymbolName: "arrow.left.and.right.square", accessibilityDescription: "TopSwitch")
-                ?? NSImage(systemSymbolName: "rectangle.on.rectangle", accessibilityDescription: "TopSwitch")
-            symbolImage?.isTemplate = true
-            button.image = symbolImage
+            button.image = makeStatusBarTemplateIcon()
             button.imagePosition = .imageOnly
             button.toolTip = "TopSwitch — 顶部菜单栏滚轮/手势切换桌面"
             button.target = self
@@ -226,6 +234,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
         self.statusItem = item
+    }
+
+    /// 矢量绘制极简开放式状态栏模板图标（顶部状态栏胶囊 + 下方 ‹ • › 切屏意象）
+    private func makeStatusBarTemplateIcon() -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size, flipped: false) { _ in
+            NSColor.black.setFill()
+            NSColor.black.setStroke()
+
+            // 1. 顶部菜单栏极简圆角胶囊
+            let barRect = NSRect(x: 2.0, y: 12.8, width: 14.0, height: 2.2)
+            let barPath = NSBezierPath(roundedRect: barRect, xRadius: 1.1, yRadius: 1.1)
+            barPath.fill()
+
+            // 2. 下方左右切屏尖角 ‹ ›
+            let chevrons = NSBezierPath()
+            chevrons.lineWidth = 1.55
+            chevrons.lineCapStyle = .round
+            chevrons.lineJoinStyle = .round
+
+            // 左尖角 ‹
+            chevrons.move(to: NSPoint(x: 6.0, y: 9.3))
+            chevrons.line(to: NSPoint(x: 3.3, y: 6.6))
+            chevrons.line(to: NSPoint(x: 6.0, y: 3.9))
+
+            // 右尖角 ›
+            chevrons.move(to: NSPoint(x: 12.0, y: 9.3))
+            chevrons.line(to: NSPoint(x: 14.7, y: 6.6))
+            chevrons.line(to: NSPoint(x: 12.0, y: 3.9))
+            chevrons.stroke()
+
+            // 3. 中心桌面圆点 •
+            let dotRect = NSRect(x: 9.0 - 1.05, y: 6.6 - 1.05, width: 2.1, height: 2.1)
+            NSBezierPath(ovalIn: dotRect).fill()
+
+            return true
+        }
+        image.isTemplate = true
+        return image
     }
 
     private func setupPopover() {
@@ -258,12 +305,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 )
             )
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 440, height: 610),
+                contentRect: NSRect(x: 0, y: 0, width: 480, height: 600),
                 styleMask: [.titled, .closable, .miniaturizable],
                 backing: .buffered,
                 defer: false
             )
             window.title = "TopSwitch 设置"
+            window.titlebarSeparatorStyle = .automatic
+            window.isMovableByWindowBackground = false
             window.isReleasedWhenClosed = false
             window.contentViewController = hostingController
             window.center()
@@ -306,11 +355,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         eventTapService.updateMenuBarRegions(regions)
     }
 
-    private func startEventTapOrPollPermissions(promptIfNeeded: Bool) {
-        let trusted = promptIfNeeded
-            ? EventTapService.requestAccessibilityPrompt()
-            : EventTapService.isAccessibilityTrusted()
-
+    @discardableResult
+    private func startEventTapOrPollPermissions() -> Bool {
+        let trusted = EventTapService.isAccessibilityTrusted()
         appState.isAccessibilityTrusted = trusted
 
         if trusted {
@@ -328,11 +375,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         updateStatusIconAppearance()
+        return trusted
     }
 
     private func ensurePermissionPollingTimer() {
         guard permissionTimer == nil else { return }
-        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.pollAccessibilityStatus()
             }
@@ -350,6 +398,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 permissionTimer?.invalidate()
                 permissionTimer = nil
             }
+            permissionOnboarding.handleAuthorizationGranted()
         } else {
             appState.isEventTapRunning = false
         }
@@ -408,7 +457,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
 
         if !appState.isAccessibilityTrusted {
-            let permItem = NSMenuItem(title: "打开辅助功能设置…", action: #selector(menuOpenAccessibility), keyEquivalent: "")
+            let permItem = NSMenuItem(title: "完成辅助功能授权…", action: #selector(menuOpenAccessibility), keyEquivalent: "")
             permItem.target = self
             menu.addItem(permItem)
             menu.addItem(.separator())
@@ -432,7 +481,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func menuOpenAccessibility() {
-        appState.openAccessibilitySettings()
+        appState.openPermissionOnboarding()
     }
 
     @objc private func menuQuit() {

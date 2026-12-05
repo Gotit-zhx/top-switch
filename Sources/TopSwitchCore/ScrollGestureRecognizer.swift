@@ -13,6 +13,7 @@ public struct ScrollSample: Equatable, Sendable {
     public let momentumPhaseRaw: UInt64
     public let optionKeyHeld: Bool
     public let isInMenuBar: Bool
+    public let isAppSwitchSessionActive: Bool
 
     public init(
         timestamp: TimeInterval,
@@ -25,7 +26,8 @@ public struct ScrollSample: Equatable, Sendable {
         phaseRaw: UInt64 = 0,
         momentumPhaseRaw: UInt64 = 0,
         optionKeyHeld: Bool = false,
-        isInMenuBar: Bool
+        isInMenuBar: Bool,
+        isAppSwitchSessionActive: Bool = false
     ) {
         self.timestamp = timestamp
         self.scrollingDeltaX = scrollingDeltaX
@@ -38,6 +40,7 @@ public struct ScrollSample: Equatable, Sendable {
         self.momentumPhaseRaw = momentumPhaseRaw
         self.optionKeyHeld = optionKeyHeld
         self.isInMenuBar = isInMenuBar
+        self.isAppSwitchSessionActive = isAppSwitchSessionActive
     }
 }
 
@@ -49,6 +52,8 @@ public enum ScrollDecision: Equatable, Sendable {
     case consumeOnly
     /// 触发切换桌面
     case switchSpace(SpaceDirection, consume: Bool)
+    /// Option + 滚动步进切换应用
+    case stepAppSwitcher(AppSwitchDirection, consume: Bool)
 }
 
 /// 滚轮与触控板/妙控鼠标手势识别状态机
@@ -68,18 +73,36 @@ public final class ScrollGestureRecognizer {
         case outsideMenuBar
     }
 
+    // 桌面切换状态
     private var gestureOrigin: GestureOrigin = .unknown
     private var lastEndedGestureWasMenuBar: Bool = false
     private var accX: Double = 0
     private var accY: Double = 0
     private var switchedInCurrentGesture: Bool = false
+    private var currentContinuousHasPhase: Bool = false
     private var lastSwitchTimestamp: TimeInterval = -.infinity
+    private var lastSpaceSwitchDirection: SpaceDirection?
+    private var lastDiscreteWheelTimestamp: TimeInterval = -.infinity
     private var lastContinuousTimestamp: TimeInterval = -.infinity
 
-    /// 无相位连续设备（如部分 Magic Mouse / 第三方平滑驱动）的两次手势空闲重置间隔
-    private let phaselessResetGap: TimeInterval = 0.18
-    /// 连续手势触发后的最小保护冷却时间
+    // Option + 滚动应用切换状态
+    private var appGestureOrigin: GestureOrigin = .unknown
+    private var appAccX: Double = 0
+    private var appAccY: Double = 0
+    private var currentAppContinuousHasPhase: Bool = false
+    private var lastAppStepTimestamp: TimeInterval = -.infinity
+    private var lastAppContinuousTimestamp: TimeInterval = -.infinity
+
+    /// 无相位连续设备（如 Mos 等平滑滚动驱动）的两次手势空闲重置间隔
+    private let phaselessResetGap: TimeInterval = 0.30
+    /// 收到物理离散滚轮后，忽略第三方平滑工具派生无相位回声的窗口期
+    private let discreteToPhaselessEchoWindow: TimeInterval = 0.65
+    /// 滚轮/无相位平滑流切换桌面后的反向微弱回弹抑制窗口
+    private let oppositeReboundGuardSeconds: TimeInterval = 0.45
+    /// 连续手势触发后的最小保护冷却时间（切桌面）
     private let continuousMinimumCooldown: TimeInterval = 0.15
+    /// 离散鼠标滚轮切换应用时的微去抖间隔（灵敏逐格切换）
+    private let appWheelDebounceSeconds: TimeInterval = 0.08
 
     public init() {}
 
@@ -89,17 +112,27 @@ public final class ScrollGestureRecognizer {
         accX = 0
         accY = 0
         switchedInCurrentGesture = false
+        currentContinuousHasPhase = false
         lastSwitchTimestamp = -.infinity
+        lastSpaceSwitchDirection = nil
+        lastDiscreteWheelTimestamp = -.infinity
         lastContinuousTimestamp = -.infinity
+        resetAppSwitchState()
+    }
+
+    public func resetAppSwitchState() {
+        appGestureOrigin = .unknown
+        appAccX = 0
+        appAccY = 0
+        currentAppContinuousHasPhase = false
+        lastAppStepTimestamp = -.infinity
+        lastAppContinuousTimestamp = -.infinity
     }
 
     public func process(_ sample: ScrollSample, config: RecognizerConfig) -> ScrollDecision {
         guard config.isEnabled else {
             resetGestureTrackingOnly()
-            return .passThrough
-        }
-
-        if config.bypassWithOptionKey && sample.optionKeyHeld {
+            resetAppSwitchState()
             return .passThrough
         }
 
@@ -113,6 +146,23 @@ public final class ScrollGestureRecognizer {
         let rawY = abs(sample.scrollingDeltaY) > 0.0001 ? sample.scrollingDeltaY : sample.fixedPtDeltaY
         let physicalX = rawX * sign
         let physicalY = rawY * sign
+
+        // Option 键支路：应用切换或透传
+        if sample.optionKeyHeld {
+            if config.optionScrollSwitchesApps {
+                return processOptionAppSwitch(
+                    sample: sample,
+                    physicalX: physicalX,
+                    physicalY: physicalY,
+                    config: config
+                )
+            } else {
+                resetAppSwitchState()
+                if config.bypassWithOptionKey {
+                    return .passThrough
+                }
+            }
+        }
 
         if !sample.isContinuous {
             return processDiscreteWheel(
@@ -131,6 +181,120 @@ public final class ScrollGestureRecognizer {
         }
     }
 
+    // MARK: - Option + 滚动切换应用
+
+    private func processOptionAppSwitch(
+        sample: ScrollSample,
+        physicalX: Double,
+        physicalY: Double,
+        config: RecognizerConfig
+    ) -> ScrollDecision {
+        // 入口守卫：仅当在菜单栏中或应用切换会话已展开时才接管，避免影响设计软件/浏览器 Option+滚轮缩放
+        let eligible = sample.isInMenuBar || sample.isAppSwitchSessionActive
+        guard eligible else {
+            return .passThrough
+        }
+
+        if !sample.isContinuous {
+            let dominant = abs(physicalY) >= abs(physicalX) ? physicalY : physicalX
+            guard abs(dominant) >= 0.01 else {
+                return .passThrough
+            }
+
+            if sample.timestamp - lastAppStepTimestamp < appWheelDebounceSeconds {
+                return .consumeOnly
+            }
+
+            // 向下滚 / 向右倾 (dominant < 0) -> 下一个应用 (.next)
+            // 向上滚 / 向左倾 (dominant > 0) -> 上一个应用 (.previous)
+            var direction: AppSwitchDirection = dominant < 0 ? .next : .previous
+            if config.invertAppSwitchWheelDirection {
+                direction = direction.flipped
+            }
+
+            lastAppStepTimestamp = sample.timestamp
+            return .stepAppSwitcher(direction, consume: true)
+        }
+
+        // 连续触控板/妙控鼠标/平滑鼠标滚轮（如 Mos）：忽略惯性滚动
+        if sample.momentumPhaseRaw != 0 {
+            return (sample.isAppSwitchSessionActive || sample.isInMenuBar || appGestureOrigin == .menuBar)
+                ? .consumeOnly
+                : .passThrough
+        }
+
+        let isBegan = (sample.phaseRaw & (PhaseMask.began | PhaseMask.mayBegin)) != 0
+        let isEndedOrCancelled = (sample.phaseRaw & (PhaseMask.ended | PhaseMask.cancelled)) != 0
+        let isPhaseless = sample.phaseRaw == 0
+
+        if isBegan {
+            appGestureOrigin = eligible ? .menuBar : .outsideMenuBar
+            appAccX = 0
+            appAccY = 0
+            currentAppContinuousHasPhase = true
+        } else if isPhaseless {
+            if sample.timestamp - lastAppContinuousTimestamp > phaselessResetGap {
+                appGestureOrigin = eligible ? .menuBar : .outsideMenuBar
+                appAccX = 0
+                appAccY = 0
+                currentAppContinuousHasPhase = false
+            }
+        } else {
+            currentAppContinuousHasPhase = true
+            if appGestureOrigin == .unknown {
+                appGestureOrigin = eligible ? .menuBar : .outsideMenuBar
+                appAccX = 0
+                appAccY = 0
+            }
+        }
+
+        lastAppContinuousTimestamp = sample.timestamp
+
+        if isEndedOrCancelled {
+            appGestureOrigin = .unknown
+            appAccX = 0
+            appAccY = 0
+            currentAppContinuousHasPhase = false
+            return .consumeOnly
+        }
+
+        guard appGestureOrigin == .menuBar || sample.isAppSwitchSessionActive else {
+            return .passThrough
+        }
+
+        appAccX += physicalX
+        appAccY += physicalY
+
+        let stepPt = max(14.0, config.swipeThresholdPt)
+        guard max(abs(appAccX), abs(appAccY)) >= stepPt else {
+            return .consumeOnly
+        }
+
+        var direction: AppSwitchDirection
+        if abs(appAccX) >= abs(appAccY) {
+            direction = appAccX < 0 ? .next : .previous
+            appAccX += (appAccX < 0 ? stepPt : -stepPt)
+            appAccY = 0
+        } else {
+            direction = appAccY < 0 ? .next : .previous
+            appAccY += (appAccY < 0 ? stepPt : -stepPt)
+            appAccX = 0
+        }
+
+        // 带相位事件归属触控板手势开关；无相位平滑插值事件（如 Mos）归属鼠标滚轮开关
+        let shouldInvertAppSwitch = currentAppContinuousHasPhase
+            ? config.invertAppSwitchSwipeDirection
+            : config.invertAppSwitchWheelDirection
+        if shouldInvertAppSwitch {
+            direction = direction.flipped
+        }
+
+        lastAppStepTimestamp = sample.timestamp
+        return .stepAppSwitcher(direction, consume: true)
+    }
+
+    // MARK: - 普通桌面切换（滚轮与手势）
+
     private func processDiscreteWheel(
         sample: ScrollSample,
         physicalX: Double,
@@ -146,16 +310,28 @@ public final class ScrollGestureRecognizer {
             return .passThrough
         }
 
+        lastDiscreteWheelTimestamp = sample.timestamp
+
         var direction: SpaceDirection = dominant > 0 ? .left : .right
         if config.invertWheelDirection {
             direction = direction.flipped
         }
 
-        if sample.timestamp - lastSwitchTimestamp < config.wheelCooldownSeconds {
+        let elapsed = sample.timestamp - lastSwitchTimestamp
+        if elapsed < config.wheelCooldownSeconds {
+            return config.consumeScrollEvent ? .consumeOnly : .passThrough
+        }
+
+        // 防止鼠标滚轮机械止动微弱回弹（< 0.6 行）在最左/最右边界处反向回跳
+        if let lastDir = lastSpaceSwitchDirection,
+           direction != lastDir,
+           elapsed < max(config.wheelCooldownSeconds, oppositeReboundGuardSeconds),
+           abs(dominant) < 0.6 {
             return config.consumeScrollEvent ? .consumeOnly : .passThrough
         }
 
         lastSwitchTimestamp = sample.timestamp
+        lastSpaceSwitchDirection = direction
         return .switchSpace(direction, consume: config.consumeScrollEvent)
     }
 
@@ -180,12 +356,19 @@ public final class ScrollGestureRecognizer {
         let isChanged = (sample.phaseRaw & PhaseMask.changed) != 0
         let isPhaseless = sample.phaseRaw == 0
 
+        // 若刚处理过物理离散滚轮事件，抑制 Mos 等第三方平滑工具在 0.65s 内派生的无相位合成回声
+        if isPhaseless && (sample.timestamp - lastDiscreteWheelTimestamp < discreteToPhaselessEchoWindow) {
+            lastContinuousTimestamp = sample.timestamp
+            return (sample.isInMenuBar && config.consumeScrollEvent) ? .consumeOnly : .passThrough
+        }
+
         if isBegan {
             gestureOrigin = sample.isInMenuBar ? .menuBar : .outsideMenuBar
             lastEndedGestureWasMenuBar = false
             accX = 0
             accY = 0
             switchedInCurrentGesture = false
+            currentContinuousHasPhase = true
         } else if isPhaseless {
             if sample.timestamp - lastContinuousTimestamp > phaselessResetGap {
                 gestureOrigin = sample.isInMenuBar ? .menuBar : .outsideMenuBar
@@ -193,13 +376,17 @@ public final class ScrollGestureRecognizer {
                 accX = 0
                 accY = 0
                 switchedInCurrentGesture = false
+                currentContinuousHasPhase = false
             }
-        } else if isChanged && gestureOrigin == .unknown {
-            // 未收到 began 时按当前位置归属，已标记为 outsideMenuBar 的手势滑入菜单栏不会误触发
-            gestureOrigin = sample.isInMenuBar ? .menuBar : .outsideMenuBar
-            accX = 0
-            accY = 0
-            switchedInCurrentGesture = false
+        } else {
+            currentContinuousHasPhase = true
+            if isChanged && gestureOrigin == .unknown {
+                // 未收到 began 时按当前位置归属，已标记为 outsideMenuBar 的手势滑入菜单栏不会误触发
+                gestureOrigin = sample.isInMenuBar ? .menuBar : .outsideMenuBar
+                accX = 0
+                accY = 0
+                switchedInCurrentGesture = false
+            }
         }
 
         lastContinuousTimestamp = sample.timestamp
@@ -211,6 +398,7 @@ public final class ScrollGestureRecognizer {
             accX = 0
             accY = 0
             switchedInCurrentGesture = false
+            currentContinuousHasPhase = false
             return (wasMenuBar && config.consumeScrollEvent) ? .consumeOnly : .passThrough
         }
 
@@ -238,12 +426,22 @@ public final class ScrollGestureRecognizer {
 
         let dominant = abs(accX) >= abs(accY) ? accX : accY
         var direction: SpaceDirection = dominant > 0 ? .left : .right
-        if config.invertSwipeDirection {
+        let shouldInvert = currentContinuousHasPhase ? config.invertSwipeDirection : config.invertWheelDirection
+        if shouldInvert {
             direction = direction.flipped
+        }
+
+        // 无相位平滑滚轮流的反向尾流回弹保护（真实触控板带相位手势不受影响）
+        if !currentContinuousHasPhase,
+           let lastDir = lastSpaceSwitchDirection,
+           direction != lastDir,
+           (sample.timestamp - lastSwitchTimestamp) < oppositeReboundGuardSeconds {
+            return config.consumeScrollEvent ? .consumeOnly : .passThrough
         }
 
         switchedInCurrentGesture = true
         lastSwitchTimestamp = sample.timestamp
+        lastSpaceSwitchDirection = direction
         return .switchSpace(direction, consume: config.consumeScrollEvent)
     }
 
@@ -253,5 +451,6 @@ public final class ScrollGestureRecognizer {
         accX = 0
         accY = 0
         switchedInCurrentGesture = false
+        currentContinuousHasPhase = false
     }
 }

@@ -265,25 +265,70 @@ runTest("Swipe: phaseless continuous device (Magic Mouse) idle-gap reset") {
         recognizer.process(ScrollSample(timestamp: 5.05, scrollingDeltaX: -25, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, isInMenuBar: true), config: config),
         .consumeOnly
     )
-    // After >0.18s idle gap -> fresh swipe right
+    // After >0.45s true idle pause -> fresh swipe right
     try expectEqual(
-        recognizer.process(ScrollSample(timestamp: 5.30, scrollingDeltaX: 25, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, isInMenuBar: true), config: config),
+        recognizer.process(ScrollSample(timestamp: 5.60, scrollingDeltaX: 25, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, isInMenuBar: true), config: config),
         .switchSpace(.right, consume: true)
     )
 }
 
-runTest("Behavior: Option bypass, disabled toggle, and non-consume mode") {
+runTest("Rebound: discrete wheel suppresses Mos phaseless echo and weak opposite detent bounce") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(wheelCooldownSeconds: 0.25, swipeThresholdPt: 20.0)
+
+    // Physical wheel DOWN -> .right
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 10.0, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: false, isInMenuBar: true), config: config),
+        .switchSpace(.right, consume: true)
+    )
+
+    // 200ms later: synthetic phaseless opposite tail (e.g. Mos) must be suppressed
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 10.20, scrollingDeltaY: 30.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 0, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+
+    // 300ms later: weak mechanical detent bounce in opposite direction (+0.2) must be suppressed
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 10.30, scrollingDeltaY: 0.2, isContinuous: false, isDirectionInvertedFromDevice: false, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+
+    // Intentional phased trackpad gesture (.began -> .changed) in opposite direction STILL works immediately
+    _ = recognizer.process(ScrollSample(timestamp: 10.32, scrollingDeltaX: -5, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, isInMenuBar: true), config: config)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 10.34, scrollingDeltaX: -22, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, isInMenuBar: true), config: config),
+        .switchSpace(.left, consume: true)
+    )
+}
+
+runTest("SpaceBoundaryChecker: blocks wraparound at leftmost and rightmost desktop") {
+    let spaces: [Int64] = [143, 4, 129]
+    try expectFalse(SpaceBoundaryChecker.canMove(.left, currentSpaceID: 143, spaceIDs: spaces))
+    try expectTrue(SpaceBoundaryChecker.canMove(.right, currentSpaceID: 143, spaceIDs: spaces))
+
+    try expectTrue(SpaceBoundaryChecker.canMove(.left, currentSpaceID: 4, spaceIDs: spaces))
+    try expectTrue(SpaceBoundaryChecker.canMove(.right, currentSpaceID: 4, spaceIDs: spaces))
+
+    try expectTrue(SpaceBoundaryChecker.canMove(.left, currentSpaceID: 129, spaceIDs: spaces))
+    try expectFalse(SpaceBoundaryChecker.canMove(.right, currentSpaceID: 129, spaceIDs: spaces))
+
+    try expectFalse(SpaceBoundaryChecker.canMove(.left, currentSpaceID: 143, spaceIDs: [143]))
+    try expectFalse(SpaceBoundaryChecker.canMove(.right, currentSpaceID: 143, spaceIDs: [143]))
+}
+
+runTest("Behavior: Option bypass (when app switcher disabled), disabled toggle, and non-consume mode") {
     let recognizer = ScrollGestureRecognizer()
 
     let bypassed = recognizer.process(
         ScrollSample(timestamp: 1.0, scrollingDeltaY: 3.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: true),
-        config: RecognizerConfig(bypassWithOptionKey: true)
+        config: RecognizerConfig(bypassWithOptionKey: true, optionScrollSwitchesApps: false)
     )
     try expectEqual(bypassed, .passThrough)
 
     let notBypassed = recognizer.process(
         ScrollSample(timestamp: 1.0, scrollingDeltaY: 3.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: true),
-        config: RecognizerConfig(consumeScrollEvent: false, bypassWithOptionKey: false)
+        config: RecognizerConfig(consumeScrollEvent: false, bypassWithOptionKey: false, optionScrollSwitchesApps: false)
     )
     try expectEqual(notBypassed, .switchSpace(.left, consume: false))
 
@@ -292,6 +337,80 @@ runTest("Behavior: Option bypass, disabled toggle, and non-consume mode") {
         config: RecognizerConfig(isEnabled: false)
     )
     try expectEqual(disabled, .passThrough)
+}
+
+// MARK: - Option + Scroll App Switcher Tests
+
+runTest("AppSwitcher: Option + wheel down -> next, up -> previous, and independent wheel inversion") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(optionScrollSwitchesApps: true, invertAppSwitchWheelDirection: false, invertAppSwitchSwipeDirection: true)
+
+    // Physical wheel DOWN -> .next (swipe inversion MUST NOT affect discrete mouse wheel)
+    let down = ScrollSample(timestamp: 1.0, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true)
+    try expectEqual(recognizer.process(down, config: config), .stepAppSwitcher(.next, consume: true))
+
+    // Within 80ms micro-debounce -> consumeOnly
+    let tooSoon = ScrollSample(timestamp: 1.04, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
+    try expectEqual(recognizer.process(tooSoon, config: config), .consumeOnly)
+
+    // Physical wheel UP after debounce -> .previous
+    let up = ScrollSample(timestamp: 1.15, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
+    try expectEqual(recognizer.process(up, config: config), .stepAppSwitcher(.previous, consume: true))
+
+    // Inverted wheel direction swaps UP -> .next
+    let invertedWheelConfig = RecognizerConfig(optionScrollSwitchesApps: true, invertAppSwitchWheelDirection: true, invertAppSwitchSwipeDirection: false)
+    let upInverted = ScrollSample(timestamp: 1.30, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
+    try expectEqual(recognizer.process(upInverted, config: invertedWheelConfig), .stepAppSwitcher(.next, consume: true))
+
+    // Phaseless continuous smooth mouse wheel (e.g. Mos) follows wheel inversion, NOT swipe inversion
+    let mosWheelUp = ScrollSample(timestamp: 1.60, scrollingDeltaY: 24.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 0, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
+    try expectEqual(recognizer.process(mosWheelUp, config: invertedWheelConfig), .stepAppSwitcher(.next, consume: true))
+}
+
+runTest("AppSwitcher: outside menu bar passes through unless session is already active") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(optionScrollSwitchesApps: true)
+
+    // Outside menu bar + no active session -> must passThrough (don't hijack Figma/Maps Option+Scroll zoom!)
+    let outsideZoom = ScrollSample(timestamp: 2.0, scrollingDeltaY: -3.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: false, isAppSwitchSessionActive: false)
+    try expectEqual(recognizer.process(outsideZoom, config: config), .passThrough)
+
+    // Session already open (started in menu bar) and cursor drifted slightly below -> still steps smoothly!
+    let driftedStep = ScrollSample(timestamp: 2.2, scrollingDeltaY: -3.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: false, isAppSwitchSessionActive: true)
+    try expectEqual(recognizer.process(driftedStep, config: config), .stepAppSwitcher(.next, consume: true))
+}
+
+runTest("AppSwitcher: continuous trackpad multi-step scrubbing, independent swipe inversion, and momentum filtering") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(swipeThresholdPt: 20.0, optionScrollSwitchesApps: true, invertAppSwitchWheelDirection: true, invertAppSwitchSwipeDirection: false)
+
+    // Natural ON: dragging fingers DOWN gives scrollingDeltaY > 0 -> physicalY < 0 -> .next (wheel inversion must NOT flip phased trackpad)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 3.00, scrollingDeltaY: 10, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, optionKeyHeld: true, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 3.02, scrollingDeltaY: 12, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, optionKeyHeld: true, isInMenuBar: true), config: config),
+        .stepAppSwitcher(.next, consume: true)
+    )
+    // Continuing same swipe another 20pt steps a SECOND time!
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 3.04, scrollingDeltaY: 20, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: config),
+        .stepAppSwitcher(.next, consume: true)
+    )
+    // Momentum phase after release must NEVER step
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 3.08, scrollingDeltaY: 50, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, momentumPhaseRaw: 4, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: config),
+        .consumeOnly
+    )
+
+    // Phased trackpad with invertAppSwitchSwipeDirection = true flips DOWN -> .previous
+    let invertedSwipeConfig = RecognizerConfig(swipeThresholdPt: 20.0, optionScrollSwitchesApps: true, invertAppSwitchWheelDirection: false, invertAppSwitchSwipeDirection: true)
+    _ = recognizer.process(ScrollSample(timestamp: 3.50, scrollingDeltaY: 0, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: invertedSwipeConfig)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 3.52, scrollingDeltaY: 22, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: invertedSwipeConfig),
+        .stepAppSwitcher(.previous, consume: true)
+    )
 }
 
 // MARK: - Settings Persistence Tests
@@ -313,6 +432,9 @@ runTest("Settings: UserDefaults persistence, clamping, and reset") {
     settings.bypassWithOptionKey = false
     settings.hideStatusBarIcon = true
     settings.enableSettingsHotKey = false
+    settings.optionScrollSwitchesApps = false
+    settings.invertAppSwitchWheelDirection = true
+    settings.invertAppSwitchSwipeDirection = true
 
     let reloaded = TopSwitchSettings(userDefaults: suite)
     let snap = reloaded.configSnapshot()
@@ -321,6 +443,9 @@ runTest("Settings: UserDefaults persistence, clamping, and reset") {
     try expectEqual(snap.wheelCooldownSeconds, 0.60)
     try expectEqual(snap.swipeThresholdPt, 8.0)
     try expectFalse(snap.bypassWithOptionKey)
+    try expectFalse(snap.optionScrollSwitchesApps)
+    try expectTrue(snap.invertAppSwitchWheelDirection)
+    try expectTrue(snap.invertAppSwitchSwipeDirection)
     try expectTrue(reloaded.hideStatusBarIcon)
     try expectFalse(reloaded.enableSettingsHotKey)
 
@@ -328,6 +453,9 @@ runTest("Settings: UserDefaults persistence, clamping, and reset") {
     try expectEqual(reloaded.configSnapshot(), RecognizerConfig())
     try expectFalse(reloaded.hideStatusBarIcon)
     try expectTrue(reloaded.enableSettingsHotKey)
+    try expectTrue(reloaded.optionScrollSwitchesApps)
+    try expectFalse(reloaded.invertAppSwitchWheelDirection)
+    try expectFalse(reloaded.invertAppSwitchSwipeDirection)
 }
 
 // MARK: - SkyLight HotKey Bridge Tests

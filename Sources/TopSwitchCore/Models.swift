@@ -34,6 +34,30 @@ public enum SpaceDirection: String, Equatable, Sendable {
     }
 }
 
+/// Option + 滚动应用切换步进方向
+public enum AppSwitchDirection: String, Equatable, Sendable {
+    case next
+    case previous
+
+    public var stepOffset: Int {
+        switch self {
+        case .next:
+            return 1
+        case .previous:
+            return -1
+        }
+    }
+
+    public var flipped: AppSwitchDirection {
+        switch self {
+        case .next:
+            return .previous
+        case .previous:
+            return .next
+        }
+    }
+}
+
 /// 不可变识别器配置快照，供 CGEventTap 线程安全读取
 public struct RecognizerConfig: Equatable, Sendable {
     public var isEnabled: Bool
@@ -43,6 +67,9 @@ public struct RecognizerConfig: Equatable, Sendable {
     public var swipeThresholdPt: Double
     public var consumeScrollEvent: Bool
     public var bypassWithOptionKey: Bool
+    public var optionScrollSwitchesApps: Bool
+    public var invertAppSwitchWheelDirection: Bool
+    public var invertAppSwitchSwipeDirection: Bool
 
     public static let defaultWheelCooldownSeconds: TimeInterval = 0.25
     public static let wheelCooldownRange: ClosedRange<TimeInterval> = 0.10...0.60
@@ -56,7 +83,10 @@ public struct RecognizerConfig: Equatable, Sendable {
         wheelCooldownSeconds: TimeInterval = RecognizerConfig.defaultWheelCooldownSeconds,
         swipeThresholdPt: Double = RecognizerConfig.defaultSwipeThresholdPt,
         consumeScrollEvent: Bool = true,
-        bypassWithOptionKey: Bool = true
+        bypassWithOptionKey: Bool = true,
+        optionScrollSwitchesApps: Bool = true,
+        invertAppSwitchWheelDirection: Bool = false,
+        invertAppSwitchSwipeDirection: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.invertWheelDirection = invertWheelDirection
@@ -65,6 +95,9 @@ public struct RecognizerConfig: Equatable, Sendable {
         self.swipeThresholdPt = Self.clamp(swipeThresholdPt, to: Self.swipeThresholdRange)
         self.consumeScrollEvent = consumeScrollEvent
         self.bypassWithOptionKey = bypassWithOptionKey
+        self.optionScrollSwitchesApps = optionScrollSwitchesApps
+        self.invertAppSwitchWheelDirection = invertAppSwitchWheelDirection
+        self.invertAppSwitchSwipeDirection = invertAppSwitchSwipeDirection
     }
 
     private static func clamp<T: Comparable>(_ value: T, to range: ClosedRange<T>) -> T {
@@ -84,6 +117,10 @@ public final class TopSwitchSettings: ObservableObject {
         static let bypassWithOptionKey = "topswitch.bypassWithOptionKey"
         static let hideStatusBarIcon = "topswitch.hideStatusBarIcon"
         static let enableSettingsHotKey = "topswitch.enableSettingsHotKey"
+        static let optionScrollSwitchesApps = "topswitch.optionScrollSwitchesApps"
+        static let legacyInvertAppSwitchDirection = "topswitch.invertAppSwitchDirection"
+        static let invertAppSwitchWheelDirection = "topswitch.invertAppSwitchWheelDirection"
+        static let invertAppSwitchSwipeDirection = "topswitch.invertAppSwitchSwipeDirection"
     }
 
     private let defaults: UserDefaults
@@ -161,6 +198,27 @@ public final class TopSwitchSettings: ObservableObject {
         }
     }
 
+    @Published public var optionScrollSwitchesApps: Bool {
+        didSet {
+            defaults.set(optionScrollSwitchesApps, forKey: Keys.optionScrollSwitchesApps)
+            syncSnapshot()
+        }
+    }
+
+    @Published public var invertAppSwitchWheelDirection: Bool {
+        didSet {
+            defaults.set(invertAppSwitchWheelDirection, forKey: Keys.invertAppSwitchWheelDirection)
+            syncSnapshot()
+        }
+    }
+
+    @Published public var invertAppSwitchSwipeDirection: Bool {
+        didSet {
+            defaults.set(invertAppSwitchSwipeDirection, forKey: Keys.invertAppSwitchSwipeDirection)
+            syncSnapshot()
+        }
+    }
+
     public init(userDefaults: UserDefaults = .standard) {
         self.defaults = userDefaults
 
@@ -173,6 +231,10 @@ public final class TopSwitchSettings: ObservableObject {
         let initialBypassOption = userDefaults.object(forKey: Keys.bypassWithOptionKey) as? Bool ?? true
         let initialHideStatusBarIcon = userDefaults.object(forKey: Keys.hideStatusBarIcon) as? Bool ?? false
         let initialEnableSettingsHotKey = userDefaults.object(forKey: Keys.enableSettingsHotKey) as? Bool ?? true
+        let initialOptionScrollApps = userDefaults.object(forKey: Keys.optionScrollSwitchesApps) as? Bool ?? true
+        let legacyInvertApp = userDefaults.object(forKey: Keys.legacyInvertAppSwitchDirection) as? Bool ?? false
+        let initialInvertAppWheel = userDefaults.object(forKey: Keys.invertAppSwitchWheelDirection) as? Bool ?? legacyInvertApp
+        let initialInvertAppSwipe = userDefaults.object(forKey: Keys.invertAppSwitchSwipeDirection) as? Bool ?? legacyInvertApp
 
         let initialConfig = RecognizerConfig(
             isEnabled: initialEnabled,
@@ -181,7 +243,10 @@ public final class TopSwitchSettings: ObservableObject {
             wheelCooldownSeconds: initialCooldown,
             swipeThresholdPt: initialThreshold,
             consumeScrollEvent: initialConsume,
-            bypassWithOptionKey: initialBypassOption
+            bypassWithOptionKey: initialBypassOption,
+            optionScrollSwitchesApps: initialOptionScrollApps,
+            invertAppSwitchWheelDirection: initialInvertAppWheel,
+            invertAppSwitchSwipeDirection: initialInvertAppSwipe
         )
 
         self.cachedConfig = initialConfig
@@ -194,6 +259,9 @@ public final class TopSwitchSettings: ObservableObject {
         self.bypassWithOptionKey = initialConfig.bypassWithOptionKey
         self.hideStatusBarIcon = initialHideStatusBarIcon
         self.enableSettingsHotKey = initialEnableSettingsHotKey
+        self.optionScrollSwitchesApps = initialConfig.optionScrollSwitchesApps
+        self.invertAppSwitchWheelDirection = initialConfig.invertAppSwitchWheelDirection
+        self.invertAppSwitchSwipeDirection = initialConfig.invertAppSwitchSwipeDirection
     }
 
     /// 线程安全获取当前配置快照
@@ -212,6 +280,9 @@ public final class TopSwitchSettings: ObservableObject {
         swipeThresholdPt = defaultsConfig.swipeThresholdPt
         consumeScrollEvent = defaultsConfig.consumeScrollEvent
         bypassWithOptionKey = defaultsConfig.bypassWithOptionKey
+        optionScrollSwitchesApps = defaultsConfig.optionScrollSwitchesApps
+        invertAppSwitchWheelDirection = defaultsConfig.invertAppSwitchWheelDirection
+        invertAppSwitchSwipeDirection = defaultsConfig.invertAppSwitchSwipeDirection
         hideStatusBarIcon = false
         enableSettingsHotKey = true
     }
@@ -224,7 +295,10 @@ public final class TopSwitchSettings: ObservableObject {
             wheelCooldownSeconds: wheelCooldownSeconds,
             swipeThresholdPt: swipeThresholdPt,
             consumeScrollEvent: consumeScrollEvent,
-            bypassWithOptionKey: bypassWithOptionKey
+            bypassWithOptionKey: bypassWithOptionKey,
+            optionScrollSwitchesApps: optionScrollSwitchesApps,
+            invertAppSwitchWheelDirection: invertAppSwitchWheelDirection,
+            invertAppSwitchSwipeDirection: invertAppSwitchSwipeDirection
         )
         snapshotLock.lock()
         cachedConfig = next
