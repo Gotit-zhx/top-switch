@@ -91,7 +91,7 @@ final class PermissionOnboardingViewModel: ObservableObject {
         for path in paths where FileManager.default.fileExists(atPath: path) {
             return NSWorkspace.shared.icon(forFile: path)
         }
-        return NSImage(systemSymbolName: "gearshape.fill", accessibilityDescription: "系统设置") ?? NSImage()
+        return NSImage(systemSymbolName: "gearshape.fill", accessibilityDescription: L10n.string("onboarding.system_settings_a11y")) ?? NSImage()
     }()
 
     var onOpenSystemSettings: (() -> Void)?
@@ -110,7 +110,7 @@ struct PermissionSheetView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 40, weight: .regular))
                         .foregroundStyle(.green)
-                    Text("已授权")
+                    Text(L10n.string("onboarding.authorized"))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(.primary)
                 }
@@ -123,7 +123,7 @@ struct PermissionSheetView: View {
                     HStack(spacing: 20) {
                         DraggableAppBundleIconView(size: 60)
                             .frame(width: 60, height: 60)
-                            .help("按住可直接拖入系统设置的辅助功能列表")
+                            .help(L10n.string("onboarding.drag_help"))
 
                         Image(systemName: "chevron.right")
                             .font(.system(size: 13, weight: .semibold))
@@ -136,11 +136,11 @@ struct PermissionSheetView: View {
                             .frame(width: 60, height: 60)
                     }
 
-                    Text("需要辅助功能权限")
+                    Text(L10n.string("onboarding.title"))
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.primary)
 
-                    Button("打开系统设置") {
+                    Button(L10n.string("onboarding.open_settings")) {
                         viewModel.onOpenSystemSettings?()
                     }
                     .buttonStyle(.borderedProminent)

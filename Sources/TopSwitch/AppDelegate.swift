@@ -8,12 +8,16 @@ import TopSwitchCore
 final class AppState: ObservableObject {
     let settings: TopSwitchSettings
     let launchAtLogin: LaunchAtLoginManager
+    let navigation = SettingsNavigationState()
+    let shortcutRecorder = ShortcutRecorderController()
 
     @Published var isAccessibilityTrusted: Bool = false
     @Published var isEventTapRunning: Bool = false
+    @Published var hotKeyRegistrationError: String? = nil
 
     var onOpenSettingsWindow: (() -> Void)?
     var onOpenPermissionOnboarding: (() -> Void)?
+    var onSuspendGlobalHotKey: ((Bool) -> Void)?
     var onQuit: (() -> Void)?
 
     init(settings: TopSwitchSettings, launchAtLogin: LaunchAtLoginManager) {
@@ -53,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
     private var isAccessibilityTrusted: Bool = false
     private var isEventTapRunning: Bool = false
+    private var hotKeyRegistrationError: String? = nil
     private var hotKeyMonitor: GlobalHotKeyMonitor?
     private var permissionTimer: Timer?
     private var pendingOpenSettingsAfterAuth: Bool = false
@@ -86,7 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         setupMainMenu()
         configureCallbacks()
         syncStatusItemVisibility(hide: settings.hideStatusBarIcon)
-        syncGlobalHotKey(enabled: settings.enableSettingsHotKey)
+        syncGlobalHotKey(enabled: settings.enableSettingsHotKey, hotKey: settings.settingsHotKey)
         observeSystemChanges()
 
         refreshMenuBarRegions()
@@ -150,7 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         let appMenu = NSMenu()
         appMenu.addItem(
             NSMenuItem(
-                title: "打开设置…",
+                title: L10n.string("menu.settings"),
                 action: #selector(menuOpenSettingsWindow),
                 keyEquivalent: ","
             )
@@ -158,7 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         appMenu.addItem(.separator())
         appMenu.addItem(
             NSMenuItem(
-                title: "退出 TopSwitch",
+                title: L10n.string("action.quit_app"),
                 action: #selector(NSApplication.terminate(_:)),
                 keyEquivalent: "q"
             )
@@ -167,17 +172,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         mainMenu.addItem(appMenuItem)
 
         let windowMenuItem = NSMenuItem()
-        let windowMenu = NSMenu(title: "窗口")
+        let windowMenu = NSMenu(title: L10n.string("menu.window"))
         windowMenu.addItem(
             NSMenuItem(
-                title: "关闭窗口",
+                title: L10n.string("menu.close_window"),
                 action: #selector(NSWindow.performClose(_:)),
                 keyEquivalent: "w"
             )
         )
         windowMenu.addItem(
             NSMenuItem(
-                title: "最小化",
+                title: L10n.string("menu.minimize"),
                 action: #selector(NSWindow.performMiniaturize(_:)),
                 keyEquivalent: "m"
             )
@@ -198,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             let created = AppState(settings: settings, launchAtLogin: loginManager)
             created.isAccessibilityTrusted = isAccessibilityTrusted
             created.isEventTapRunning = isEventTapRunning
+            created.hotKeyRegistrationError = hotKeyRegistrationError
             created.onOpenSettingsWindow = { [weak self] in
                 self?.showSettingsWindow()
             }
@@ -206,9 +212,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                 self.closeAndReleasePopover()
                 self.showPermissionOnboarding()
             }
+            created.onSuspendGlobalHotKey = { [weak self] suspended in
+                guard let self = self else { return }
+                if suspended {
+                    self.hotKeyMonitor?.stop()
+                } else {
+                    self.syncGlobalHotKey(enabled: self.settings.enableSettingsHotKey, hotKey: self.settings.settingsHotKey)
+                }
+            }
             created.onQuit = {
                 NSApp.terminate(nil)
             }
+            created.shortcutRecorder.attach(
+                settings: settings,
+                onSuspendGlobalHotKey: created.onSuspendGlobalHotKey
+            )
             appState = created
             return created
         }()
@@ -280,7 +298,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         settings.$enableSettingsHotKey
             .dropFirst()
             .sink { [weak self] enabled in
-                self?.syncGlobalHotKey(enabled: enabled)
+                guard let self = self else { return }
+                self.syncGlobalHotKey(enabled: enabled, hotKey: self.settings.settingsHotKey)
+            }
+            .store(in: &cancellables)
+
+        settings.$settingsHotKey
+            .dropFirst()
+            .sink { [weak self] combo in
+                guard let self = self else { return }
+                self.syncGlobalHotKey(enabled: self.settings.enableSettingsHotKey, hotKey: combo)
             }
             .store(in: &cancellables)
     }
@@ -322,8 +349,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         }
     }
 
-    private func syncGlobalHotKey(enabled: Bool) {
-        if enabled {
+    private func syncGlobalHotKey(enabled: Bool, hotKey: KeyCombo?) {
+        if enabled, let hotKey = hotKey {
             if hotKeyMonitor == nil {
                 hotKeyMonitor = GlobalHotKeyMonitor { [weak self] in
                     Task { @MainActor in
@@ -331,9 +358,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                     }
                 }
             }
-            hotKeyMonitor?.start()
+            let registered = hotKeyMonitor?.start(hotKey: hotKey) ?? false
+            let errorMessage = registered ? nil : L10n.format("conflict.global_occupied", hotKey.displayString)
+            hotKeyRegistrationError = errorMessage
+            appState?.hotKeyRegistrationError = errorMessage
         } else {
             hotKeyMonitor?.stop()
+            hotKeyRegistrationError = nil
+            appState?.hotKeyRegistrationError = nil
         }
     }
 
@@ -342,7 +374,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         if let button = item.button {
             button.image = makeStatusBarTemplateIcon()
             button.imagePosition = .imageOnly
-            button.toolTip = "TopSwitch — 顶部菜单栏滚轮/手势切换桌面"
+            button.toolTip = L10n.string("status_item.tooltip")
             button.target = self
             button.action = #selector(handleStatusItemClick(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -502,6 +534,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     private func closeAndReleaseSettingsWindow() {
+        appState?.shortcutRecorder.stopRecording()
         guard let window = settingsWindow else { return }
         window.delegate = nil
         window.orderOut(nil)
@@ -524,6 +557,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         guard let closedWindow = notification.object as? NSWindow, closedWindow === settingsWindow else {
             return
         }
+        appState?.shortcutRecorder.stopRecording()
         settingsWindow?.contentViewController = nil
         settingsWindow?.delegate = nil
         settingsWindow = nil
@@ -543,16 +577,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                 rootView: SettingsWindowView(
                     appState: state,
                     settings: settings,
-                    launchAtLogin: loginManager
+                    launchAtLogin: loginManager,
+                    navigation: state.navigation,
+                    recorder: state.shortcutRecorder
                 )
             )
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 480, height: 640),
+                contentRect: NSRect(x: 0, y: 0, width: 680, height: 620),
                 styleMask: [.titled, .closable, .miniaturizable],
                 backing: .buffered,
                 defer: false
             )
-            window.title = "TopSwitch 设置"
+            window.title = L10n.string("window.settings.title")
             window.titlebarSeparatorStyle = .automatic
             window.isMovableByWindowBackground = false
             window.isReleasedWhenClosed = false
@@ -782,11 +818,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         guard let item = statusItem, let button = item.button else { return }
         let menu = NSMenu()
 
-        let settingsItem = NSMenuItem(title: "打开设置窗口…", action: #selector(menuOpenSettingsWindow), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: L10n.string("menu.open_settings"), action: #selector(menuOpenSettingsWindow), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
 
-        let toggleTitle = settings.isEnabled ? "暂停状态栏切屏" : "启用状态栏切屏"
+        let toggleTitle = settings.isEnabled
+            ? L10n.string("menu.pause_switching")
+            : L10n.string("menu.resume_switching")
         let toggleItem = NSMenuItem(title: toggleTitle, action: #selector(menuToggleEnabled), keyEquivalent: "")
         toggleItem.target = self
         menu.addItem(toggleItem)
@@ -794,13 +832,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         menu.addItem(.separator())
 
         if !isAccessibilityTrusted {
-            let permItem = NSMenuItem(title: "完成辅助功能授权…", action: #selector(menuOpenAccessibility), keyEquivalent: "")
+            let permItem = NSMenuItem(title: L10n.string("menu.grant_accessibility"), action: #selector(menuOpenAccessibility), keyEquivalent: "")
             permItem.target = self
             menu.addItem(permItem)
             menu.addItem(.separator())
         }
 
-        let quitItem = NSMenuItem(title: "退出 TopSwitch", action: #selector(menuQuit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: L10n.string("action.quit_app"), action: #selector(menuQuit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 

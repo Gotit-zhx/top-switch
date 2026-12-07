@@ -9,15 +9,15 @@ struct SettingsPopoverView: View {
 
     private var statusDescriptor: (text: String, color: Color) {
         if !appState.isAccessibilityTrusted {
-            return ("需辅助功能权限", .orange)
+            return (L10n.string("status.permission_needed"), .orange)
         }
         if !settings.isEnabled {
-            return ("已暂停", .secondary)
+            return (L10n.string("status.paused"), .secondary)
         }
         if appState.isEventTapRunning {
-            return ("运行中", .green)
+            return (L10n.string("status.active"), .green)
         }
-        return ("未启动", .orange)
+        return (L10n.string("status.stopped"), .orange)
     }
 
     var body: some View {
@@ -31,7 +31,7 @@ struct SettingsPopoverView: View {
             VStack(spacing: 2) {
                 actionRow(
                     symbol: "gearshape",
-                    title: "偏好设置…",
+                    title: L10n.string("menu.settings"),
                     shortcut: "⌘,"
                 ) {
                     appState.openSettingsWindow()
@@ -39,7 +39,7 @@ struct SettingsPopoverView: View {
 
                 actionRow(
                     symbol: "power",
-                    title: "退出 TopSwitch",
+                    title: L10n.string("action.quit_app"),
                     shortcut: "⌘Q",
                     isSecondary: true
                 ) {
@@ -48,7 +48,7 @@ struct SettingsPopoverView: View {
             }
         }
         .padding(12)
-        .frame(width: 252)
+        .frame(width: 264)
     }
 
     private var headerRow: some View {
@@ -71,7 +71,7 @@ struct SettingsPopoverView: View {
             Spacer()
 
             if !appState.isAccessibilityTrusted {
-                Button("去授权") {
+                Button(L10n.string("action.authorize")) {
                     appState.openPermissionOnboarding()
                 }
                 .buttonStyle(.borderedProminent)
@@ -81,32 +81,42 @@ struct SettingsPopoverView: View {
                     .toggleStyle(.switch)
                     .labelsHidden()
                     .controlSize(.small)
-                    .help(settings.isEnabled ? "暂停状态栏切屏" : "启用状态栏切屏")
+                    .help(settings.isEnabled ? L10n.string("popover.toggle.pause_help") : L10n.string("popover.toggle.resume_help"))
             }
         }
         .padding(.horizontal, 2)
     }
 
     private var summaryPill: some View {
-        VStack(spacing: 6) {
+        let spaceTriggerTitle = settings.spaceSwitchModifier.isEmpty
+            ? L10n.string("popover.trigger.direct")
+            : L10n.format("popover.trigger.modifier", settings.spaceSwitchModifier.compactSymbols)
+        let appTriggerTitle = settings.appSwitchModifier.isEmpty
+            ? L10n.string("popover.trigger.direct")
+            : L10n.format("popover.trigger.modifier", settings.appSwitchModifier.compactSymbols)
+
+        let spaceActive = settings.isEnabled && settings.enableSpaceSwitching
+        let appActive = settings.isEnabled && settings.optionScrollSwitchesApps
+
+        return VStack(spacing: 6) {
             HStack {
-                Label("菜单栏滚动", systemImage: "arrow.left.and.right")
+                Label(spaceTriggerTitle, systemImage: "arrow.left.and.right")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(settings.isEnabled ? "切换桌面" : "已暂停")
+                Text(spaceActive ? L10n.string("popover.target.spaces") : (settings.isEnabled ? L10n.string("status.off") : L10n.string("status.paused")))
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(settings.isEnabled ? .primary : .tertiary)
+                    .foregroundStyle(spaceActive ? .primary : .tertiary)
             }
 
             HStack {
-                Label("按住 ⌥ 滚动", systemImage: "rectangle.stack")
+                Label(appTriggerTitle, systemImage: "rectangle.stack")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(settings.isEnabled && settings.optionScrollSwitchesApps ? "切换应用" : "未开启")
+                Text(appActive ? L10n.string("popover.target.apps") : (settings.isEnabled ? L10n.string("status.off") : L10n.string("status.paused")))
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(settings.isEnabled && settings.optionScrollSwitchesApps ? .primary : .tertiary)
+                    .foregroundStyle(appActive ? .primary : .tertiary)
             }
         }
         .padding(.horizontal, 10)

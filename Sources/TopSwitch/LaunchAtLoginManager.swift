@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import ServiceManagement
+import TopSwitchCore
 
 /// macOS 13+ 开机自启管理器（基于 SMAppService.mainApp）
 @MainActor
@@ -32,7 +33,7 @@ final class LaunchAtLoginManager: ObservableObject {
             refreshStatus()
         } catch {
             refreshStatus()
-            lastErrorMessage = "设置开机自启失败（建议先将 TopSwitch.app 安装到“应用程序”目录）：\(error.localizedDescription)"
+            lastErrorMessage = L10n.format("general.launch_at_login.error", error.localizedDescription)
         }
     }
 }

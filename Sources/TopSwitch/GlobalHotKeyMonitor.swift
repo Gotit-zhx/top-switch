@@ -1,10 +1,12 @@
 import Carbon.HIToolbox
 import Foundation
+import TopSwitchCore
 
-/// 全局快捷键监听器（默认 ⌃⌥⌘,），用于在隐藏状态栏图标时随时唤起独立设置窗口
+/// 全局快捷键监听器（支持自定义组合键与动态重注册，用于随时唤起独立设置窗口）
 final class GlobalHotKeyMonitor {
     private var hotKeyRef: EventHotKeyRef?
     private var eventHandlerRef: EventHandlerRef?
+    private var registeredCombo: KeyCombo?
     private let onTrigger: () -> Void
 
     private static let signature: OSType = 0x5453_5748 // 'TSWH'
@@ -18,8 +20,13 @@ final class GlobalHotKeyMonitor {
         stop()
     }
 
-    func start() {
-        guard hotKeyRef == nil else { return }
+    /// 启动并注册指定全局快捷键，返回是否注册成功（若被其他应用/系统占用则返回 false）
+    @discardableResult
+    func start(hotKey: KeyCombo) -> Bool {
+        if hotKeyRef != nil, registeredCombo == hotKey {
+            return true
+        }
+        stop()
 
         var eventType = EventTypeSpec(
             eventClass: OSType(kEventClassKeyboard),
@@ -62,13 +69,13 @@ final class GlobalHotKeyMonitor {
         )
         guard installStatus == noErr else {
             eventHandlerRef = nil
-            return
+            return false
         }
 
         let hotKeyID = EventHotKeyID(signature: Self.signature, id: Self.hotKeyIDValue)
         let registerStatus = RegisterEventHotKey(
-            UInt32(kVK_ANSI_Comma),
-            UInt32(controlKey | optionKey | cmdKey),
+            hotKey.keyCode,
+            hotKey.modifiers.carbonModifiers,
             hotKeyID,
             GetApplicationEventTarget(),
             0,
@@ -77,7 +84,11 @@ final class GlobalHotKeyMonitor {
 
         if registerStatus != noErr {
             stop()
+            return false
         }
+
+        registeredCombo = hotKey
+        return true
     }
 
     func stop() {
@@ -89,5 +100,6 @@ final class GlobalHotKeyMonitor {
             RemoveEventHandler(eventHandlerRef)
             self.eventHandlerRef = nil
         }
+        registeredCombo = nil
     }
 }

@@ -1,11 +1,75 @@
 import SwiftUI
 import TopSwitchCore
 
-/// 独立设置窗口视图：纯净 macOS「系统设置」分组表单（无底部固定横条下巴）
+/// 设置窗口侧边栏功能页
+enum SettingsTab: String, CaseIterable, Identifiable {
+    case spaces
+    case appSwitch
+    case sensitivity
+    case shortcuts
+    case general
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .spaces:
+            return L10n.string("tab.spaces")
+        case .appSwitch:
+            return L10n.string("tab.app_switcher")
+        case .sensitivity:
+            return L10n.string("tab.sensitivity")
+        case .shortcuts:
+            return L10n.string("tab.shortcuts")
+        case .general:
+            return L10n.string("tab.general")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .spaces:
+            return "arrow.left.and.right.square.fill"
+        case .appSwitch:
+            return "rectangle.stack.fill"
+        case .sensitivity:
+            return "slider.horizontal.3"
+        case .shortcuts:
+            return "keyboard.fill"
+        case .general:
+            return "gearshape.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .spaces:
+            return .blue
+        case .appSwitch:
+            return .orange
+        case .sensitivity:
+            return .teal
+        case .shortcuts:
+            return .indigo
+        case .general:
+            return .gray
+        }
+    }
+}
+
+/// 侧边栏导航状态容器（避免使用 @State 宏，兼容仅安装 Command Line Tools 环境）
+@MainActor
+final class SettingsNavigationState: ObservableObject {
+    @Published var selectedTab: SettingsTab = .spaces
+}
+
+/// 独立设置窗口视图：原生 macOS 侧边栏分页布局（零 @State 宏，基于标准 .lproj/Localizable.strings 多语言）
 struct SettingsWindowView: View {
     @ObservedObject var appState: AppState
     @ObservedObject var settings: TopSwitchSettings
     @ObservedObject var launchAtLogin: LaunchAtLoginManager
+    @ObservedObject var navigation: SettingsNavigationState
+    @ObservedObject var recorder: ShortcutRecorderController
 
     private var thresholdBinding: Binding<Double> {
         Binding<Double>(
@@ -40,149 +104,315 @@ struct SettingsWindowView: View {
     }
 
     var body: some View {
+        HStack(spacing: 0) {
+            sidebarPane
+                .frame(width: 196)
+
+            Rectangle()
+                .fill(Color.primary.opacity(0.08))
+                .frame(width: 0.5)
+
+            detailPane
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(width: 680, height: 620)
+        .onDisappear {
+            recorder.stopRecording()
+        }
+    }
+
+    // MARK: - 左侧原生毛玻璃侧边栏
+
+    private var sidebarPane: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    AppBrandIconView(size: 34)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.string("app.name"))
+                            .font(.system(size: 13.5, weight: .semibold))
+                        StatusCapsuleBadge(
+                            isTrusted: appState.isAccessibilityTrusted,
+                            isEnabled: settings.isEnabled,
+                            isRunning: appState.isEventTapRunning
+                        )
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                if !appState.isAccessibilityTrusted {
+                    Button(L10n.string("action.grant_permission")) {
+                        appState.openPermissionOnboarding()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .frame(maxWidth: .infinity)
+                } else {
+                    HStack {
+                        Text(settings.isEnabled ? L10n.string("status.enabled_short") : L10n.string("status.paused_short"))
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Toggle("", isOn: $settings.isEnabled)
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                            .controlSize(.small)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(Color.primary.opacity(0.045))
+                    )
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 14)
+            .padding(.bottom, 12)
+
+            Rectangle()
+                .fill(Color.primary.opacity(0.065))
+                .frame(height: 0.5)
+                .padding(.horizontal, 12)
+
+            VStack(spacing: 3) {
+                ForEach(SettingsTab.allCases) { tab in
+                    sidebarRow(for: tab)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 10)
+
+            Spacer(minLength: 8)
+
+            HStack {
+                Text(appVersionText)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+        }
+        .background(
+            VisualEffectSurfaceView(material: .sidebar, blendingMode: .behindWindow)
+        )
+    }
+
+    private func sidebarRow(for tab: SettingsTab) -> some View {
+        let isSelected = navigation.selectedTab == tab
+        let hasShortcutAlert: Bool = {
+            guard tab == .shortcuts else { return false }
+            let summary = recorder.overallConflictSummary(
+                settings: settings,
+                hotKeyRegistrationError: appState.hotKeyRegistrationError
+            )
+            return summary.severity == .blocking
+        }()
+
+        return Button {
+            if navigation.selectedTab != tab {
+                recorder.stopRecording()
+                navigation.selectedTab = tab
+            }
+        } label: {
+            HStack(spacing: 9) {
+                SettingsCategoryBadge(symbol: tab.symbol, tint: tab.tint, size: 22)
+                Text(tab.title)
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+                Spacer(minLength: 4)
+                if hasShortcutAlert {
+                    Circle()
+                        .fill(Color.red)
+                        .frame(width: 6.5, height: 6.5)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(isSelected ? Color.accentColor.opacity(0.14) : Color.clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - 右侧功能页详情区域
+
+    private var detailPane: some View {
         Form {
-            overviewSection
-            directionSection
-            appSwitcherSection
-            sensitivitySection
-            generalSection
+            switch navigation.selectedTab {
+            case .spaces:
+                spaceEnableSection
+                spaceDirectionSection
+            case .appSwitch:
+                appSwitchEnableSection
+                appSwitchDirectionSection
+            case .sensitivity:
+                sensitivitySection
+            case .shortcuts:
+                shortcutsSection
+            case .general:
+                generalSection
+            }
         }
         .formStyle(.grouped)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             harmoniousBottomBar
         }
-        .frame(width: 480, height: 640)
     }
 
-    // MARK: - Section 1: 顶部应用概览
+    // MARK: - Page 1: 桌面切换
 
-    private var overviewSection: some View {
-        Section {
-            HStack(spacing: 14) {
-                AppBrandIconView(size: 44)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text("TopSwitch")
-                            .font(.system(size: 15, weight: .semibold))
-                        if !appState.isAccessibilityTrusted {
-                            Button {
-                                appState.openPermissionOnboarding()
-                            } label: {
-                                StatusCapsuleBadge(
-                                    isTrusted: appState.isAccessibilityTrusted,
-                                    isEnabled: settings.isEnabled,
-                                    isRunning: appState.isEventTapRunning
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .help("打开辅助功能授权向导")
-                        } else {
-                            StatusCapsuleBadge(
-                                isTrusted: appState.isAccessibilityTrusted,
-                                isEnabled: settings.isEnabled,
-                                isRunning: appState.isEventTapRunning
-                            )
-                        }
-                    }
-                    Text("鼠标移至顶部菜单栏滚动滚轮或双指滑动即可切换桌面")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 8)
-
-                if !appState.isAccessibilityTrusted {
-                    Button("去授权") {
-                        appState.openPermissionOnboarding()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                } else {
-                    Toggle("", isOn: $settings.isEnabled)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .help(settings.isEnabled ? "暂停状态栏切屏" : "启用状态栏切屏")
-                }
-            }
-            .padding(.vertical, 4)
+    private var spaceEnableSection: some View {
+        Section(L10n.string("spaces.section.enable")) {
+            settingsToggleRow(
+                symbol: "arrow.left.and.right.square.fill",
+                tint: .blue,
+                title: L10n.string("spaces.enable.title"),
+                subtitle: nil,
+                isOn: $settings.enableSpaceSwitching
+            )
         }
     }
 
-    // MARK: - Section 2: 方向映射（桌面切换与应用切换共用，鼠标与触控板各自支持上下/左右独立反转）
-
-    private var directionSection: some View {
-        Section("方向映射") {
+    private var spaceDirectionSection: some View {
+        Section {
             DirectionMappingVisualizer(
                 invertWheelVertical: settings.invertWheelVertical,
                 invertWheelHorizontal: settings.invertWheelHorizontal,
                 invertSwipeVertical: settings.invertSwipeVertical,
                 invertSwipeHorizontal: settings.invertSwipeHorizontal,
                 compact: false,
-                primaryTarget: "左桌面 / 上一个",
-                secondaryTarget: "右桌面 / 下一个"
+                primaryTarget: L10n.string("direction.space.left"),
+                secondaryTarget: L10n.string("direction.space.right")
             )
             .padding(.vertical, 2)
 
             settingsToggleRow(
                 symbol: "computermouse.fill",
                 tint: .blue,
-                title: "鼠标上下滚动反转",
-                subtitle: "调换鼠标滚轮向上与向下滚动的切换方向",
+                title: L10n.string("spaces.invert.wheel.vertical.title"),
+                subtitle: L10n.string("spaces.invert.wheel.vertical.subtitle"),
                 isOn: $settings.invertWheelVertical
             )
 
             settingsToggleRow(
                 symbol: "arrow.left.arrow.right",
                 tint: .blue,
-                title: "鼠标左右滚动反转",
-                subtitle: "调换鼠标横向滚轮或左右拨动时的切换方向",
+                title: L10n.string("spaces.invert.wheel.horizontal.title"),
+                subtitle: L10n.string("spaces.invert.wheel.horizontal.subtitle"),
                 isOn: $settings.invertWheelHorizontal
             )
 
             settingsToggleRow(
                 symbol: "hand.draw.fill",
                 tint: .indigo,
-                title: "触控板上下滑动反转",
-                subtitle: "调换触控板双指向上与向下滑动的切换方向",
+                title: L10n.string("spaces.invert.swipe.vertical.title"),
+                subtitle: L10n.string("spaces.invert.swipe.vertical.subtitle"),
                 isOn: $settings.invertSwipeVertical
             )
 
             settingsToggleRow(
                 symbol: "arrow.left.arrow.right",
                 tint: .indigo,
-                title: "触控板左右滑动反转",
-                subtitle: "调换触控板双指向左与向右滑动的切换方向",
+                title: L10n.string("spaces.invert.swipe.horizontal.title"),
+                subtitle: L10n.string("spaces.invert.swipe.horizontal.subtitle"),
                 isOn: $settings.invertSwipeHorizontal
             )
+        } header: {
+            Text(L10n.string("spaces.section.direction"))
+        } footer: {
+            Text(L10n.string("spaces.direction.footer"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
         }
+        .disabled(!settings.enableSpaceSwitching)
+        .opacity(settings.enableSpaceSwitching ? 1.0 : 0.55)
     }
 
-    // MARK: - Section 3: Option + 滚动切换应用
+    // MARK: - Page 2: 应用切换
 
-    private var appSwitcherSection: some View {
-        Section("应用切换（⌥ + 滚动）") {
+    private var appSwitchEnableSection: some View {
+        Section(L10n.string("apps.section.enable")) {
             settingsToggleRow(
                 symbol: "rectangle.stack.fill",
                 tint: .orange,
-                title: "按住 ⌥ Option 滚动切换应用",
-                subtitle: "在顶部菜单栏按住 Option 滚动呼出系统原生 ⌘+Tab 切换器，松开确认切换",
+                title: L10n.string("apps.enable.title"),
+                subtitle: nil,
                 isOn: $settings.optionScrollSwitchesApps
             )
         }
     }
 
-    // MARK: - Section 4: 灵敏度与交互
+    private var appSwitchDirectionSection: some View {
+        Section {
+            DirectionMappingVisualizer(
+                invertWheelVertical: settings.invertAppSwitchWheelVertical,
+                invertWheelHorizontal: settings.invertAppSwitchWheelHorizontal,
+                invertSwipeVertical: settings.invertAppSwitchSwipeVertical,
+                invertSwipeHorizontal: settings.invertAppSwitchSwipeHorizontal,
+                compact: false,
+                primaryTarget: L10n.string("direction.app.previous"),
+                secondaryTarget: L10n.string("direction.app.next")
+            )
+            .padding(.vertical, 2)
+
+            settingsToggleRow(
+                symbol: "computermouse.fill",
+                tint: .orange,
+                title: L10n.string("apps.invert.wheel.vertical.title"),
+                subtitle: L10n.string("apps.invert.wheel.vertical.subtitle"),
+                isOn: $settings.invertAppSwitchWheelVertical
+            )
+
+            settingsToggleRow(
+                symbol: "arrow.left.arrow.right",
+                tint: .orange,
+                title: L10n.string("apps.invert.wheel.horizontal.title"),
+                subtitle: L10n.string("apps.invert.wheel.horizontal.subtitle"),
+                isOn: $settings.invertAppSwitchWheelHorizontal
+            )
+
+            settingsToggleRow(
+                symbol: "hand.draw.fill",
+                tint: .pink,
+                title: L10n.string("apps.invert.swipe.vertical.title"),
+                subtitle: L10n.string("apps.invert.swipe.vertical.subtitle"),
+                isOn: $settings.invertAppSwitchSwipeVertical
+            )
+
+            settingsToggleRow(
+                symbol: "arrow.left.arrow.right",
+                tint: .pink,
+                title: L10n.string("apps.invert.swipe.horizontal.title"),
+                subtitle: L10n.string("apps.invert.swipe.horizontal.subtitle"),
+                isOn: $settings.invertAppSwitchSwipeHorizontal
+            )
+        } header: {
+            Text(L10n.string("apps.section.direction"))
+        } footer: {
+            Text(L10n.string("apps.direction.footer"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+        }
+        .disabled(!settings.optionScrollSwitchesApps)
+        .opacity(settings.optionScrollSwitchesApps ? 1.0 : 0.55)
+    }
+
+    // MARK: - Page 3: 灵敏度与交互
 
     private var sensitivitySection: some View {
-        Section("灵敏度与交互") {
+        Section(L10n.string("sensitivity.section")) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 10) {
                     SettingsCategoryBadge(symbol: "arrow.left.and.right", tint: .teal)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("手势触发阈值")
+                        Text(L10n.string("sensitivity.threshold.title"))
                             .font(.system(size: 13))
-                        Text("数值越小越灵敏，越大越不易误触")
+                        Text(L10n.string("sensitivity.threshold.subtitle"))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -198,9 +428,9 @@ struct SettingsWindowView: View {
                     .controlSize(.small)
 
                     HStack {
-                        Text("灵敏")
+                        Text(L10n.string("sensitivity.threshold.min"))
                         Spacer()
-                        Text("防误触")
+                        Text(L10n.string("sensitivity.threshold.max"))
                     }
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
@@ -213,9 +443,9 @@ struct SettingsWindowView: View {
                 HStack(spacing: 10) {
                     SettingsCategoryBadge(symbol: "timer", tint: .purple)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("滚轮冷却间隔")
+                        Text(L10n.string("sensitivity.cooldown.title"))
                             .font(.system(size: 13))
-                        Text("防止快速拨动鼠标滚轮时一次跳过多个桌面")
+                        Text(L10n.string("sensitivity.cooldown.subtitle"))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -231,9 +461,9 @@ struct SettingsWindowView: View {
                     .controlSize(.small)
 
                     HStack {
-                        Text("快速")
+                        Text(L10n.string("sensitivity.cooldown.min"))
                         Spacer()
-                        Text("稳健")
+                        Text(L10n.string("sensitivity.cooldown.max"))
                     }
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
@@ -245,22 +475,353 @@ struct SettingsWindowView: View {
             settingsToggleRow(
                 symbol: "hand.raised.fill",
                 tint: .cyan,
-                title: "拦截菜单栏滚轮事件",
-                subtitle: "切屏时阻止下方背景窗口跟随滚动",
+                title: L10n.string("sensitivity.consume.title"),
+                subtitle: L10n.string("sensitivity.consume.subtitle"),
                 isOn: $settings.consumeScrollEvent
             )
         }
     }
 
-    // MARK: - Section 5: 通用与状态栏
+    // MARK: - Page 4: 快捷键
+
+    private var shortcutsSection: some View {
+        Group {
+            Section {
+                shortcutStatusOverviewRow
+            }
+
+            Section {
+                // 1. 桌面切换触发方式
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        SettingsCategoryBadge(symbol: "arrow.left.and.right.square.fill", tint: .blue)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L10n.string("shortcuts.space_trigger.title"))
+                                .font(.system(size: 13))
+                            Text(settings.spaceSwitchModifier.isEmpty
+                                 ? L10n.string("shortcuts.space_trigger.subtitle.direct")
+                                 : L10n.format("shortcuts.space_trigger.subtitle.modifier", settings.spaceSwitchModifier.displayName))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        ShortcutRecorderButton(
+                            keys: settings.spaceSwitchModifier.keycapSymbols,
+                            placeholder: L10n.string("shortcuts.placeholder.none"),
+                            isRecording: recorder.activeTarget == .spaceSwitchModifier,
+                            recordingHint: recorder.liveModifierPreview.isEmpty
+                                ? L10n.string("shortcuts.recording.modifier")
+                                : recorder.liveModifierPreview.compactSymbols
+                        ) {
+                            recorder.toggleRecording(for: .spaceSwitchModifier)
+                        }
+                        if !settings.spaceSwitchModifier.isEmpty {
+                            clearShortcutButton(help: L10n.string("shortcuts.clear.modifier_to_direct")) {
+                                recorder.applySpaceSwitchModifier([])
+                            }
+                        }
+                    }
+
+                    HStack(spacing: 6) {
+                        modifierPresetButton(L10n.string("shortcuts.placeholder.none"), mask: [], current: settings.spaceSwitchModifier) {
+                            recorder.applySpaceSwitchModifier([])
+                        }
+                        modifierPresetButton("⌥ Option", mask: .option, current: settings.spaceSwitchModifier) {
+                            recorder.applySpaceSwitchModifier(.option)
+                        }
+                        modifierPresetButton("⌃ Control", mask: .control, current: settings.spaceSwitchModifier) {
+                            recorder.applySpaceSwitchModifier(.control)
+                        }
+                        modifierPresetButton("⇧ Shift", mask: .shift, current: settings.spaceSwitchModifier) {
+                            recorder.applySpaceSwitchModifier(.shift)
+                        }
+                        modifierPresetButton("⌘ Command", mask: .command, current: settings.spaceSwitchModifier) {
+                            recorder.applySpaceSwitchModifier(.command)
+                        }
+                        Spacer()
+                    }
+                    .padding(.leading, 34)
+
+                    if recorder.feedbackTarget == .spaceSwitchModifier {
+                        ShortcutFeedbackBanner(result: recorder.feedbackResult)
+                            .padding(.leading, 34)
+                    }
+                }
+                .padding(.vertical, 2)
+
+                // 2. 应用切换触发方式
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        SettingsCategoryBadge(symbol: "rectangle.stack.fill", tint: .orange)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L10n.string("shortcuts.app_trigger.title"))
+                                .font(.system(size: 13))
+                            Text(settings.appSwitchModifier.isEmpty
+                                 ? L10n.string("shortcuts.app_trigger.subtitle.direct")
+                                 : L10n.format("shortcuts.app_trigger.subtitle.modifier", settings.appSwitchModifier.displayName))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        ShortcutRecorderButton(
+                            keys: settings.appSwitchModifier.keycapSymbols,
+                            placeholder: L10n.string("shortcuts.placeholder.none"),
+                            isRecording: recorder.activeTarget == .appSwitchModifier,
+                            recordingHint: recorder.liveModifierPreview.isEmpty
+                                ? L10n.string("shortcuts.recording.modifier")
+                                : recorder.liveModifierPreview.compactSymbols
+                        ) {
+                            recorder.toggleRecording(for: .appSwitchModifier)
+                        }
+                        if !settings.appSwitchModifier.isEmpty {
+                            clearShortcutButton(help: L10n.string("shortcuts.clear.modifier_to_direct")) {
+                                recorder.applyAppSwitchModifier([])
+                            }
+                        }
+                    }
+
+                    HStack(spacing: 6) {
+                        modifierPresetButton(L10n.string("shortcuts.placeholder.none"), mask: [], current: settings.appSwitchModifier) {
+                            recorder.applyAppSwitchModifier([])
+                        }
+                        modifierPresetButton("⌥ Option", mask: .option, current: settings.appSwitchModifier) {
+                            recorder.applyAppSwitchModifier(.option)
+                        }
+                        modifierPresetButton("⌃ Control", mask: .control, current: settings.appSwitchModifier) {
+                            recorder.applyAppSwitchModifier(.control)
+                        }
+                        modifierPresetButton("⇧ Shift", mask: .shift, current: settings.appSwitchModifier) {
+                            recorder.applyAppSwitchModifier(.shift)
+                        }
+                        modifierPresetButton("⌘ Command", mask: .command, current: settings.appSwitchModifier) {
+                            recorder.applyAppSwitchModifier(.command)
+                        }
+                        Spacer()
+                    }
+                    .padding(.leading, 34)
+
+                    if recorder.feedbackTarget == .appSwitchModifier {
+                        ShortcutFeedbackBanner(result: recorder.feedbackResult)
+                            .padding(.leading, 34)
+                    }
+                }
+                .padding(.vertical, 2)
+
+                // 3. 临时跳过菜单栏切屏修饰键
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        SettingsCategoryBadge(symbol: "hand.raised.slash.fill", tint: .teal)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L10n.string("shortcuts.bypass.title"))
+                                .font(.system(size: 13))
+                            Text(L10n.string("shortcuts.bypass.subtitle"))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        ShortcutRecorderButton(
+                            keys: settings.scrollBypassModifier.keycapSymbols,
+                            placeholder: L10n.string("shortcuts.placeholder.not_set"),
+                            isRecording: recorder.activeTarget == .scrollBypassModifier,
+                            recordingHint: recorder.liveModifierPreview.isEmpty
+                                ? L10n.string("shortcuts.recording.modifier")
+                                : recorder.liveModifierPreview.compactSymbols
+                        ) {
+                            recorder.toggleRecording(for: .scrollBypassModifier)
+                        }
+                        if !settings.scrollBypassModifier.isEmpty {
+                            clearShortcutButton(help: L10n.string("shortcuts.clear.modifier")) {
+                                recorder.applyBypassModifier([])
+                            }
+                        }
+                    }
+
+                    if recorder.feedbackTarget == .scrollBypassModifier {
+                        ShortcutFeedbackBanner(result: recorder.feedbackResult)
+                            .padding(.leading, 34)
+                    }
+                }
+                .padding(.vertical, 2)
+
+                // 4. 取消应用切换按键
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        SettingsCategoryBadge(symbol: "escape", tint: .pink)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L10n.string("shortcuts.cancel.title"))
+                                .font(.system(size: 13))
+                            Text(L10n.string("shortcuts.cancel.subtitle"))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        ShortcutRecorderButton(
+                            keys: settings.appSwitchCancelKeyCode.map { [KeyCodeFormatter.displaySymbol(for: $0)] } ?? [],
+                            placeholder: L10n.string("shortcuts.placeholder.not_set"),
+                            isRecording: recorder.activeTarget == .appSwitchCancelKey,
+                            recordingHint: L10n.string("shortcuts.recording.key")
+                        ) {
+                            recorder.toggleRecording(for: .appSwitchCancelKey)
+                        }
+                        if settings.appSwitchCancelKeyCode != nil {
+                            clearShortcutButton(help: L10n.string("shortcuts.clear.cancel_key")) {
+                                recorder.clearCancelKey()
+                            }
+                        }
+                    }
+
+                    if recorder.feedbackTarget == .appSwitchCancelKey {
+                        ShortcutFeedbackBanner(result: recorder.feedbackResult)
+                            .padding(.leading, 34)
+                    }
+                }
+                .padding(.vertical, 2)
+            } header: {
+                HStack {
+                    Text(L10n.string("shortcuts.section.menubar"))
+                    Spacer()
+                    Button {
+                        recorder.swapSpaceAndAppModifiers()
+                    } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "arrow.up.arrow.down")
+                                .font(.system(size: 9.5, weight: .semibold))
+                            Text(L10n.string("shortcuts.swap_triggers"))
+                                .font(.system(size: 11))
+                        }
+                    }
+                    .buttonStyle(.link)
+                }
+            }
+
+            Section {
+                // 5. 全局打开设置窗口快捷键
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        SettingsCategoryBadge(symbol: "keyboard.fill", tint: .indigo)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L10n.string("shortcuts.global_settings.title"))
+                                .font(.system(size: 13))
+                            Text(L10n.string("shortcuts.global_settings.subtitle"))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        ShortcutRecorderButton(
+                            keys: settings.settingsHotKey?.keycapSymbols ?? [],
+                            placeholder: L10n.string("shortcuts.placeholder.not_set"),
+                            isRecording: recorder.activeTarget == .globalSettingsHotKey,
+                            recordingHint: recorder.liveModifierPreview.isEmpty
+                                ? L10n.string("shortcuts.recording.combo")
+                                : "\(recorder.liveModifierPreview.compactSymbols) + ?"
+                        ) {
+                            recorder.toggleRecording(for: .globalSettingsHotKey)
+                        }
+                        .disabled(!settings.enableSettingsHotKey)
+                        .opacity(settings.enableSettingsHotKey ? 1.0 : 0.5)
+
+                        if settings.settingsHotKey != nil {
+                            clearShortcutButton(help: L10n.string("shortcuts.clear.global_hotkey")) {
+                                recorder.clearGlobalSettingsHotKey()
+                            }
+                            .disabled(!settings.enableSettingsHotKey)
+                            .opacity(settings.enableSettingsHotKey ? 1.0 : 0.5)
+                        }
+
+                        Toggle("", isOn: $settings.enableSettingsHotKey)
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                    }
+
+                    if recorder.feedbackTarget == .globalSettingsHotKey {
+                        ShortcutFeedbackBanner(result: recorder.feedbackResult)
+                            .padding(.leading, 34)
+                    } else if settings.enableSettingsHotKey, settings.settingsHotKey != nil, let regErr = appState.hotKeyRegistrationError {
+                        ShortcutFeedbackBanner(result: ShortcutConflictResult(severity: .blocking, message: regErr))
+                            .padding(.leading, 34)
+                    }
+                }
+                .padding(.vertical, 2)
+            } header: {
+                Text(L10n.string("shortcuts.section.global"))
+            } footer: {
+                HStack {
+                    Text(L10n.string("shortcuts.footer"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    Button(L10n.string("action.reset_shortcuts")) {
+                        recorder.stopRecording()
+                        recorder.clearFeedback()
+                        settings.resetShortcutsToDefaults()
+                    }
+                    .buttonStyle(.link)
+                    .font(.system(size: 11))
+                }
+            }
+        }
+    }
+
+    private var shortcutStatusOverviewRow: some View {
+        let summary = recorder.overallConflictSummary(
+            settings: settings,
+            hotKeyRegistrationError: appState.hotKeyRegistrationError
+        )
+        let isClean = summary.severity == .none
+        let tint: Color = isClean ? .green : (summary.severity == .blocking ? .red : .orange)
+        let symbol = isClean ? "checkmark.shield.fill" : "exclamationmark.triangle.fill"
+        let title = isClean
+            ? L10n.string("shortcuts.status.ok.title")
+            : (summary.severity == .blocking ? L10n.string("shortcuts.status.blocking.title") : L10n.string("shortcuts.status.warning.title"))
+        let subtitle = summary.message ?? L10n.string("shortcuts.status.ok.subtitle")
+
+        return HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(tint)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.system(size: 12.5, weight: .semibold))
+                Text(subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func modifierPresetButton(
+        _ title: String,
+        mask: ModifierKeyMask,
+        current: ModifierKeyMask,
+        action: @escaping () -> Void
+    ) -> some View {
+        let selected = current == mask
+        return Button(action: action) {
+            Text(title)
+                .font(.system(size: 10.5, weight: selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Color.accentColor : .secondary)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(selected ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.05))
+                )
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Page 5: 通用与状态栏
 
     private var generalSection: some View {
-        Section("通用与状态栏") {
+        Section(L10n.string("general.section")) {
             settingsToggleRow(
                 symbol: "power",
                 tint: .green,
-                title: "登录时自动打开",
-                subtitle: launchAtLogin.lastErrorMessage ?? "开机进入桌面后自动在后台运行",
+                title: L10n.string("general.launch_at_login.title"),
+                subtitle: launchAtLogin.lastErrorMessage ?? L10n.string("general.launch_at_login.subtitle"),
                 subtitleIsError: launchAtLogin.lastErrorMessage != nil,
                 isOn: launchAtLoginBinding
             )
@@ -268,47 +829,32 @@ struct SettingsWindowView: View {
             settingsToggleRow(
                 symbol: "eye.slash.fill",
                 tint: .gray,
-                title: "隐藏状态栏中的图标",
-                subtitle: "隐藏后仍在后台运行，双击应用或按快捷键可重新呼出本窗口",
+                title: L10n.string("general.hide_menubar.title"),
+                subtitle: settings.settingsHotKey.map {
+                    L10n.format("general.hide_menubar.subtitle.hotkey", $0.displayString)
+                } ?? L10n.string("general.hide_menubar.subtitle.no_hotkey"),
                 isOn: $settings.hideStatusBarIcon
             )
 
             settingsToggleRow(
                 symbol: "dock.rectangle",
                 tint: .blue,
-                title: "在程序坞中显示图标",
-                subtitle: "开启后会在底部程序坞（Dock）显示 TopSwitch 图标",
+                title: L10n.string("general.show_dock.title"),
+                subtitle: L10n.string("general.show_dock.subtitle"),
                 isOn: $settings.showInDock
             )
 
             HStack(spacing: 10) {
-                SettingsCategoryBadge(symbol: "keyboard.fill", tint: .indigo)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("快捷键打开设置窗口")
-                        .font(.system(size: 13))
-                    Text("任意界面按下组合键即可唤起 TopSwitch 设置")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 8)
-                KeycapComboBadge(keys: ["⌃", "⌥", "⌘", ","])
-                Toggle("", isOn: $settings.enableSettingsHotKey)
-                    .toggleStyle(.switch)
-                    .labelsHidden()
-            }
-            .padding(.vertical, 2)
-
-            HStack(spacing: 10) {
                 SettingsCategoryBadge(symbol: "rectangle.portrait.and.arrow.right", tint: .red)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("退出 TopSwitch")
+                    Text(L10n.string("general.quit.title"))
                         .font(.system(size: 13))
-                    Text("关闭后台运行并停止状态栏切屏")
+                    Text(L10n.string("general.quit.subtitle"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                Button("退出") {
+                Button(L10n.string("action.quit")) {
                     appState.quitApp()
                 }
                 .buttonStyle(.bordered)
@@ -318,7 +864,7 @@ struct SettingsWindowView: View {
         }
     }
 
-    // MARK: - 和谐半透明底部栏（与上方 20pt 分组卡片严格左右对齐，支持滚动内容柔和穿透）
+    // MARK: - 底部栏
 
     private var harmoniousBottomBar: some View {
         VStack(spacing: 0) {
@@ -327,19 +873,21 @@ struct SettingsWindowView: View {
                 .frame(height: 0.5)
 
             HStack(spacing: 14) {
-                Text(appVersionText)
+                Text(navigation.selectedTab.title)
                     .font(.system(size: 11.5))
                     .foregroundStyle(.tertiary)
 
                 Spacer()
 
                 Button {
+                    recorder.stopRecording()
+                    recorder.clearFeedback()
                     settings.resetToDefaults()
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "arrow.counterclockwise")
                             .font(.system(size: 10.5, weight: .medium))
-                        Text("恢复默认")
+                        Text(L10n.string("action.reset_all_defaults"))
                             .font(.system(size: 12))
                     }
                     .foregroundStyle(.secondary)
@@ -350,7 +898,7 @@ struct SettingsWindowView: View {
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 11)
+            .padding(.vertical, 10)
         }
         .background(
             VisualEffectSurfaceView(material: .headerView, blendingMode: .withinWindow)
@@ -359,11 +907,22 @@ struct SettingsWindowView: View {
 
     // MARK: - 通用分组行
 
+    private func clearShortcutButton(help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "xmark.circle.fill")
+                .font(.system(size: 13.5))
+                .foregroundStyle(.tertiary)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+
     private func settingsToggleRow(
         symbol: String,
         tint: Color,
         title: String,
-        subtitle: String,
+        subtitle: String?,
         subtitleIsError: Bool = false,
         isOn: Binding<Bool>
     ) -> some View {
@@ -372,10 +931,12 @@ struct SettingsWindowView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.system(size: 13))
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(subtitleIsError ? Color.red : Color.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let subtitle = subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(subtitleIsError ? Color.red : Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 10)
             Toggle("", isOn: isOn)

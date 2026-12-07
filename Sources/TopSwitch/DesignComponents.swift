@@ -1,4 +1,5 @@
 import SwiftUI
+import TopSwitchCore
 
 /// 仅底部圆角的矩形 Shape（兼容 macOS 13+）
 private struct BottomRoundedTabShape: InsettableShape {
@@ -179,15 +180,15 @@ struct StatusCapsuleBadge: View {
 
     private var descriptor: (text: String, color: Color) {
         if !isTrusted {
-            return ("需辅助功能权限", .orange)
+            return (L10n.string("status.permission_needed"), .orange)
         }
         if !isEnabled {
-            return ("已暂停", .secondary)
+            return (L10n.string("status.paused"), .secondary)
         }
         if isRunning {
-            return ("运行中", .green)
+            return (L10n.string("status.active"), .green)
         }
-        return ("未启动", .orange)
+        return (L10n.string("status.stopped"), .orange)
     }
 
     var body: some View {
@@ -240,21 +241,21 @@ struct DirectionMappingVisualizer: View {
     let invertSwipeVertical: Bool
     let invertSwipeHorizontal: Bool
     let compact: Bool
-    var primaryTarget: String = "左桌面"
-    var secondaryTarget: String = "右桌面"
+    var primaryTarget: String = L10n.string("direction.space.left")
+    var secondaryTarget: String = L10n.string("direction.space.right")
 
     var body: some View {
         HStack(spacing: 0) {
             mappingColumn(
-                title: "鼠标滚轮",
+                title: L10n.string("direction.column.mouse"),
                 symbol: "computermouse",
                 verticalActions: (
-                    ("上滚", "arrow.up", invertWheelVertical ? secondaryTarget : primaryTarget),
-                    ("下滚", "arrow.down", invertWheelVertical ? primaryTarget : secondaryTarget)
+                    (L10n.string("direction.mouse.up"), "arrow.up", invertWheelVertical ? secondaryTarget : primaryTarget),
+                    (L10n.string("direction.mouse.down"), "arrow.down", invertWheelVertical ? primaryTarget : secondaryTarget)
                 ),
                 horizontalActions: (
-                    ("左滚", "arrow.left", invertWheelHorizontal ? secondaryTarget : primaryTarget),
-                    ("右滚", "arrow.right", invertWheelHorizontal ? primaryTarget : secondaryTarget)
+                    (L10n.string("direction.mouse.left"), "arrow.left", invertWheelHorizontal ? secondaryTarget : primaryTarget),
+                    (L10n.string("direction.mouse.right"), "arrow.right", invertWheelHorizontal ? primaryTarget : secondaryTarget)
                 )
             )
             .animation(.spring(response: 0.26, dampingFraction: 0.82), value: invertWheelVertical)
@@ -266,15 +267,15 @@ struct DirectionMappingVisualizer: View {
                 .padding(.vertical, compact ? 4 : 6)
 
             mappingColumn(
-                title: "触控板手势",
+                title: L10n.string("direction.column.trackpad"),
                 symbol: "hand.draw",
                 verticalActions: (
-                    ("上滑", "arrow.up", invertSwipeVertical ? secondaryTarget : primaryTarget),
-                    ("下滑", "arrow.down", invertSwipeVertical ? primaryTarget : secondaryTarget)
+                    (L10n.string("direction.trackpad.up"), "arrow.up", invertSwipeVertical ? secondaryTarget : primaryTarget),
+                    (L10n.string("direction.trackpad.down"), "arrow.down", invertSwipeVertical ? primaryTarget : secondaryTarget)
                 ),
                 horizontalActions: (
-                    ("左滑", "arrow.left", invertSwipeHorizontal ? secondaryTarget : primaryTarget),
-                    ("右滑", "arrow.right", invertSwipeHorizontal ? primaryTarget : secondaryTarget)
+                    (L10n.string("direction.trackpad.left"), "arrow.left", invertSwipeHorizontal ? secondaryTarget : primaryTarget),
+                    (L10n.string("direction.trackpad.right"), "arrow.right", invertSwipeHorizontal ? primaryTarget : secondaryTarget)
                 )
             )
             .animation(.spring(response: 0.26, dampingFraction: 0.82), value: invertSwipeVertical)
