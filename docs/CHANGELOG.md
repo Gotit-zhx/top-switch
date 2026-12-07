@@ -5,6 +5,16 @@ All notable changes to **TopSwitch** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-07
+
+### Fixed
+- **彻底修复双实例/锁屏解锁场景下可能引发的系统级键鼠卡死风险**：
+  - 将 `CGEventTap` 事件监听迁出主线程，运行在独立高优先级专用线程（`com.topswitch.event-tap`）的 `CFRunLoop` 中，并改用纯 CoreGraphics 字段解析滚轮事件（零 AppKit/NSEvent 跨线程开销），主线程 UI 或系统设置交互再也不会阻塞全系统 HID 输入；
+  - 新增启动单实例硬守卫：若已有 TopSwitch 实例运行，二次启动仅通过分布式通知唤起已有实例并立即退出，绝不并发挂钩子或互相重置权限；
+  - 移除权限引导窗口弹出时自动在主线程阻塞执行 `tccutil reset Accessibility` 的危险逻辑，改为仅在用户主动点击「打开系统设置」且无其他运行中实例时于后台线程异步清理；
+  - 运行中若检测到辅助功能权限被吊销，立即自动卸载全部已挂载的 `CGEventTap` 并恢复权限轮询，绝不在 `WindowServer` 残留失效钩子；睡眠唤醒与锁屏解锁改为延迟 2 秒温和检查，避免与会话切换竞态；
+  - 本地构建/打包脚本自动为 `build/` 写入 `.metadata_never_index` 并在打包/安装后清理并注销中间 `.app` 产物，避免系统 App 列表出现重复的 TopSwitch 图标。
+
 ## [1.1.0] - 2026-12-07
 
 ### Added

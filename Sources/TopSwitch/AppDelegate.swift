@@ -36,6 +36,8 @@ final class AppState: ObservableObject {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private static let reopenExistingInstanceNotification = Notification.Name("com.topswitch.app.reopenExistingInstance")
+
     private let settings = TopSwitchSettings()
     private lazy var launchAtLogin = LaunchAtLoginManager()
     private lazy var appState = AppState(settings: settings, launchAtLogin: launchAtLogin)
@@ -48,11 +50,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKeyMonitor: GlobalHotKeyMonitor?
     private var permissionTimer: Timer?
     private var pendingOpenSettingsAfterAuth: Bool = false
+    private var wakeRecoveryWorkItems: [DispatchWorkItem] = []
     private var cancellables = Set<AnyCancellable>()
     private var screenObserver: NSObjectProtocol?
     private var workspaceObservers: [NSObjectProtocol] = []
+    private var reopenDistributedObserver: NSObjectProtocol?
+    private var terminatedAsDuplicate: Bool = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // 单实例硬守卫：禁止同时运行多个 TopSwitch（避免不同签名实例并发挂钩子或互相重置 TCC 权限）
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.topswitch.app"
+        let currentPID = ProcessInfo.processInfo.processIdentifier
+        let existingInstances = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            .filter { $0.processIdentifier != currentPID && !$0.isTerminated }
+        if !existingInstances.isEmpty {
+            terminatedAsDuplicate = true
+            DistributedNotificationCenter.default().postNotificationName(
+                Self.reopenExistingInstanceNotification,
+                object: nil,
+                userInfo: nil,
+                deliverImmediately: true
+            )
+            NSApp.terminate(nil)
+            return
+        }
+
         NSApp.setActivationPolicy(.accessory)
 
         setupMainMenu()
@@ -76,15 +98,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        handleReopenRequest()
+        return true
+    }
+
+    private func handleReopenRequest() {
         if !EventTapService.isAccessibilityTrusted() {
             permissionOnboarding.showWelcome()
         } else {
             showSettingsWindow()
         }
-        return true
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if terminatedAsDuplicate {
+            return
+        }
+        cancelWakeRecoveryWorkItems()
         permissionTimer?.invalidate()
         permissionTimer = nil
         permissionOnboarding.closeAll()
@@ -99,6 +129,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
         }
         workspaceObservers.removeAll()
+        if let reopenObserver = reopenDistributedObserver {
+            DistributedNotificationCenter.default().removeObserver(reopenObserver)
+            reopenDistributedObserver = nil
+        }
     }
 
     private func setupMainMenu() {
@@ -169,6 +203,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         appState.onQuit = {
             NSApp.terminate(nil)
+        }
+
+        eventTapService.onAccessibilityRevoked = { [weak self] in
+            Task { @MainActor in
+                guard let self = self else { return }
+                self.appState.isAccessibilityTrusted = false
+                self.appState.isEventTapRunning = false
+                self.ensurePermissionPollingTimer()
+                self.updateStatusIconAppearance()
+            }
         }
 
         settings.$isEnabled
@@ -434,8 +478,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         )
 
-        // 系统睡眠唤醒、亮屏、会话切回后，其他鼠标工具的 Watchdog 可能会重建并抢占 .cghidEventTap 头部；
-        // 延迟两次自检可确保 TopSwitch 稳定恢复健康与头插优先级。
+        // 监听二次启动发来的唤起通知（例如隐藏状态栏图标后双击应用），直接由已运行的单实例打开设置
+        reopenDistributedObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Self.reopenExistingInstanceNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.handleReopenRequest()
+            }
+        }
+
+        // 系统睡眠唤醒、亮屏、锁屏解锁后，延迟 2 秒待 WindowServer / loginwindow 会话切换彻底稳定再温和检查，
+        // 绝不在解锁瞬间同步重建 Tap，避免与会话切换或 TCC 争抢。
         let wakeNotifications: [Notification.Name] = [
             NSWorkspace.didWakeNotification,
             NSWorkspace.screensDidWakeNotification,
@@ -452,16 +507,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func cancelWakeRecoveryWorkItems() {
+        for item in wakeRecoveryWorkItems {
+            item.cancel()
+        }
+        wakeRecoveryWorkItems.removeAll()
+    }
+
     private func handleSystemWakeOrSessionActive() {
+        cancelWakeRecoveryWorkItems()
         refreshMenuBarRegions()
-        eventTapService.ensureHealthyAndPrioritized(forceReinstall: true)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-            self?.refreshMenuBarRegions()
-            self?.eventTapService.ensureHealthyAndPrioritized(forceReinstall: true)
+
+        let firstCheck = DispatchWorkItem { [weak self] in
+            Task { @MainActor in
+                self?.refreshMenuBarRegions()
+                self?.eventTapService.ensureHealthyAndPrioritized(forceReinstall: true)
+            }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in
-            self?.eventTapService.ensureHealthyAndPrioritized(forceReinstall: false)
+        let secondCheck = DispatchWorkItem { [weak self] in
+            Task { @MainActor in
+                self?.eventTapService.ensureHealthyAndPrioritized(forceReinstall: false)
+            }
         }
+        wakeRecoveryWorkItems = [firstCheck, secondCheck]
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: firstCheck)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0, execute: secondCheck)
     }
 
     private func refreshMenuBarRegions() {

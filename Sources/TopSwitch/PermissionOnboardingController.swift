@@ -194,11 +194,6 @@ final class PermissionOnboardingController {
         let trusted = EventTapService.isAccessibilityTrusted()
         viewModel.isAuthorized = trusted
 
-        // 若当前未授权，自动静默清理一次残留的旧签名 TCC 记录，使直接拖拽图标或拨动开关无需手动删除旧项即可立即生效
-        if !trusted {
-            cleanStaleTCCIfNeeded()
-        }
-
         ensureWindow()
         guard let window = permissionWindow else { return }
         window.level = .normal
@@ -252,40 +247,50 @@ final class PermissionOnboardingController {
     }
 
     private func openSystemSettingsAndDock() {
-        if !EventTapService.isAccessibilityTrusted() {
-            cleanStaleTCCIfNeeded()
+        let proceedOnMain = { [weak self] in
+            guard let self = self else { return }
+            // 触发一次系统注册，确保当前二进制出现在辅助功能列表；同时直达系统设置对应页
+            _ = EventTapService.requestAccessibilityPrompt()
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                NSWorkspace.shared.open(url)
+            }
+
+            self.ensureWindow()
+            self.permissionWindow?.level = .floating
+            self.permissionWindow?.orderFrontRegardless()
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+                self?.dockWindowNearSystemSettings()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.90) { [weak self] in
+                self?.dockWindowNearSystemSettings()
+            }
         }
 
-        // 先触发一次系统注册，确保新二进制出现在辅助功能列表；同时直达系统设置对应页
-        _ = EventTapService.requestAccessibilityPrompt()
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
-        }
-
-        ensureWindow()
-        permissionWindow?.level = .floating
-        permissionWindow?.orderFrontRegardless()
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-            self?.dockWindowNearSystemSettings()
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.90) { [weak self] in
-            self?.dockWindowNearSystemSettings()
-        }
-    }
-
-    private func cleanStaleTCCIfNeeded() {
-        guard !hasCleanedStaleTCC else { return }
-        hasCleanedStaleTCC = true
-
+        // 仅在用户主动点击「打开系统设置」且确认当前未授权、无其他同类实例运行时，于后台线程异步清理旧签名 TCC，绝不阻塞主线程
         let bundleID = Bundle.main.bundleIdentifier ?? "com.topswitch.app"
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
-        process.arguments = ["reset", "Accessibility", bundleID]
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
-        try? process.run()
-        process.waitUntilExit()
+        let currentPID = ProcessInfo.processInfo.processIdentifier
+        let hasOtherInstance = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            .contains { $0.processIdentifier != currentPID && !$0.isTerminated }
+
+        if !EventTapService.isAccessibilityTrusted() && !hasCleanedStaleTCC && !hasOtherInstance {
+            hasCleanedStaleTCC = true
+            DispatchQueue.global(qos: .utility).async {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+                process.arguments = ["reset", "Accessibility", bundleID]
+                process.standardOutput = Pipe()
+                process.standardError = Pipe()
+                try? process.run()
+                process.waitUntilExit()
+
+                DispatchQueue.main.async {
+                    proceedOnMain()
+                }
+            }
+        } else {
+            proceedOnMain()
+        }
     }
 
     private func dockWindowNearSystemSettings() {
