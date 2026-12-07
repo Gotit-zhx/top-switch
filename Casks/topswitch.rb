@@ -1,6 +1,6 @@
 cask "topswitch" do
-  version "1.1.3"
-  sha256 "35935284fc7a0dfc1702ff83ae769367156806cdbf6a71a4734d9d227c33286b"
+  version "1.1.4"
+  sha256 "6bab451bd471293e8c9f0a6d91d5caaecf42283a6ec7840f9d40547744337387"
 
   url "https://github.com/Gotit-zhx/top-switch/releases/download/v#{version}/TopSwitch-#{version}.dmg"
   name "TopSwitch"
