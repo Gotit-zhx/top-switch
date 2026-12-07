@@ -5,6 +5,11 @@ All notable changes to **TopSwitch** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.4] - 2026-12-07
+
+### Added
+- **应用内手动切换界面语言**：在设置窗口「通用与状态栏」顶部新增「界面语言 / Language」下拉选择，支持「跟随系统」及自动扫描到的所有内置 `.lproj` 语言（当前提供 `English`、`简体中文`，以原生语言名称展示），切换后无需重启立即刷新设置页、侧边栏、状态栏卡片、窗口标题与应用菜单，并持久化保存偏好。
+
 ## [1.1.3] - 2026-12-07
 
 ### Added
