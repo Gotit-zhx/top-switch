@@ -77,6 +77,14 @@ if [[ -n "$VERSION_OVERRIDE" ]]; then
 fi
 cp "$TMP_ICNS" "$RESOURCES_DIR/AppIcon.icns"
 rm -f "$TMP_ICNS"
+# 复制 SwiftPM 多语言资源 Bundle（供 Bundle.module 加载各语种 .lproj/Localizable.strings）
+CORE_RESOURCE_BUNDLE="$BIN_DIR/TopSwitch_TopSwitchCore.bundle"
+if [[ -d "$CORE_RESOURCE_BUNDLE" ]]; then
+    cp -R "$CORE_RESOURCE_BUNDLE" "$RESOURCES_DIR/"
+else
+    echo "错误：未找到多语言资源包 $CORE_RESOURCE_BUNDLE" >&2
+    exit 1
+fi
 printf "APPL????" > "$CONTENTS_DIR/PkgInfo"
 
 echo "==> [4/4] 执行代码签名与校验..."

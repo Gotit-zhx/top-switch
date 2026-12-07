@@ -1,0 +1,204 @@
+/* TopSwitch English (Base / Default) Localization */
+
+/* MARK: - Common & Status */
+"app.name" = "TopSwitch";
+"window.settings.title" = "TopSwitch Settings";
+"status.permission_needed" = "Permission Needed";
+"status.paused" = "Paused";
+"status.active" = "Active";
+"status.stopped" = "Stopped";
+"status.off" = "Off";
+"status.enabled_short" = "Enabled";
+"status.paused_short" = "Paused";
+"action.authorize" = "Authorize";
+"action.grant_permission" = "Grant Permission";
+"action.reset_all_defaults" = "Reset All Defaults";
+"action.reset_shortcuts" = "Reset Shortcuts";
+"action.quit" = "Quit";
+"action.quit_app" = "Quit TopSwitch";
+
+/* MARK: - Main & Context Menus */
+"menu.settings" = "Settings…";
+"menu.open_settings" = "Open Settings…";
+"menu.window" = "Window";
+"menu.close_window" = "Close Window";
+"menu.minimize" = "Minimize";
+"menu.pause_switching" = "Pause Menu Bar Switching";
+"menu.resume_switching" = "Resume Menu Bar Switching";
+"menu.grant_accessibility" = "Grant Accessibility Permission…";
+"status_item.tooltip" = "TopSwitch — Switch Spaces & apps from the menu bar";
+
+/* MARK: - Sidebar Tabs */
+"tab.spaces" = "Spaces";
+"tab.app_switcher" = "Apps";
+"tab.sensitivity" = "Sensitivity";
+"tab.shortcuts" = "Shortcuts";
+"tab.general" = "General";
+
+/* MARK: - Direction Visualizer & Space Direction */
+"direction.space.left" = "Left Space";
+"direction.space.right" = "Right Space";
+"direction.app.previous" = "Previous App";
+"direction.app.next" = "Next App";
+"direction.column.mouse" = "Mouse Wheel";
+"direction.column.trackpad" = "Trackpad";
+"direction.mouse.up" = "Up";
+"direction.mouse.down" = "Down";
+"direction.mouse.left" = "Left";
+"direction.mouse.right" = "Right";
+"direction.trackpad.up" = "Up";
+"direction.trackpad.down" = "Down";
+"direction.trackpad.left" = "Left";
+"direction.trackpad.right" = "Right";
+
+/* MARK: - Spaces Page */
+"spaces.section.enable" = "Spaces";
+"spaces.enable.title" = "Enable Space Switching";
+"spaces.section.direction" = "Space Switching Direction";
+"spaces.invert.wheel.vertical.title" = "Invert Mouse Vertical Scroll";
+"spaces.invert.wheel.vertical.subtitle" = "Reverse up and down wheel direction for Spaces";
+"spaces.invert.wheel.horizontal.title" = "Invert Mouse Horizontal Scroll";
+"spaces.invert.wheel.horizontal.subtitle" = "Reverse left and right wheel direction for Spaces";
+"spaces.invert.swipe.vertical.title" = "Invert Trackpad Vertical Swipe";
+"spaces.invert.swipe.vertical.subtitle" = "Reverse up and down swipe direction for Spaces";
+"spaces.invert.swipe.horizontal.title" = "Invert Trackpad Horizontal Swipe";
+"spaces.invert.swipe.horizontal.subtitle" = "Reverse left and right swipe direction for Spaces";
+"spaces.direction.footer" = "Independent from App Switching. Customize the trigger in Shortcuts.";
+
+/* MARK: - Apps Page */
+"apps.section.enable" = "Apps";
+"apps.enable.title" = "Enable App Switching";
+"apps.section.direction" = "App Switching Direction";
+"apps.invert.wheel.vertical.title" = "Invert Mouse Vertical Scroll";
+"apps.invert.wheel.vertical.subtitle" = "Reverse up and down wheel direction for Apps";
+"apps.invert.wheel.horizontal.title" = "Invert Mouse Horizontal Scroll";
+"apps.invert.wheel.horizontal.subtitle" = "Reverse left and right wheel direction for Apps";
+"apps.invert.swipe.vertical.title" = "Invert Trackpad Vertical Swipe";
+"apps.invert.swipe.vertical.subtitle" = "Reverse up and down swipe direction for Apps";
+"apps.invert.swipe.horizontal.title" = "Invert Trackpad Horizontal Swipe";
+"apps.invert.swipe.horizontal.subtitle" = "Reverse left and right swipe direction for Apps";
+"apps.direction.footer" = "Independent from Space Switching. Customize trigger and cancel keys in Shortcuts.";
+
+/* MARK: - Sensitivity Page */
+"sensitivity.section" = "Sensitivity & Interaction";
+"sensitivity.threshold.title" = "Swipe Trigger Threshold";
+"sensitivity.threshold.subtitle" = "Lower is more sensitive; higher prevents accidental switches";
+"sensitivity.threshold.min" = "Sensitive";
+"sensitivity.threshold.max" = "Steady";
+"sensitivity.cooldown.title" = "Wheel Cooldown";
+"sensitivity.cooldown.subtitle" = "Prevents fast mouse wheel spins from skipping multiple Spaces";
+"sensitivity.cooldown.min" = "Fast";
+"sensitivity.cooldown.max" = "Steady";
+"sensitivity.consume.title" = "Consume Menu Bar Scroll Events";
+"sensitivity.consume.subtitle" = "Prevent background windows from scrolling while switching";
+
+/* MARK: - Shortcuts Page */
+"shortcuts.status.ok.title" = "No Conflicts";
+"shortcuts.status.ok.subtitle" = "All shortcuts are free of app and system conflicts";
+"shortcuts.status.blocking.title" = "Shortcut Conflict";
+"shortcuts.status.warning.title" = "Shortcut Note";
+"shortcuts.section.menubar" = "Menu Bar Triggers";
+"shortcuts.swap_triggers" = "Swap Triggers";
+"shortcuts.section.global" = "Global Shortcut";
+"shortcuts.footer" = "Checks internal, macOS system, and global hotkey conflicts. Press Esc to cancel.";
+"shortcuts.modifier.none_compact" = "None";
+"shortcuts.modifier.none_display" = "No Shortcut";
+"shortcuts.placeholder.none" = "None";
+"shortcuts.placeholder.not_set" = "Not Set";
+"shortcuts.recording.modifier" = "Press modifier…";
+"shortcuts.recording.key" = "Press a key…";
+"shortcuts.recording.combo" = "Press shortcut…";
+"shortcuts.space_trigger.title" = "Space Switching Trigger";
+"shortcuts.space_trigger.subtitle.direct" = "Scroll directly on the menu bar to switch Spaces";
+"shortcuts.space_trigger.subtitle.modifier" = "Hold %@ and scroll on the menu bar to switch Spaces";
+"shortcuts.app_trigger.title" = "App Switching Trigger";
+"shortcuts.app_trigger.subtitle.direct" = "Scroll directly on the menu bar to switch apps (confirms after 0.85s)";
+"shortcuts.app_trigger.subtitle.modifier" = "Hold %@ and scroll on the menu bar to switch apps";
+"shortcuts.bypass.title" = "Temporarily Bypass Switching";
+"shortcuts.bypass.subtitle" = "Hold this modifier to scroll on the menu bar without switching";
+"shortcuts.cancel.title" = "Cancel App Switcher Key";
+"shortcuts.cancel.subtitle" = "Press while native ⌘+Tab is open to cancel (default: Esc)";
+"shortcuts.global_settings.title" = "Open Settings Window";
+"shortcuts.global_settings.subtitle" = "Open Settings from anywhere, even when the menu bar icon is hidden";
+"shortcuts.clear.modifier_to_direct" = "Clear modifier (use direct scroll)";
+"shortcuts.clear.modifier" = "Clear modifier";
+"shortcuts.clear.cancel_key" = "Clear cancel key";
+"shortcuts.clear.global_hotkey" = "Clear global shortcut";
+
+/* MARK: - Shortcut Conflict Messages */
+"conflict.space_same_as_app" = "Conflicts with App Switching trigger (%@). They must differ.";
+"conflict.app_same_as_space" = "Conflicts with Space Switching trigger (%@). They must differ.";
+"conflict.same_as_bypass" = "Conflicts with Temporary Bypass modifier (%@).";
+"conflict.bypass_same_as_space" = "Conflicts with Space Switching trigger (%@).";
+"conflict.bypass_same_as_app" = "Conflicts with App Switching trigger (%@).";
+"conflict.command_warning" = "Set to ⌘ Command. Active only on the menu bar; apps outside are unaffected.";
+"conflict.app_direct_info" = "Direct scroll enabled: opens native ⌘+Tab and confirms after ~0.85s idle or click.";
+"conflict.cancel_modifier_only" = "Cancel key cannot be a modifier alone. Press a regular key such as Esc.";
+"conflict.cancel_tab" = "Tab steps through native ⌘+Tab and cannot be used as the cancel key.";
+"conflict.cancel_q" = "Q quits the highlighted app in native ⌘+Tab. Please choose another key.";
+"conflict.cancel_h" = "H hides the highlighted app in native ⌘+Tab. Please choose another key.";
+"conflict.global_modifier_only" = "Please include a non-modifier key.";
+"conflict.global_need_modifier" = "Global shortcut must include ⌘, ⌥, or ⌃ (or use F1–F12) to avoid typing conflicts.";
+"conflict.global_reserved" = "Conflicts with system shortcut \"%@\".";
+"conflict.global_system" = "Conflicts with enabled macOS shortcut \"%@\".";
+"conflict.global_occupied" = "Shortcut %@ is already used by another app or macOS. Please choose another.";
+
+/* MARK: - System Shortcut Names */
+"syskey.app_switcher" = "macOS App Switcher (⌘ Tab)";
+"syskey.app_switcher_rev" = "macOS Reverse App Switcher (⇧⌘ Tab)";
+"syskey.spotlight" = "Spotlight Search (⌘ Space)";
+"syskey.quit" = "Quit App (⌘ Q)";
+"syskey.close" = "Close Window (⌘ W)";
+"syskey.hide" = "Hide Window (⌘ H)";
+"syskey.minimize" = "Minimize Window (⌘ M)";
+"syskey.settings" = "App Settings (⌘ ,)";
+"syskey.copy" = "Copy (⌘ C)";
+"syskey.paste" = "Paste (⌘ V)";
+"syskey.cut" = "Cut (⌘ X)";
+"syskey.undo" = "Undo (⌘ Z)";
+"syskey.select_all" = "Select All (⌘ A)";
+"syskey.save" = "Save (⌘ S)";
+"syskey.force_quit" = "Force Quit (⌥⌘ Esc)";
+"syskey.lock_screen" = "Lock Screen (⌃⌘ Q)";
+"syskey.screenshot_full" = "Full Screenshot (⇧⌘ 3)";
+"syskey.screenshot_area" = "Selection Screenshot (⇧⌘ 4)";
+"syskey.screenshot_ui" = "Screenshot Toolbar (⇧⌘ 5)";
+"syskey.sym.prev_input" = "Previous Input Source";
+"syskey.sym.next_input" = "Next Input Source";
+"syskey.sym.spotlight" = "Spotlight Search";
+"syskey.sym.finder_search" = "Finder Search Window";
+"syskey.sym.space_left" = "Move Left a Space";
+"syskey.sym.space_right" = "Move Right a Space";
+"syskey.sym.screen_file" = "Save Picture of Screen";
+"syskey.sym.area_file" = "Save Picture of Selected Area";
+"syskey.sym.screen_clip" = "Copy Picture of Screen";
+"syskey.sym.area_clip" = "Copy Picture of Selected Area";
+"syskey.sym.screenshot_options" = "Screenshot and Recording Options";
+
+/* MARK: - General Page */
+"general.section" = "General & Menu Bar";
+"general.launch_at_login.title" = "Launch at Login";
+"general.launch_at_login.subtitle" = "Start automatically in the background at login";
+"general.launch_at_login.error" = "Failed to update Launch at Login (ensure TopSwitch.app is in /Applications): %@";
+"general.hide_menubar.title" = "Hide Menu Bar Icon";
+"general.hide_menubar.subtitle.hotkey" = "Runs in the background. Re-open from Applications or press %@";
+"general.hide_menubar.subtitle.no_hotkey" = "Runs in the background. Re-open from Applications or Spotlight";
+"general.show_dock.title" = "Show Icon in Dock";
+"general.show_dock.subtitle" = "Display the TopSwitch icon in the macOS Dock";
+"general.quit.title" = "Quit TopSwitch";
+"general.quit.subtitle" = "Stop background switching and quit the app";
+
+/* MARK: - Menu Bar Popover */
+"popover.trigger.direct" = "Menu Bar Scroll";
+"popover.trigger.modifier" = "Hold %@ + Scroll";
+"popover.target.spaces" = "Spaces";
+"popover.target.apps" = "Apps";
+"popover.toggle.pause_help" = "Pause Switching";
+"popover.toggle.resume_help" = "Resume Switching";
+
+/* MARK: - Permission Onboarding */
+"onboarding.system_settings_a11y" = "System Settings";
+"onboarding.authorized" = "Authorized";
+"onboarding.drag_help" = "Drag into the Accessibility list in System Settings";
+"onboarding.title" = "Accessibility Permission Required";
+"onboarding.open_settings" = "Open System Settings";

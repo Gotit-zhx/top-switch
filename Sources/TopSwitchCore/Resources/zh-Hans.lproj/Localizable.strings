@@ -1,0 +1,204 @@
+/* TopSwitch 简体中文本地化 */
+
+/* MARK: - Common & Status */
+"app.name" = "TopSwitch";
+"window.settings.title" = "TopSwitch 设置";
+"status.permission_needed" = "需辅助功能权限";
+"status.paused" = "已暂停";
+"status.active" = "运行中";
+"status.stopped" = "未启动";
+"status.off" = "未开启";
+"status.enabled_short" = "切屏已启用";
+"status.paused_short" = "切屏已暂停";
+"action.authorize" = "去授权";
+"action.grant_permission" = "前往授权辅助功能";
+"action.reset_all_defaults" = "恢复全部默认";
+"action.reset_shortcuts" = "重置快捷键";
+"action.quit" = "退出";
+"action.quit_app" = "退出 TopSwitch";
+
+/* MARK: - Main & Context Menus */
+"menu.settings" = "偏好设置…";
+"menu.open_settings" = "打开设置窗口…";
+"menu.window" = "窗口";
+"menu.close_window" = "关闭窗口";
+"menu.minimize" = "最小化";
+"menu.pause_switching" = "暂停状态栏切屏";
+"menu.resume_switching" = "启用状态栏切屏";
+"menu.grant_accessibility" = "完成辅助功能授权…";
+"status_item.tooltip" = "TopSwitch — 顶部菜单栏滚轮/手势切换桌面与应用";
+
+/* MARK: - Sidebar Tabs */
+"tab.spaces" = "桌面切换";
+"tab.app_switcher" = "应用切换";
+"tab.sensitivity" = "灵敏度与交互";
+"tab.shortcuts" = "快捷键";
+"tab.general" = "通用与状态栏";
+
+/* MARK: - Direction Visualizer & Space Direction */
+"direction.space.left" = "左桌面";
+"direction.space.right" = "右桌面";
+"direction.app.previous" = "上一个应用";
+"direction.app.next" = "下一个应用";
+"direction.column.mouse" = "鼠标滚轮";
+"direction.column.trackpad" = "触控板手势";
+"direction.mouse.up" = "上滚";
+"direction.mouse.down" = "下滚";
+"direction.mouse.left" = "左滚";
+"direction.mouse.right" = "右滚";
+"direction.trackpad.up" = "上滑";
+"direction.trackpad.down" = "下滑";
+"direction.trackpad.left" = "左滑";
+"direction.trackpad.right" = "右滑";
+
+/* MARK: - Spaces Page */
+"spaces.section.enable" = "桌面切换";
+"spaces.enable.title" = "启用桌面切换";
+"spaces.section.direction" = "桌面切换方向映射";
+"spaces.invert.wheel.vertical.title" = "鼠标上下滚动反转";
+"spaces.invert.wheel.vertical.subtitle" = "调换鼠标滚轮向上与向下切换桌面的方向";
+"spaces.invert.wheel.horizontal.title" = "鼠标左右滚动反转";
+"spaces.invert.wheel.horizontal.subtitle" = "调换鼠标横向滚轮左右切换桌面的方向";
+"spaces.invert.swipe.vertical.title" = "触控板上下滑动反转";
+"spaces.invert.swipe.vertical.subtitle" = "调换触控板双指上下滑动切换桌面的方向";
+"spaces.invert.swipe.horizontal.title" = "触控板左右滑动反转";
+"spaces.invert.swipe.horizontal.subtitle" = "调换触控板双指左右滑动切换桌面的方向";
+"spaces.direction.footer" = "独立于应用切换方向；可在「快捷键」页自定义触发方式。";
+
+/* MARK: - Apps Page */
+"apps.section.enable" = "应用切换";
+"apps.enable.title" = "启用应用切换";
+"apps.section.direction" = "应用切换方向映射";
+"apps.invert.wheel.vertical.title" = "鼠标上下滚动反转";
+"apps.invert.wheel.vertical.subtitle" = "调换应用切换时鼠标滚轮上下的步进方向";
+"apps.invert.wheel.horizontal.title" = "鼠标左右滚动反转";
+"apps.invert.wheel.horizontal.subtitle" = "调换应用切换时鼠标横向滚轮的步进方向";
+"apps.invert.swipe.vertical.title" = "触控板上下滑动反转";
+"apps.invert.swipe.vertical.subtitle" = "调换应用切换时触控板上下滑动的步进方向";
+"apps.invert.swipe.horizontal.title" = "触控板左右滑动反转";
+"apps.invert.swipe.horizontal.subtitle" = "调换应用切换时触控板左右滑动的步进方向";
+"apps.direction.footer" = "独立于桌面切换方向；可在「快捷键」页自定义触发和取消按键。";
+
+/* MARK: - Sensitivity Page */
+"sensitivity.section" = "灵敏度与交互";
+"sensitivity.threshold.title" = "手势触发阈值";
+"sensitivity.threshold.subtitle" = "数值越小越灵敏，越大越不易误触";
+"sensitivity.threshold.min" = "灵敏";
+"sensitivity.threshold.max" = "稳健";
+"sensitivity.cooldown.title" = "滚轮冷却间隔";
+"sensitivity.cooldown.subtitle" = "防止快速拨动鼠标滚轮时一次跳过多个桌面";
+"sensitivity.cooldown.min" = "快速";
+"sensitivity.cooldown.max" = "稳健";
+"sensitivity.consume.title" = "拦截菜单栏滚轮事件";
+"sensitivity.consume.subtitle" = "切屏时阻止下方背景窗口跟随滚动";
+
+/* MARK: - Shortcuts Page */
+"shortcuts.status.ok.title" = "冲突检测正常";
+"shortcuts.status.ok.subtitle" = "当前所有快捷键与系统及应用内操作均无冲突";
+"shortcuts.status.blocking.title" = "检测到快捷键冲突";
+"shortcuts.status.warning.title" = "快捷键提示";
+"shortcuts.section.menubar" = "菜单栏操作按键";
+"shortcuts.swap_triggers" = "互换桌面/应用触发键";
+"shortcuts.section.global" = "全局快捷键";
+"shortcuts.footer" = "自动检测应用内、macOS 系统及全局热键冲突；录制期间按 Esc 取消。";
+"shortcuts.modifier.none_compact" = "无需按键";
+"shortcuts.modifier.none_display" = "无需快捷键";
+"shortcuts.placeholder.none" = "无需快捷键";
+"shortcuts.placeholder.not_set" = "未设置";
+"shortcuts.recording.modifier" = "按下修饰键…";
+"shortcuts.recording.key" = "请按下按键…";
+"shortcuts.recording.combo" = "按下组合键…";
+"shortcuts.space_trigger.title" = "桌面切换触发方式";
+"shortcuts.space_trigger.subtitle.direct" = "在顶部菜单栏直接滚动即可切换桌面";
+"shortcuts.space_trigger.subtitle.modifier" = "在顶部菜单栏按住 %@ 并滚动即可切换桌面";
+"shortcuts.app_trigger.title" = "应用切换触发方式";
+"shortcuts.app_trigger.subtitle.direct" = "在顶部菜单栏直接滚动即可切换应用（停滚 0.85s 自动确认）";
+"shortcuts.app_trigger.subtitle.modifier" = "在顶部菜单栏按住 %@ 并滚动即可切换应用";
+"shortcuts.bypass.title" = "临时跳过菜单栏切屏";
+"shortcuts.bypass.subtitle" = "按住此修饰键在菜单栏滚动时直接透传，不触发任何切换";
+"shortcuts.cancel.title" = "取消应用切换按键";
+"shortcuts.cancel.subtitle" = "原生 ⌘+Tab 切换栏显示期间按下此键取消（默认 Esc）";
+"shortcuts.global_settings.title" = "全局打开设置窗口";
+"shortcuts.global_settings.subtitle" = "任意界面按下组合键即可打开设置（隐藏状态栏图标后依然有效）";
+"shortcuts.clear.modifier_to_direct" = "清空修饰键（改为无需快捷键）";
+"shortcuts.clear.modifier" = "清空修饰键";
+"shortcuts.clear.cancel_key" = "清空取消按键";
+"shortcuts.clear.global_hotkey" = "清空全局快捷键";
+
+/* MARK: - Shortcut Conflict Messages */
+"conflict.space_same_as_app" = "与「应用切换触发方式」（%@）冲突，两者不能相同";
+"conflict.app_same_as_space" = "与「桌面切换触发方式」（%@）冲突，两者不能相同";
+"conflict.same_as_bypass" = "与「临时跳过菜单栏切屏」修饰键（%@）冲突";
+"conflict.bypass_same_as_space" = "与「桌面切换触发方式」（%@）冲突";
+"conflict.bypass_same_as_app" = "与「应用切换触发方式」（%@）冲突";
+"conflict.command_warning" = "已设为 ⌘ Command；仅在光标位于顶部菜单栏时接管，普通窗口内不受影响";
+"conflict.app_direct_info" = "已设为无需快捷键：在菜单栏直接滚动即可呼出原生 ⌘+Tab，停滚约 0.85 秒或点击即可确认";
+"conflict.cancel_modifier_only" = "取消键不能是单独的修饰键，请按下常规按键（如 Esc）";
+"conflict.cancel_tab" = "Tab 为 macOS 原生 ⌘+Tab 步进键，不能设为取消键";
+"conflict.cancel_q" = "Q 在原生 ⌘+Tab 中用于退出选中的应用，请换其他按键";
+"conflict.cancel_h" = "H 在原生 ⌘+Tab 中用于隐藏选中的应用，请换其他按键";
+"conflict.global_modifier_only" = "请同时按下一个常规按键作为主键";
+"conflict.global_need_modifier" = "全局快捷键需包含 ⌘、⌥ 或 ⌃ 修饰键（或使用 F1–F12），避免干扰正常打字";
+"conflict.global_reserved" = "与系统常用快捷键「%@」冲突";
+"conflict.global_system" = "与当前 macOS 系统快捷键「%@」冲突";
+"conflict.global_occupied" = "快捷键 %@ 已被其他应用或系统占用，请更换其他组合键";
+
+/* MARK: - System Shortcut Names */
+"syskey.app_switcher" = "macOS 原生切换应用（⌘ Tab）";
+"syskey.app_switcher_rev" = "macOS 原生反向切换应用（⇧⌘ Tab）";
+"syskey.spotlight" = "聚焦搜索（⌘ Space）";
+"syskey.quit" = "退出应用（⌘ Q）";
+"syskey.close" = "关闭窗口（⌘ W）";
+"syskey.hide" = "隐藏窗口（⌘ H）";
+"syskey.minimize" = "最小化窗口（⌘ M）";
+"syskey.settings" = "应用偏好设置（⌘ ,）";
+"syskey.copy" = "拷贝（⌘ C）";
+"syskey.paste" = "粘贴（⌘ V）";
+"syskey.cut" = "剪切（⌘ X）";
+"syskey.undo" = "撤销（⌘ Z）";
+"syskey.select_all" = "全选（⌘ A）";
+"syskey.save" = "保存（⌘ S）";
+"syskey.force_quit" = "强制退出应用（⌥⌘ Esc）";
+"syskey.lock_screen" = "锁定屏幕（⌃⌘ Q）";
+"syskey.screenshot_full" = "全屏截图（⇧⌘ 3）";
+"syskey.screenshot_area" = "区域截图（⇧⌘ 4）";
+"syskey.screenshot_ui" = "截屏与录屏工具栏（⇧⌘ 5）";
+"syskey.sym.prev_input" = "切换上一个输入法";
+"syskey.sym.next_input" = "切换输入法";
+"syskey.sym.spotlight" = "聚焦搜索（Spotlight）";
+"syskey.sym.finder_search" = "访达搜索窗口";
+"syskey.sym.space_left" = "向左移动一个桌面空间";
+"syskey.sym.space_right" = "向右移动一个桌面空间";
+"syskey.sym.screen_file" = "全屏截图";
+"syskey.sym.area_file" = "区域截图";
+"syskey.sym.screen_clip" = "截图到剪贴板";
+"syskey.sym.area_clip" = "区域截图到剪贴板";
+"syskey.sym.screenshot_options" = "截屏与录屏选项";
+
+/* MARK: - General Page */
+"general.section" = "通用与状态栏";
+"general.launch_at_login.title" = "登录时自动打开";
+"general.launch_at_login.subtitle" = "开机进入桌面后自动在后台运行";
+"general.launch_at_login.error" = "设置开机自启失败（建议先将 TopSwitch.app 安装到“应用程序”目录）：%@";
+"general.hide_menubar.title" = "隐藏状态栏中的图标";
+"general.hide_menubar.subtitle.hotkey" = "隐藏后仍在后台运行，双击应用或按快捷键 %@ 可重新打开设置";
+"general.hide_menubar.subtitle.no_hotkey" = "隐藏后仍在后台运行，双击应用或通过聚焦搜索可重新打开设置";
+"general.show_dock.title" = "在程序坞中显示图标";
+"general.show_dock.subtitle" = "开启后会在底部程序坞（Dock）显示 TopSwitch 图标";
+"general.quit.title" = "退出 TopSwitch";
+"general.quit.subtitle" = "关闭后台运行并停止状态栏切屏";
+
+/* MARK: - Menu Bar Popover */
+"popover.trigger.direct" = "菜单栏滚动";
+"popover.trigger.modifier" = "按住 %@ 滚动";
+"popover.target.spaces" = "切换桌面";
+"popover.target.apps" = "切换应用";
+"popover.toggle.pause_help" = "暂停状态栏切屏";
+"popover.toggle.resume_help" = "启用状态栏切屏";
+
+/* MARK: - Permission Onboarding */
+"onboarding.system_settings_a11y" = "系统设置";
+"onboarding.authorized" = "已授权";
+"onboarding.drag_help" = "按住可直接拖入系统设置的辅助功能列表";
+"onboarding.title" = "需要辅助功能权限";
+"onboarding.open_settings" = "打开系统设置";

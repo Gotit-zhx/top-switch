@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "TopSwitch",
+    defaultLocalization: "en",
     platforms: [
         .macOS(.v13)
     ],
@@ -23,7 +24,10 @@ let package = Package(
     targets: [
         .target(
             name: "TopSwitchCore",
-            path: "Sources/TopSwitchCore"
+            path: "Sources/TopSwitchCore",
+            resources: [
+                .process("Resources")
+            ]
         ),
         .executableTarget(
             name: "TopSwitch",
