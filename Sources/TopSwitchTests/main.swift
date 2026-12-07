@@ -370,18 +370,23 @@ runTest("AppSwitcher: Option + wheel shares unified wheel inversion with Space s
     let up = ScrollSample(timestamp: 1.15, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: true, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
     try expectEqual(recognizer.process(up, config: config), .stepAppSwitcher(.previous, consume: true))
 
-    // Unified invertWheelVertical = true swaps BOTH Space (.left -> .right) and AppSwitcher (.previous -> .next)
-    let invertedWheelConfig = RecognizerConfig(invertWheelVertical: true, optionScrollSwitchesApps: true)
-    let upInverted = ScrollSample(timestamp: 1.30, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
-    try expectEqual(recognizer.process(upInverted, config: invertedWheelConfig), .stepAppSwitcher(.next, consume: true))
+    // Independent invertAppSwitchWheelVertical = true flips AppSwitcher (.previous -> .next)
+    // while Space-only invertWheelVertical = true does NOT affect AppSwitcher
+    let spaceOnlyInverted = RecognizerConfig(invertWheelVertical: true, invertAppSwitchWheelVertical: false, optionScrollSwitchesApps: true)
+    let upUnflipped = ScrollSample(timestamp: 1.28, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
+    try expectEqual(recognizer.process(upUnflipped, config: spaceOnlyInverted), .stepAppSwitcher(.previous, consume: true))
 
-    // Phaseless continuous smooth wheel follows unified invertWheelVertical with anti-overshoot pacing
+    let invertedAppWheelConfig = RecognizerConfig(invertWheelVertical: false, invertAppSwitchWheelVertical: true, optionScrollSwitchesApps: true)
+    let upInverted = ScrollSample(timestamp: 1.40, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
+    try expectEqual(recognizer.process(upInverted, config: invertedAppWheelConfig), .stepAppSwitcher(.next, consume: true))
+
+    // Phaseless continuous smooth wheel follows independent invertAppSwitchWheelVertical with anti-overshoot pacing
     let smoothWheelUp = ScrollSample(timestamp: 2.10, scrollingDeltaY: 36.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 0, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
-    try expectEqual(recognizer.process(smoothWheelUp, config: invertedWheelConfig), .stepAppSwitcher(.next, consume: true))
+    try expectEqual(recognizer.process(smoothWheelUp, config: invertedAppWheelConfig), .stepAppSwitcher(.next, consume: true))
 
     // Immediate next smooth frame within 90ms pacing window must NOT overshoot a second app
     let smoothWheelOvershoot = ScrollSample(timestamp: 2.13, scrollingDeltaY: 40.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 0, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
-    try expectEqual(recognizer.process(smoothWheelOvershoot, config: invertedWheelConfig), .consumeOnly)
+    try expectEqual(recognizer.process(smoothWheelOvershoot, config: invertedAppWheelConfig), .consumeOnly)
 }
 
 runTest("AppSwitcher: outside menu bar passes through unless session is already active") {
@@ -428,8 +433,8 @@ runTest("AppSwitcher: continuous trackpad multi-step scrubbing, unified swipe in
         .consumeOnly
     )
 
-    // Phased trackpad with invertSwipeVertical = true flips DOWN -> .previous
-    let invertedSwipeConfig = RecognizerConfig(invertSwipeVertical: true, swipeThresholdPt: 20.0, optionScrollSwitchesApps: true)
+    // Phased trackpad with invertAppSwitchSwipeVertical = true flips DOWN -> .previous
+    let invertedSwipeConfig = RecognizerConfig(invertAppSwitchSwipeVertical: true, swipeThresholdPt: 20.0, optionScrollSwitchesApps: true)
     _ = recognizer.process(ScrollSample(timestamp: 3.50, scrollingDeltaY: 0, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: invertedSwipeConfig)
     try expectEqual(
         recognizer.process(ScrollSample(timestamp: 3.52, scrollingDeltaY: 22, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: invertedSwipeConfig),
@@ -454,6 +459,10 @@ runTest("Settings: UserDefaults persistence, legacy migration, clamping, and res
     try expectTrue(migrated.invertWheelHorizontal)
     try expectTrue(migrated.invertSwipeVertical)
     try expectTrue(migrated.invertSwipeHorizontal)
+    try expectTrue(migrated.invertAppSwitchWheelVertical)
+    try expectTrue(migrated.invertAppSwitchWheelHorizontal)
+    try expectTrue(migrated.invertAppSwitchSwipeVertical)
+    try expectTrue(migrated.invertAppSwitchSwipeHorizontal)
 
     // 2. Clean suite starts at defaults and persists all 4 axes independently
     suite.removePersistentDomain(forName: suiteName)
@@ -724,9 +733,14 @@ runTest("Direction: 4 independent inversion switches (Mouse V/H & Trackpad V/H) 
     )
     _ = recognizer.process(ScrollSample(timestamp: 8.05, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 8, isInMenuBar: true), config: onlySwipeH)
 
-    // Option+Scroll horizontal wheel also honors invertWheelHorizontal independently
+    // AppSwitcher horizontal wheel uses invertAppSwitchWheelHorizontal independently from Space invertWheelHorizontal
     try expectEqual(
         recognizer.process(ScrollSample(timestamp: 9.0, scrollingDeltaX: 3.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: true), config: onlyMouseH),
+        .stepAppSwitcher(.previous, consume: true)
+    )
+    let onlyAppMouseH = RecognizerConfig(invertAppSwitchWheelHorizontal: true)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 9.2, scrollingDeltaX: 3.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: onlyAppMouseH),
         .stepAppSwitcher(.next, consume: true)
     )
 }
@@ -801,6 +815,239 @@ runTest("Settings: showInDock defaults to false, persists, and resets cleanly") 
 
     reloaded.resetToDefaults()
     try expectEqual(reloaded.showInDock, false)
+}
+
+runTest("Direction: Space switching and App switching directions are fully independent") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(
+        invertWheelVertical: true,
+        invertWheelHorizontal: false,
+        invertSwipeVertical: false,
+        invertSwipeHorizontal: true,
+        invertAppSwitchWheelVertical: false,
+        invertAppSwitchWheelHorizontal: true,
+        invertAppSwitchSwipeVertical: true,
+        invertAppSwitchSwipeHorizontal: false,
+        optionScrollSwitchesApps: true
+    )
+
+    // Space wheel UP -> inverted to .right
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.0, scrollingDeltaY: 5.0, isContinuous: false, isInMenuBar: true), config: config),
+        .switchSpace(.right, consume: true)
+    )
+    // AppSwitcher wheel UP -> NOT inverted -> .previous
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.5, scrollingDeltaY: 5.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: true), config: config),
+        .stepAppSwitcher(.previous, consume: true)
+    )
+    // AppSwitcher wheel HORIZONTAL RIGHT (deltaX < 0) -> inverted to .previous
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 2.0, scrollingDeltaX: -5.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: config),
+        .stepAppSwitcher(.previous, consume: true)
+    )
+}
+
+runTest("Shortcuts: symmetric space/app modifiers, swap, bypass, and persistence") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(spaceSwitchModifier: .control, scrollBypassModifier: .shift)
+    // When spaceSwitchModifier is set and not held (spaceTriggerMatched == false), bare scroll passes through
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.0, scrollingDeltaY: 5.0, isContinuous: false, spaceTriggerMatched: false, isInMenuBar: true), config: config),
+        .passThrough
+    )
+    // When spaceTriggerMatched == true, Space switches normally
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.4, scrollingDeltaY: 5.0, isContinuous: false, spaceTriggerMatched: true, isInMenuBar: true), config: config),
+        .switchSpace(.left, consume: true)
+    )
+    // Bypass modifier passes through
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.8, scrollingDeltaY: 5.0, isContinuous: false, bypassKeyHeld: true, isInMenuBar: true), config: config),
+        .passThrough
+    )
+    // Disabling Space switching keeps App switching working while Space scrolling passes through
+    let spaceDisabledConfig = RecognizerConfig(enableSpaceSwitching: false, optionScrollSwitchesApps: true)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 2.2, scrollingDeltaY: 5.0, isContinuous: false, spaceTriggerMatched: true, isInMenuBar: true), config: spaceDisabledConfig),
+        .passThrough
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 2.4, scrollingDeltaY: -5.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: true), config: spaceDisabledConfig),
+        .stepAppSwitcher(.next, consume: true)
+    )
+    // When Space switching is disabled, App switching may use [] without blocking conflict
+    try expectEqual(
+        ShortcutConflictDetector.validateAppSwitchModifier([], spaceSwitchModifier: [], spaceSwitchEnabled: false, bypassModifier: []).severity,
+        .warning
+    )
+
+    let suiteName = "com.topswitch.tests.shortcuts.\(UUID().uuidString)"
+    guard let suite = UserDefaults(suiteName: suiteName) else {
+        throw AssertionError(description: "Failed to create isolated UserDefaults suite")
+    }
+    defer { suite.removePersistentDomain(forName: suiteName) }
+
+    let settings = TopSwitchSettings(userDefaults: suite)
+    settings.spaceSwitchModifier = .control
+    settings.appSwitchModifier = [.control, .option]
+    settings.scrollBypassModifier = .shift
+    settings.appSwitchCancelKeyCode = 51 // Delete/Backspace
+    settings.settingsHotKey = KeyCombo(keyCode: 35, modifiers: [.command, .option]) // ⌥⌘P
+    settings.invertAppSwitchWheelVertical = true
+
+    let reloaded = TopSwitchSettings(userDefaults: suite)
+    try expectEqual(reloaded.spaceSwitchModifier, .control)
+    try expectEqual(reloaded.appSwitchModifier, [.control, .option])
+    try expectEqual(reloaded.scrollBypassModifier, .shift)
+    try expectEqual(reloaded.appSwitchCancelKeyCode, 51)
+    try expectEqual(reloaded.settingsHotKey, KeyCombo(keyCode: 35, modifiers: [.command, .option]))
+    try expectEqual(reloaded.invertAppSwitchWheelVertical, true)
+
+    // One-click swap between Space and App modifiers
+    reloaded.swapSpaceAndAppModifiers()
+    try expectEqual(reloaded.spaceSwitchModifier, [.control, .option])
+    try expectEqual(reloaded.appSwitchModifier, .control)
+
+    // Modifier-less app switching and cleared cancel/global shortcuts persist cleanly
+    reloaded.appSwitchModifier = []
+    reloaded.appSwitchCancelKeyCode = nil
+    reloaded.settingsHotKey = nil
+    let reloadedCleared = TopSwitchSettings(userDefaults: suite)
+    try expectEqual(reloadedCleared.appSwitchModifier, [])
+    try expectEqual(reloadedCleared.appSwitchCancelKeyCode, nil)
+    try expectEqual(reloadedCleared.settingsHotKey, nil)
+
+    reloadedCleared.resetShortcutsToDefaults()
+    try expectEqual(reloadedCleared.spaceSwitchModifier, [])
+    try expectEqual(reloadedCleared.appSwitchModifier, .option)
+    try expectEqual(reloadedCleared.scrollBypassModifier, [])
+    try expectEqual(reloadedCleared.appSwitchCancelKeyCode, 53)
+    try expectEqual(reloadedCleared.settingsHotKey, .defaultSettingsHotKey)
+}
+
+runTest("ShortcutConflictDetector: catches internal, dual-trigger, native Cmd+Tab, reserved macOS, and dynamic system conflicts") {
+    // 1. Both Space and App set to empty ("无需快捷键") or identical modifier -> blocking
+    try expectEqual(
+        ShortcutConflictDetector.validateAppSwitchModifier([], spaceSwitchModifier: [], bypassModifier: []).severity,
+        .blocking
+    )
+    try expectEqual(
+        ShortcutConflictDetector.validateSpaceSwitchModifier(.option, appSwitchModifier: .option, appSwitchEnabled: true, bypassModifier: []).severity,
+        .blocking
+    )
+    // App disabled -> Space may freely match appSwitchModifier
+    try expectEqual(
+        ShortcutConflictDetector.validateSpaceSwitchModifier(.option, appSwitchModifier: .option, appSwitchEnabled: false, bypassModifier: []).severity,
+        .none
+    )
+    // Swapped mode: Space = .option, App = [] (modifier-less) -> allowed with soft tip
+    try expectEqual(
+        ShortcutConflictDetector.validateAppSwitchModifier([], spaceSwitchModifier: .option, bypassModifier: []).severity,
+        .warning
+    )
+    // Both with distinct modifiers: Space = .control, App = .option -> clean
+    try expectEqual(
+        ShortcutConflictDetector.validateSpaceSwitchModifier(.control, appSwitchModifier: .option, appSwitchEnabled: true, bypassModifier: []).severity,
+        .none
+    )
+    // Conflict with bypassModifier -> blocking
+    try expectEqual(
+        ShortcutConflictDetector.validateAppSwitchModifier(.control, spaceSwitchModifier: [], bypassModifier: .control).severity,
+        .blocking
+    )
+    try expectEqual(
+        ShortcutConflictDetector.validateBypassModifier(.control, spaceSwitchModifier: .control, appSwitchModifier: .option, appSwitchEnabled: true).severity,
+        .blocking
+    )
+    try expectEqual(
+        ShortcutConflictDetector.validateAppSwitchModifier(.command, spaceSwitchModifier: [], bypassModifier: []).severity,
+        .warning
+    )
+
+    // 2. Native Cmd+Tab reserved keys for cancel key
+    try expectEqual(ShortcutConflictDetector.validateCancelKeyCode(48).severity, .blocking) // Tab
+    try expectEqual(ShortcutConflictDetector.validateCancelKeyCode(12).severity, .blocking) // Q
+    try expectEqual(ShortcutConflictDetector.validateCancelKeyCode(4).severity, .blocking)  // H
+    try expectEqual(ShortcutConflictDetector.validateCancelKeyCode(53).severity, .none)     // Esc
+    try expectEqual(ShortcutConflictDetector.validateCancelKeyCode(51).severity, .none)     // Backspace
+
+    // 3. Global settings hotkey validation
+    let bareLetter = ShortcutConflictDetector.validateGlobalSettingsHotKey(KeyCombo(keyCode: 0, modifiers: []), systemHotKeys: [])
+    try expectEqual(bareLetter.severity, .blocking)
+    let shiftOnly = ShortcutConflictDetector.validateGlobalSettingsHotKey(KeyCombo(keyCode: 0, modifiers: [.shift]), systemHotKeys: [])
+    try expectEqual(shiftOnly.severity, .blocking)
+    let reservedQuit = ShortcutConflictDetector.validateGlobalSettingsHotKey(KeyCombo(keyCode: 12, modifiers: [.command]), systemHotKeys: [])
+    try expectEqual(reservedQuit.severity, .blocking)
+    let dynamicSystem = [SystemHotKeyEntry(name: "向左移动一个桌面空间", combo: KeyCombo(keyCode: 123, modifiers: [.control]))]
+    let sysHit = ShortcutConflictDetector.validateGlobalSettingsHotKey(KeyCombo(keyCode: 123, modifiers: [.control]), systemHotKeys: dynamicSystem)
+    try expectEqual(sysHit.severity, .blocking)
+    let validDefault = ShortcutConflictDetector.validateGlobalSettingsHotKey(.defaultSettingsHotKey, systemHotKeys: dynamicSystem)
+    try expectEqual(validDefault.severity, .none)
+    let validF9 = ShortcutConflictDetector.validateGlobalSettingsHotKey(KeyCombo(keyCode: 101, modifiers: []), systemHotKeys: dynamicSystem)
+    try expectEqual(validF9.severity, .none)
+}
+
+runTest("Localization: resolves system languages, supports future .lproj bundles, and verifies 100% key/placeholder parity") {
+    let currentAvail = ["en", "zh-Hans"]
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["zh-Hans-CN", "en-US"], availableLocalizations: currentAvail), "zh-Hans")
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["zh-Hant-TW"], availableLocalizations: currentAvail), "zh-Hans")
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["zh_CN"], availableLocalizations: currentAvail), "zh-Hans")
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["zh"], availableLocalizations: currentAvail), "zh-Hans")
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["en-US", "zh-Hans-CN"], availableLocalizations: currentAvail), "en")
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["en-GB"], availableLocalizations: currentAvail), "en")
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["ja-JP", "zh-Hans-CN"], availableLocalizations: currentAvail), "en")
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["fr-FR"], availableLocalizations: currentAvail), "en")
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: [], availableLocalizations: currentAvail), "en")
+
+    // Adding future .lproj bundles works with zero Swift code changes
+    let futureAvail = ["en", "zh-Hans", "zh-Hant", "ja", "de"]
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["ja-JP", "en-US"], availableLocalizations: futureAvail), "ja")
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["de-DE"], availableLocalizations: futureAvail), "de")
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["zh-Hant-HK"], availableLocalizations: futureAvail), "zh-Hant")
+    try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["es-ES"], availableLocalizations: futureAvail), "en")
+
+    // Verify all bundled .lproj/Localizable.strings exist and match en.lproj keys & %@ placeholders 100%
+    let installed = L10n.availableLocalizations
+    try expectTrue(installed.contains("en"), "en.lproj must be bundled")
+    try expectTrue(installed.contains("zh-Hans"), "zh-Hans.lproj must be bundled")
+
+    guard let enDict = L10n.stringsDictionary(forLocalization: "en"), !enDict.isEmpty else {
+        throw AssertionError(description: "Failed to load en.lproj/Localizable.strings")
+    }
+    let enKeys = Set(enDict.keys)
+    func countPlaceholders(_ s: String) -> Int {
+        s.components(separatedBy: "%@").count - 1
+    }
+
+    for lang in installed where lang != "en" {
+        guard let dict = L10n.stringsDictionary(forLocalization: lang) else {
+            throw AssertionError(description: "Failed to load \(lang).lproj/Localizable.strings")
+        }
+        let keys = Set(dict.keys)
+        let missing = enKeys.subtracting(keys).sorted()
+        let extra = keys.subtracting(enKeys).sorted()
+        try expectEqual(missing, [], "\(lang).lproj missing keys")
+        try expectEqual(extra, [], "\(lang).lproj extra orphan keys")
+        for key in enKeys {
+            let expectedCount = countPlaceholders(enDict[key] ?? "")
+            let actualCount = countPlaceholders(dict[key] ?? "")
+            try expectEqual(actualCount, expectedCount, "\(lang).lproj placeholder mismatch for key \(key)")
+        }
+    }
+
+    // Verify runtime lookup in both English and Simplified Chinese
+    defer { L10n.overrideLanguageCodeForTesting = nil }
+    L10n.overrideLanguageCodeForTesting = "en"
+    try expectEqual(ModifierKeyMask([]).displayName, "No Shortcut")
+    try expectEqual(SpaceDirection.left.displayName, "Left Space")
+    let enConflict = ShortcutConflictDetector.validateCancelKeyCode(48)
+    try expectEqual(enConflict.severity, .blocking)
+    try expectTrue(enConflict.message?.contains("Tab") == true)
+
+    L10n.overrideLanguageCodeForTesting = "zh-Hans"
+    try expectEqual(ModifierKeyMask([]).displayName, "无需快捷键")
+    try expectEqual(SpaceDirection.left.displayName, "左桌面")
 }
 
 print("\nSummary: \(passedCount) passed, \(failedCount) failed")

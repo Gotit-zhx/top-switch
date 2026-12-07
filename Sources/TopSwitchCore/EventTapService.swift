@@ -92,11 +92,6 @@ public enum EventTapOrderInspector {
 
 /// 全局滚轮/手势及修饰键 CGEventTap 监听服务（独立高优先级 HID 线程 + HID/Session 双链路 + 权限吊销自动卸载）
 public final class EventTapService {
-    private enum HardwareOptionKey {
-        static let leftOption: CGKeyCode = 0x3A
-        static let rightOption: CGKeyCode = 0x3D
-    }
-
     /// CoreGraphics 未公开枚举字段：触控板/滚轮自然滚动方向反转标志（等价于 NSEvent.isDirectionInvertedFromDevice）
     private static let scrollDirectionInvertedField = CGEventField(rawValue: 137)
 
@@ -108,7 +103,11 @@ public final class EventTapService {
     private let recognizer = ScrollGestureRecognizer()
     private var menuBarRegions: [ScreenMenuBarRegion] = []
     private var appSwitchSessionActive: Bool = false
+    private var activeAppSwitchTriggerModifier: ModifierKeyMask = RecognizerConfig.defaultAppSwitchModifier
     private var appSwitchWatchdog: DispatchSourceTimer?
+    private var appSwitchIdleCommitWorkItem: DispatchWorkItem?
+    /// 无修饰键直接滚动切应用时，停止滚动后自动确认切换的延迟时间
+    private let modifierlessAppSwitchAutoCommitSeconds: TimeInterval = 0.85
 
     // 主 HID Tap 与 Session 滚轮兜底 Tap 的事件去重环形缓冲（不篡改任何第三方事件的 userData）
     private var recentHidScrollTimestamps: [CGEventTimestamp] = Array(repeating: 0, count: 64)
@@ -248,6 +247,7 @@ public final class EventTapService {
             }
             stateLock.lock()
             stopWatchdogLocked()
+            cancelIdleAutoCommitLocked()
             appSwitchSessionActive = false
             recognizer.reset()
             stateLock.unlock()
@@ -300,6 +300,7 @@ public final class EventTapService {
 
         stateLock.lock()
         stopWatchdogLocked()
+        cancelIdleAutoCommitLocked()
         appSwitchSessionActive = false
         recentHidScrollTimestamps = Array(repeating: 0, count: 64)
         recentHidTimestampWriteIndex = 0
@@ -781,25 +782,27 @@ public final class EventTapService {
     }
 
     private func handleFlagsChanged(_ event: CGEvent) -> Unmanaged<CGEvent>? {
-        let optionStillHeld = event.flags.contains(.maskAlternate)
-
         stateLock.lock()
         let active = appSwitchSessionActive
-        if active && !optionStillHeld {
+        let triggerMod = activeAppSwitchTriggerModifier
+        // 无修饰键模式下不因 flagsChanged 自动提交，由停止滚动自动确认 / 点击 / 回车 / 取消键控制
+        let shouldCommitOnRelease = active && !triggerMod.isEmpty && !triggerMod.isHeld(in: event.flags)
+        if shouldCommitOnRelease {
             appSwitchSessionActive = false
             stopWatchdogLocked()
+            cancelIdleAutoCommitLocked()
             recognizer.resetAppSwitchState()
         }
         stateLock.unlock()
 
         if active {
-            if !optionStillHeld {
+            if shouldCommitOnRelease {
                 setAppSwitchInteractionTapEnabled(false)
                 appSwitchQueue.async { [appSwitcher] in
                     appSwitcher.commit()
                 }
-            } else {
-                rewriteOptionToCommand(event)
+            } else if !triggerMod.isEmpty {
+                rewriteTriggerModifiersToCommand(event, trigger: triggerMod)
             }
         }
 
@@ -807,11 +810,16 @@ public final class EventTapService {
     }
 
     private func handleKeyEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+        let cancelKeyCode = settings.configSnapshot().appSwitchCancelKeyCode.map { Int64($0) }
+        let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
+
         stateLock.lock()
         let active = appSwitchSessionActive
-        if active && type == .keyDown && event.getIntegerValueField(.keyboardEventKeycode) == 53 {
+        let triggerMod = activeAppSwitchTriggerModifier
+        if active && type == .keyDown, let cancelKeyCode = cancelKeyCode, keyCode == cancelKeyCode {
             appSwitchSessionActive = false
             stopWatchdogLocked()
+            cancelIdleAutoCommitLocked()
             recognizer.resetAppSwitchState()
             stateLock.unlock()
 
@@ -821,10 +829,24 @@ public final class EventTapService {
             }
             return nil
         }
+        // 无修饰键切应用期间按回车（Return=36 / Enter=76）立即确认切换
+        if active && triggerMod.isEmpty && type == .keyDown && (keyCode == 36 || keyCode == 76) {
+            appSwitchSessionActive = false
+            stopWatchdogLocked()
+            cancelIdleAutoCommitLocked()
+            recognizer.resetAppSwitchState()
+            stateLock.unlock()
+
+            setAppSwitchInteractionTapEnabled(false)
+            appSwitchQueue.async { [appSwitcher] in
+                appSwitcher.commit()
+            }
+            return nil
+        }
         stateLock.unlock()
 
         if active {
-            rewriteOptionToCommand(event)
+            rewriteTriggerModifiersToCommand(event, trigger: triggerMod)
         }
         return Unmanaged.passUnretained(event)
     }
@@ -832,15 +854,17 @@ public final class EventTapService {
     private func handleMouseClick(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         stateLock.lock()
         let active = appSwitchSessionActive
+        let triggerMod = activeAppSwitchTriggerModifier
         if active && type == .leftMouseUp {
             appSwitchSessionActive = false
             stopWatchdogLocked()
+            cancelIdleAutoCommitLocked()
             recognizer.resetAppSwitchState()
         }
         stateLock.unlock()
 
         if active {
-            rewriteOptionToCommand(event)
+            rewriteTriggerModifiersToCommand(event, trigger: triggerMod)
             if type == .leftMouseUp {
                 setAppSwitchInteractionTapEnabled(false)
                 appSwitchQueue.asyncAfter(deadline: .now() + .milliseconds(30)) { [appSwitcher] in
@@ -903,11 +927,29 @@ public final class EventTapService {
         let phaseRaw = UInt64(bitPattern: event.getIntegerValueField(.scrollWheelEventScrollPhase))
         let momentumPhaseRaw = UInt64(bitPattern: event.getIntegerValueField(.scrollWheelEventMomentumPhase))
         let isSyntheticEvent = event.getIntegerValueField(.eventSourceUnixProcessID) != 0
-        let optionHeld = event.flags.contains(.maskAlternate)
+        let activeMods = ModifierKeyMask.from(cgEventFlags: event.flags)
 
         let decision: ScrollDecision
         var activatedAppSwitchSession = false
         stateLock.lock()
+        let triggerMod = appSwitchSessionActive ? activeAppSwitchTriggerModifier : config.appSwitchModifier
+        let triggerHeld: Bool
+        if !config.optionScrollSwitchesApps {
+            triggerHeld = false
+        } else if appSwitchSessionActive {
+            triggerHeld = triggerMod.isEmpty ? true : triggerMod.isHeld(in: event.flags)
+        } else {
+            triggerHeld = triggerMod.isEmpty ? activeMods.isEmpty : triggerMod.matchesExactly(event.flags)
+        }
+
+        let spaceTriggerMatched = config.spaceSwitchModifier.isEmpty
+            ? activeMods.isEmpty
+            : config.spaceSwitchModifier.matchesExactly(event.flags)
+
+        let bypassHeld = !appSwitchSessionActive
+            && !config.scrollBypassModifier.isEmpty
+            && config.scrollBypassModifier.isHeld(in: event.flags)
+
         let sample = ScrollSample(
             timestamp: monotonicUptimeSeconds(),
             scrollingDeltaX: scrollingDeltaX,
@@ -919,7 +961,9 @@ public final class EventTapService {
             phaseRaw: phaseRaw,
             momentumPhaseRaw: momentumPhaseRaw,
             isSyntheticEvent: isSyntheticEvent,
-            optionKeyHeld: optionHeld,
+            spaceTriggerMatched: spaceTriggerMatched,
+            optionKeyHeld: triggerHeld,
+            bypassKeyHeld: bypassHeld,
             isInMenuBar: inMenuBar,
             isAppSwitchSessionActive: appSwitchSessionActive
         )
@@ -927,8 +971,14 @@ public final class EventTapService {
         if case .stepAppSwitcher = decision {
             if !appSwitchSessionActive {
                 appSwitchSessionActive = true
+                activeAppSwitchTriggerModifier = config.appSwitchModifier
                 activatedAppSwitchSession = true
-                startWatchdogLocked()
+                if !config.appSwitchModifier.isEmpty {
+                    startWatchdogLocked()
+                }
+            }
+            if activeAppSwitchTriggerModifier.isEmpty {
+                scheduleIdleAutoCommitLocked()
             }
         }
         stateLock.unlock()
@@ -966,9 +1016,10 @@ public final class EventTapService {
         TimeInterval(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) / 1_000_000_000.0
     }
 
-    private func rewriteOptionToCommand(_ event: CGEvent) {
+    private func rewriteTriggerModifiersToCommand(_ event: CGEvent, trigger: ModifierKeyMask) {
         var flags = event.flags
-        flags.remove(.maskAlternate)
+        let nonCommandTriggers = trigger.subtracting(.command)
+        flags.subtract(nonCommandTriggers.cgEventFlags)
         flags.insert(.maskCommand)
         event.flags = flags
     }
@@ -978,7 +1029,7 @@ public final class EventTapService {
         let timer = DispatchSource.makeTimerSource(queue: watchdogQueue)
         timer.schedule(deadline: .now() + .milliseconds(100), repeating: .milliseconds(100))
         timer.setEventHandler { [weak self] in
-            self?.checkPhysicalOptionKeyRelease()
+            self?.checkPhysicalTriggerModifierRelease()
         }
         appSwitchWatchdog = timer
         timer.resume()
@@ -989,12 +1040,47 @@ public final class EventTapService {
         appSwitchWatchdog = nil
     }
 
-    private func checkPhysicalOptionKeyRelease() {
-        let physicalOptionHeld =
-            CGEventSource.keyState(.hidSystemState, key: HardwareOptionKey.leftOption)
-            || CGEventSource.keyState(.hidSystemState, key: HardwareOptionKey.rightOption)
+    private func scheduleIdleAutoCommitLocked() {
+        appSwitchIdleCommitWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.commitModifierlessAppSwitchIfActive()
+        }
+        appSwitchIdleCommitWorkItem = work
+        watchdogQueue.asyncAfter(deadline: .now() + modifierlessAppSwitchAutoCommitSeconds, execute: work)
+    }
 
-        guard !physicalOptionHeld else { return }
+    private func cancelIdleAutoCommitLocked() {
+        appSwitchIdleCommitWorkItem?.cancel()
+        appSwitchIdleCommitWorkItem = nil
+    }
+
+    private func commitModifierlessAppSwitchIfActive() {
+        var shouldCommit = false
+        stateLock.lock()
+        if appSwitchSessionActive && activeAppSwitchTriggerModifier.isEmpty {
+            appSwitchSessionActive = false
+            appSwitchIdleCommitWorkItem = nil
+            recognizer.resetAppSwitchState()
+            shouldCommit = true
+        }
+        stateLock.unlock()
+
+        if shouldCommit {
+            setAppSwitchInteractionTapEnabled(false)
+            appSwitchQueue.async { [appSwitcher] in
+                appSwitcher.commit()
+            }
+        }
+    }
+
+    private func checkPhysicalTriggerModifierRelease() {
+        stateLock.lock()
+        let active = appSwitchSessionActive
+        let triggerMod = activeAppSwitchTriggerModifier
+        stateLock.unlock()
+
+        guard active, !triggerMod.isEmpty else { return }
+        guard !triggerMod.isPhysicallyHeld() else { return }
 
         var shouldCommit = false
         stateLock.lock()

@@ -12,7 +12,12 @@ public struct ScrollSample: Equatable, Sendable {
     public let phaseRaw: UInt64
     public let momentumPhaseRaw: UInt64
     public let isSyntheticEvent: Bool
+    /// 是否满足桌面切换触发修饰键（默认无需修饰键）
+    public let spaceTriggerMatched: Bool
+    /// 是否满足应用切换触发修饰键（默认 Option，支持设为无需快捷键或自定义修饰键）
     public let optionKeyHeld: Bool
+    /// 是否按住了「临时跳过菜单栏切屏」修饰键
+    public let bypassKeyHeld: Bool
     public let isInMenuBar: Bool
     public let isAppSwitchSessionActive: Bool
 
@@ -27,7 +32,9 @@ public struct ScrollSample: Equatable, Sendable {
         phaseRaw: UInt64 = 0,
         momentumPhaseRaw: UInt64 = 0,
         isSyntheticEvent: Bool = false,
+        spaceTriggerMatched: Bool = true,
         optionKeyHeld: Bool = false,
+        bypassKeyHeld: Bool = false,
         isInMenuBar: Bool,
         isAppSwitchSessionActive: Bool = false
     ) {
@@ -41,7 +48,9 @@ public struct ScrollSample: Equatable, Sendable {
         self.phaseRaw = phaseRaw
         self.momentumPhaseRaw = momentumPhaseRaw
         self.isSyntheticEvent = isSyntheticEvent
+        self.spaceTriggerMatched = spaceTriggerMatched
         self.optionKeyHeld = optionKeyHeld
+        self.bypassKeyHeld = bypassKeyHeld
         self.isInMenuBar = isInMenuBar
         self.isAppSwitchSessionActive = isAppSwitchSessionActive
     }
@@ -175,10 +184,17 @@ public final class ScrollGestureRecognizer {
             return .passThrough
         }
 
+        // 临时跳过修饰键：按住时在菜单栏滚动直接透传，不触发切桌面也不触发切应用
+        if sample.bypassKeyHeld && !sample.isAppSwitchSessionActive {
+            resetGestureTrackingOnly()
+            resetAppSwitchState()
+            return .passThrough
+        }
+
         let (normX, normY) = normalizedDeltas(for: sample)
 
-        // Option 键支路：应用切换或透传（与桌面切换共用完全一致的方向归一化与反转开关）
-        if sample.optionKeyHeld {
+        // 应用切换触发支路（支持按住自定义修饰键或设为无需快捷键直接滚动）
+        if sample.optionKeyHeld || sample.isAppSwitchSessionActive {
             if config.optionScrollSwitchesApps {
                 return processOptionAppSwitch(
                     sample: sample,
@@ -192,6 +208,12 @@ public final class ScrollGestureRecognizer {
                     return .passThrough
                 }
             }
+        }
+
+        // 桌面切换开关与触发守卫：未开启桌面切换或未按住配置的修饰键时直接透传
+        guard config.enableSpaceSwitching && sample.spaceTriggerMatched else {
+            resetGestureTrackingOnly()
+            return .passThrough
         }
 
         if !sample.isContinuous {
@@ -258,20 +280,29 @@ public final class ScrollGestureRecognizer {
         return direction
     }
 
-    /// 统一的应用切换方向解析（与桌面切换完全一致：左 = 上一个 .previous，右 = 下一个 .next）
+    /// 独立的应用切换方向解析（dominant > 0 -> .previous，dominant < 0 -> .next，使用独立应用切换反转开关）
     private func resolveAppSwitchDirection(
         dominant: Double,
         axis: ScrollAxis,
         isPhasedTrackpad: Bool,
         config: RecognizerConfig
     ) -> AppSwitchDirection {
-        let spaceDir = resolveSpaceDirection(
-            dominant: dominant,
-            axis: axis,
-            isPhasedTrackpad: isPhasedTrackpad,
-            config: config
-        )
-        return spaceDir == .left ? .previous : .next
+        var direction: AppSwitchDirection = dominant > 0 ? .previous : .next
+        let shouldInvert: Bool
+        switch (isPhasedTrackpad, axis) {
+        case (false, .vertical):
+            shouldInvert = config.invertAppSwitchWheelVertical
+        case (false, .horizontal):
+            shouldInvert = config.invertAppSwitchWheelHorizontal
+        case (true, .vertical):
+            shouldInvert = config.invertAppSwitchSwipeVertical
+        case (true, .horizontal):
+            shouldInvert = config.invertAppSwitchSwipeHorizontal
+        }
+        if shouldInvert {
+            direction = direction.flipped
+        }
+        return direction
     }
 
     // MARK: - Option + 滚动切换应用
