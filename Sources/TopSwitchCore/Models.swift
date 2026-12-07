@@ -120,6 +120,7 @@ public final class TopSwitchSettings: ObservableObject {
         static let consumeScrollEvent = "topswitch.consumeScrollEvent"
         static let bypassWithOptionKey = "topswitch.bypassWithOptionKey"
         static let hideStatusBarIcon = "topswitch.hideStatusBarIcon"
+        static let showInDock = "topswitch.showInDock"
         static let enableSettingsHotKey = "topswitch.enableSettingsHotKey"
         static let optionScrollSwitchesApps = "topswitch.optionScrollSwitchesApps"
     }
@@ -207,6 +208,12 @@ public final class TopSwitchSettings: ObservableObject {
         }
     }
 
+    @Published public var showInDock: Bool {
+        didSet {
+            defaults.set(showInDock, forKey: Keys.showInDock)
+        }
+    }
+
     @Published public var enableSettingsHotKey: Bool {
         didSet {
             defaults.set(enableSettingsHotKey, forKey: Keys.enableSettingsHotKey)
@@ -235,6 +242,7 @@ public final class TopSwitchSettings: ObservableObject {
         let initialConsume = userDefaults.object(forKey: Keys.consumeScrollEvent) as? Bool ?? true
         let initialBypassOption = userDefaults.object(forKey: Keys.bypassWithOptionKey) as? Bool ?? true
         let initialHideStatusBarIcon = userDefaults.object(forKey: Keys.hideStatusBarIcon) as? Bool ?? false
+        let initialShowInDock = userDefaults.object(forKey: Keys.showInDock) as? Bool ?? false
         let initialEnableSettingsHotKey = userDefaults.object(forKey: Keys.enableSettingsHotKey) as? Bool ?? true
         let initialOptionScrollApps = userDefaults.object(forKey: Keys.optionScrollSwitchesApps) as? Bool ?? true
 
@@ -262,6 +270,7 @@ public final class TopSwitchSettings: ObservableObject {
         self.consumeScrollEvent = initialConfig.consumeScrollEvent
         self.bypassWithOptionKey = initialConfig.bypassWithOptionKey
         self.hideStatusBarIcon = initialHideStatusBarIcon
+        self.showInDock = initialShowInDock
         self.enableSettingsHotKey = initialEnableSettingsHotKey
         self.optionScrollSwitchesApps = initialConfig.optionScrollSwitchesApps
     }
@@ -286,6 +295,7 @@ public final class TopSwitchSettings: ObservableObject {
         bypassWithOptionKey = defaultsConfig.bypassWithOptionKey
         optionScrollSwitchesApps = defaultsConfig.optionScrollSwitchesApps
         hideStatusBarIcon = false
+        showInDock = false
         enableSettingsHotKey = true
     }
 

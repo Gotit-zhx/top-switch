@@ -116,8 +116,8 @@ struct PermissionSheetView: View {
                 }
                 .transition(.opacity)
             } else {
-                VStack(spacing: 20) {
-                    Spacer(minLength: 8)
+                VStack(spacing: 18) {
+                    Spacer(minLength: 6)
 
                     // 经典 Apple 双图标引导：[可拖拽 TopSwitch 真实图标] › [系统设置真实图标]
                     HStack(spacing: 20) {
@@ -136,19 +136,9 @@ struct PermissionSheetView: View {
                             .frame(width: 60, height: 60)
                     }
 
-                    VStack(spacing: 6) {
-                        Text("需要辅助功能权限")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.primary)
-
-                        Text("在「系统设置 → 辅助功能」中开启 TopSwitch，或将左侧图标直接拖入列表。")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: 268)
-                    }
+                    Text("需要辅助功能权限")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.primary)
 
                     Button("打开系统设置") {
                         viewModel.onOpenSystemSettings?()
@@ -159,12 +149,12 @@ struct PermissionSheetView: View {
                     Spacer(minLength: 4)
                 }
                 .padding(.horizontal, 28)
-                .padding(.top, 20)
-                .padding(.bottom, 18)
+                .padding(.top, 18)
+                .padding(.bottom, 16)
                 .transition(.opacity)
             }
         }
-        .frame(width: 340, height: 260)
+        .frame(width: 340, height: 220)
         .animation(.easeInOut(duration: 0.2), value: viewModel.isAuthorized)
     }
 }
@@ -250,7 +240,7 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
         guard permissionWindow == nil else { return }
         let hosting = NSHostingController(rootView: PermissionSheetView(viewModel: viewModel))
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 260),
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 220),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false

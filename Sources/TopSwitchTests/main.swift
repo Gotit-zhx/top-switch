@@ -785,6 +785,24 @@ runTest("SkyLight: bridge loads and resolves Space hotkeys safely") {
     }
 }
 
+runTest("Settings: showInDock defaults to false, persists, and resets cleanly") {
+    let suiteName = "com.topswitch.tests.dock.\(UUID().uuidString)"
+    guard let suite = UserDefaults(suiteName: suiteName) else {
+        throw AssertionError(description: "Failed to create isolated UserDefaults suite")
+    }
+    defer { suite.removePersistentDomain(forName: suiteName) }
+
+    let settings = TopSwitchSettings(userDefaults: suite)
+    try expectEqual(settings.showInDock, false)
+
+    settings.showInDock = true
+    let reloaded = TopSwitchSettings(userDefaults: suite)
+    try expectEqual(reloaded.showInDock, true)
+
+    reloaded.resetToDefaults()
+    try expectEqual(reloaded.showInDock, false)
+}
+
 print("\nSummary: \(passedCount) passed, \(failedCount) failed")
 if failedCount > 0 {
     exit(1)

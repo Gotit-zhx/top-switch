@@ -31,6 +31,14 @@ struct SettingsWindowView: View {
         )
     }
 
+    private var appVersionText: String {
+        if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+           !version.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "TopSwitch v\(version)"
+        }
+        return "TopSwitch"
+    }
+
     var body: some View {
         Form {
             overviewSection
@@ -265,6 +273,14 @@ struct SettingsWindowView: View {
                 isOn: $settings.hideStatusBarIcon
             )
 
+            settingsToggleRow(
+                symbol: "dock.rectangle",
+                tint: .blue,
+                title: "在程序坞中显示图标",
+                subtitle: "开启后会在底部程序坞（Dock）显示 TopSwitch 图标",
+                isOn: $settings.showInDock
+            )
+
             HStack(spacing: 10) {
                 SettingsCategoryBadge(symbol: "keyboard.fill", tint: .indigo)
                 VStack(alignment: .leading, spacing: 1) {
@@ -281,6 +297,24 @@ struct SettingsWindowView: View {
                     .labelsHidden()
             }
             .padding(.vertical, 2)
+
+            HStack(spacing: 10) {
+                SettingsCategoryBadge(symbol: "rectangle.portrait.and.arrow.right", tint: .red)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("退出 TopSwitch")
+                        .font(.system(size: 13))
+                    Text("关闭后台运行并停止状态栏切屏")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                Button("退出") {
+                    appState.quitApp()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+            }
+            .padding(.vertical, 2)
         }
     }
 
@@ -293,7 +327,7 @@ struct SettingsWindowView: View {
                 .frame(height: 0.5)
 
             HStack(spacing: 14) {
-                Text("TopSwitch \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.1")")
+                Text(appVersionText)
                     .font(.system(size: 11.5))
                     .foregroundStyle(.tertiary)
 
@@ -314,12 +348,6 @@ struct SettingsWindowView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-
-                Button("退出 TopSwitch") {
-                    appState.quitApp()
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.regular)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 11)

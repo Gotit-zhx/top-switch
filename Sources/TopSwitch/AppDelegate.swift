@@ -47,6 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var permissionOnboarding: PermissionOnboardingController?
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
+    private var popoverOutsideClickMonitor: Any?
+    private var lastPopoverCloseTime: TimeInterval = 0
     private var settingsWindow: NSWindow?
 
     private var isAccessibilityTrusted: Bool = false
@@ -79,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             return
         }
 
-        NSApp.setActivationPolicy(.accessory)
+        syncDockIconVisibility(showInDock: settings.showInDock)
 
         setupMainMenu()
         configureCallbacks()
@@ -268,6 +270,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             }
             .store(in: &cancellables)
 
+        settings.$showInDock
+            .dropFirst()
+            .sink { [weak self] show in
+                self?.syncDockIconVisibility(showInDock: show)
+            }
+            .store(in: &cancellables)
 
         settings.$enableSettingsHotKey
             .dropFirst()
@@ -282,6 +290,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         isEventTapRunning = running
         appState?.isAccessibilityTrusted = trusted
         appState?.isEventTapRunning = running
+    }
+
+    private func syncDockIconVisibility(showInDock: Bool) {
+        let targetPolicy: NSApplication.ActivationPolicy = showInDock ? .regular : .accessory
+        guard NSApp.activationPolicy() != targetPolicy else { return }
+
+        let settingsWasVisible = settingsWindow?.isVisible ?? false
+        NSApp.setActivationPolicy(targetPolicy)
+        if showInDock, let appIcon = NSImage(named: NSImage.applicationIconName) {
+            NSApp.applicationIconImage = appIcon
+        }
+        if settingsWasVisible, let window = settingsWindow {
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+        }
     }
 
     private func syncStatusItemVisibility(hide: Bool) {
@@ -449,10 +472,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         return pop
     }
 
+    private func installPopoverOutsideClickMonitor() {
+        removePopoverOutsideClickMonitor()
+        popoverOutsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            Task { @MainActor in
+                self?.closeAndReleasePopover()
+            }
+        }
+    }
+
+    private func removePopoverOutsideClickMonitor() {
+        if let monitor = popoverOutsideClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            popoverOutsideClickMonitor = nil
+        }
+    }
+
     private func closeAndReleasePopover() {
+        removePopoverOutsideClickMonitor()
         guard let pop = popover else { return }
         pop.delegate = nil
         if pop.isShown {
+            lastPopoverCloseTime = ProcessInfo.processInfo.systemUptime
             pop.performClose(nil)
         }
         pop.contentViewController = nil
@@ -471,6 +512,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     func popoverDidClose(_ notification: Notification) {
+        removePopoverOutsideClickMonitor()
+        lastPopoverCloseTime = ProcessInfo.processInfo.systemUptime
         popover?.contentViewController = nil
         popover?.delegate = nil
         popover = nil
@@ -712,17 +755,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         guard let button = statusItem?.button else { return }
         if let existing = popover, existing.isShown {
             closeAndReleasePopover()
-        } else {
-            refreshMenuBarRegions()
-            pollAccessibilityStatus()
-            let (_, loginManager) = ensureUIContext()
-            loginManager.refreshStatus()
-            let pop = makePopover()
-            self.popover = pop
-            NSApp.activate(ignoringOtherApps: true)
-            pop.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            pop.contentViewController?.view.window?.makeKey()
+            return
         }
+        if ProcessInfo.processInfo.systemUptime - lastPopoverCloseTime < 0.2 {
+            return
+        }
+
+        refreshMenuBarRegions()
+        pollAccessibilityStatus()
+        let (_, loginManager) = ensureUIContext()
+        loginManager.refreshStatus()
+        let pop = makePopover()
+        self.popover = pop
+        pop.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        pop.contentViewController?.view.window?.makeKey()
+
+        // 仅在无其他应用窗口且未以常规 Dock 应用运行时轻激活，避免点击状态栏图标时把后台设置窗口拉到前台或切走桌面
+        let hasOtherVisibleWindow = (settingsWindow != nil) || (permissionOnboarding?.isShowingAnyUI ?? false)
+        if !hasOtherVisibleWindow && !settings.showInDock {
+            NSRunningApplication.current.activate(options: [])
+        }
+        installPopoverOutsideClickMonitor()
     }
 
     private func showContextMenu() {
