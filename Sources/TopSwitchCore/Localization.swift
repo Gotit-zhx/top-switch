@@ -3,15 +3,30 @@ import Foundation
 /// 多语言资源加载与系统语言解析器（标准 Apple `.lproj/Localizable.strings` 架构）
 ///
 /// 新增语言只需在 `Sources/TopSwitchCore/Resources/` 下添加 `<lang>.lproj/Localizable.strings`，
-/// 运行时会自动发现并匹配系统首选语言，未收录语言自动回退至英文（`en.lproj`），无需修改任何业务 Swift 代码。
+/// 运行时会自动发现并匹配系统首选语言（同时自动出现在设置页的“界面语言”选择器中），
+/// 未收录语言自动回退至英文（`en.lproj`），无需修改任何业务 Swift 代码。
 public enum L10n {
     public static let defaultLanguageCode = "en"
+    public static let systemLanguageOption = "system"
+
+    public struct LanguageOption: Identifiable, Equatable, Sendable {
+        public let code: String
+        public let displayName: String
+
+        public var id: String { code }
+
+        public init(code: String, displayName: String) {
+            self.code = code
+            self.displayName = displayName
+        }
+    }
 
     private static let lock = NSLock()
     private static var _overrideLanguageCodeForTesting: String?
+    private static var _preferredLanguageOverride: String?
     private static var cachedBundles: [String: Bundle] = [:]
 
-    /// 供单元测试或离线截图临时覆盖语言代码（如 `"en"` / `"zh-Hans"`）
+    /// 供单元测试或离线截图临时覆盖语言代码（如 `"en"` / `"zh-Hans"`），优先级高于用户手动设置
     public static var overrideLanguageCodeForTesting: String? {
         get {
             lock.lock()
@@ -25,17 +40,38 @@ public enum L10n {
         }
     }
 
-    /// 自动发现当前资源 Bundle 中所有可用的 `.lproj` 语言代码（排除 Base，兼容 SwiftBuild 与 llbuild 大小写差异）
+    /// 用户在应用设置中手动选择的语言代码；`nil` 或 `"system"` 表示跟随系统语言
+    public static var preferredLanguageOverride: String? {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return _preferredLanguageOverride
+        }
+        set {
+            let trimmed = newValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let normalized: String?
+            if let value = trimmed, !value.isEmpty, value.caseInsensitiveCompare(systemLanguageOption) != .orderedSame {
+                normalized = canonicalCode(value)
+            } else {
+                normalized = nil
+            }
+            lock.lock()
+            _preferredLanguageOverride = normalized
+            lock.unlock()
+        }
+    }
+
+    /// 自动发现当前资源 Bundle 中所有可用的 `.lproj` 语言代码（排除 Base，统一规范为标准 BCP-47 大小写）
     public static var availableLocalizations: [String] {
         var result: [String] = []
         var seenLower: Set<String> = []
 
         func appendIfNew(_ raw: String) {
-            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-            let lower = trimmed.lowercased()
-            guard !trimmed.isEmpty, lower != "base", !seenLower.contains(lower) else { return }
+            let canonical = canonicalCode(raw)
+            let lower = canonical.lowercased()
+            guard !canonical.isEmpty, lower != "base", !seenLower.contains(lower) else { return }
             seenLower.insert(lower)
-            result.append(trimmed)
+            result.append(canonical)
         }
 
         for url in discoveredLprojURLs() {
@@ -44,17 +80,94 @@ public enum L10n {
         for code in Bundle.module.localizations {
             appendIfNew(code)
         }
-        return result
+        return result.sorted { lhs, rhs in
+            if lhs.caseInsensitiveCompare(defaultLanguageCode) == .orderedSame { return true }
+            if rhs.caseInsensitiveCompare(defaultLanguageCode) == .orderedSame { return false }
+            return lhs.localizedCaseInsensitiveCompare(rhs) == .orderedAscending
+        }
     }
 
-    /// 当前解析出的目标语言代码
+    /// 规范化 BCP-47 语言代码大小写（例如 `zh-hans` -> `zh-Hans`，`pt-br` -> `pt-BR`，`en` -> `en`）
+    public static func canonicalCode(_ raw: String) -> String {
+        let trimmed = raw
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "_", with: "-")
+        guard !trimmed.isEmpty else { return "" }
+
+        let parts = trimmed.split(separator: "-").map(String.init)
+        return parts.enumerated().map { index, part in
+            if index == 0 {
+                return part.lowercased()
+            }
+            if part.count == 4 {
+                // ISO 15924 script subtag (e.g., Hans, Hant, Latn)
+                return part.prefix(1).uppercased() + part.dropFirst().lowercased()
+            }
+            if part.count == 2 {
+                // ISO 3166-1 alpha-2 region subtag (e.g., CN, TW, US, BR)
+                return part.uppercased()
+            }
+            return part
+        }.joined(separator: "-")
+    }
+
+    /// 返回某语种的原生自称（Autonym，例如 `English`、`简体中文`、`日本語`），避免误切外语后找不到切回入口
+    public static func nativeDisplayName(forLocalization code: String) -> String {
+        let canonical = canonicalCode(code)
+        if let dict = stringsDictionary(forLocalization: canonical),
+           let custom = dict["language.native_name"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !custom.isEmpty {
+            return custom
+        }
+        let locale = Locale(identifier: canonical)
+        if let localized = locale.localizedString(forIdentifier: canonical), !localized.isEmpty {
+            return localized.prefix(1).uppercased() + localized.dropFirst()
+        }
+        return canonical
+    }
+
+    /// 供设置页语言选择器展示的所有具体语种选项（不含「跟随系统」）
+    public static var bundledLanguageOptions: [LanguageOption] {
+        availableLocalizations.map { code in
+            LanguageOption(code: code, displayName: nativeDisplayName(forLocalization: code))
+        }
+    }
+
+    /// 系统自动解析出的语言代码（忽略用户手动覆盖，用于「跟随系统」副标题展示当前实际匹配到的语种）
+    public static var systemResolvedLanguageCode: String {
+        resolveLocalizationCode(
+            preferredLanguages: Locale.preferredLanguages,
+            availableLocalizations: availableLocalizations
+        )
+    }
+
+    /// 规范化存储的语言选项（无效或未安装的语言代码自动回退为 `"system"`）
+    public static func normalizedAppLanguageSetting(_ raw: String?, availableLocalizations: [String] = L10n.availableLocalizations) -> String {
+        guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty,
+              trimmed.caseInsensitiveCompare(systemLanguageOption) != .orderedSame else {
+            return systemLanguageOption
+        }
+        let canonical = canonicalCode(trimmed)
+        if let installed = availableLocalizations.first(where: { $0.caseInsensitiveCompare(canonical) == .orderedSame }) {
+            return installed
+        }
+        return systemLanguageOption
+    }
+
+    /// 当前生效的目标语言代码（优先级：测试覆盖 > 用户手动选择 > 系统首选语言自动匹配）
     public static var currentLanguageCode: String {
         if let forced = overrideLanguageCodeForTesting {
             return forced
         }
+        let available = availableLocalizations
+        if let manual = preferredLanguageOverride,
+           let matched = available.first(where: { $0.caseInsensitiveCompare(manual) == .orderedSame }) {
+            return matched
+        }
         return resolveLocalizationCode(
             preferredLanguages: Locale.preferredLanguages,
-            availableLocalizations: availableLocalizations
+            availableLocalizations: available
         )
     }
 

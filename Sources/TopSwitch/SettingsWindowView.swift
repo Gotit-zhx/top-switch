@@ -115,6 +115,7 @@ struct SettingsWindowView: View {
             detailPane
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .id(settings.appLanguage)
         .frame(width: 680, height: 620)
         .onDisappear {
             recorder.stopRecording()
@@ -817,6 +818,8 @@ struct SettingsWindowView: View {
 
     private var generalSection: some View {
         Section(L10n.string("general.section")) {
+            languageSelectorRow
+
             settingsToggleRow(
                 symbol: "power",
                 tint: .green,
@@ -862,6 +865,40 @@ struct SettingsWindowView: View {
             }
             .padding(.vertical, 2)
         }
+    }
+
+    private var languageSelectorRow: some View {
+        let isSystem = settings.appLanguage == L10n.systemLanguageOption
+        let currentSystemName = L10n.nativeDisplayName(forLocalization: L10n.systemResolvedLanguageCode)
+        let subtitle = isSystem
+            ? L10n.format("general.language.subtitle.system", currentSystemName)
+            : L10n.string("general.language.subtitle.manual")
+
+        return HStack(spacing: 10) {
+            SettingsCategoryBadge(symbol: "globe", tint: .purple)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(L10n.string("general.language.title"))
+                    .font(.system(size: 13))
+                Text(subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 10)
+            Picker("", selection: $settings.appLanguage) {
+                Text(L10n.string("general.language.system"))
+                    .tag(L10n.systemLanguageOption)
+                Divider()
+                ForEach(L10n.bundledLanguageOptions) { option in
+                    Text(option.displayName)
+                        .tag(option.code)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .frame(width: 142)
+        }
+        .padding(.vertical, 2)
     }
 
     // MARK: - 底部栏

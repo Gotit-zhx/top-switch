@@ -168,6 +168,7 @@ public final class TopSwitchSettings: ObservableObject {
         static let bypassWithOptionKey = "topswitch.bypassWithOptionKey"
         static let hideStatusBarIcon = "topswitch.hideStatusBarIcon"
         static let showInDock = "topswitch.showInDock"
+        static let appLanguage = "topswitch.appLanguage"
         static let enableSettingsHotKey = "topswitch.enableSettingsHotKey"
         static let enableSpaceSwitching = "topswitch.enableSpaceSwitching"
         static let optionScrollSwitchesApps = "topswitch.optionScrollSwitchesApps"
@@ -182,6 +183,7 @@ public final class TopSwitchSettings: ObservableObject {
     }
 
     private let defaults: UserDefaults
+    private let syncsGlobalLanguage: Bool
     private let snapshotLock = NSLock()
     private var cachedConfig: RecognizerConfig
 
@@ -298,6 +300,26 @@ public final class TopSwitchSettings: ObservableObject {
         }
     }
 
+    @Published public var appLanguage: String {
+        willSet {
+            if syncsGlobalLanguage {
+                let normalized = L10n.normalizedAppLanguageSetting(newValue)
+                L10n.preferredLanguageOverride = (normalized == L10n.systemLanguageOption) ? nil : normalized
+            }
+        }
+        didSet {
+            let normalized = L10n.normalizedAppLanguageSetting(appLanguage)
+            if normalized != appLanguage {
+                appLanguage = normalized
+                return
+            }
+            defaults.set(appLanguage, forKey: Keys.appLanguage)
+            if syncsGlobalLanguage {
+                L10n.preferredLanguageOverride = (appLanguage == L10n.systemLanguageOption) ? nil : appLanguage
+            }
+        }
+    }
+
     @Published public var enableSettingsHotKey: Bool {
         didSet {
             defaults.set(enableSettingsHotKey, forKey: Keys.enableSettingsHotKey)
@@ -362,8 +384,10 @@ public final class TopSwitchSettings: ObservableObject {
         }
     }
 
-    public init(userDefaults: UserDefaults = .standard) {
+    public init(userDefaults: UserDefaults = .standard, syncsGlobalLanguage: Bool? = nil) {
         self.defaults = userDefaults
+        let shouldSyncGlobalLanguage = syncsGlobalLanguage ?? (userDefaults === UserDefaults.standard)
+        self.syncsGlobalLanguage = shouldSyncGlobalLanguage
 
         let initialEnabled = userDefaults.object(forKey: Keys.isEnabled) as? Bool ?? true
         let legacyWheel = userDefaults.object(forKey: Keys.legacyInvertWheelDirection) as? Bool ?? false
@@ -386,6 +410,10 @@ public final class TopSwitchSettings: ObservableObject {
         let initialBypassOption = userDefaults.object(forKey: Keys.bypassWithOptionKey) as? Bool ?? true
         let initialHideStatusBarIcon = userDefaults.object(forKey: Keys.hideStatusBarIcon) as? Bool ?? false
         let initialShowInDock = userDefaults.object(forKey: Keys.showInDock) as? Bool ?? false
+        let initialAppLanguage = L10n.normalizedAppLanguageSetting(userDefaults.string(forKey: Keys.appLanguage))
+        if shouldSyncGlobalLanguage {
+            L10n.preferredLanguageOverride = (initialAppLanguage == L10n.systemLanguageOption) ? nil : initialAppLanguage
+        }
         let initialEnableSettingsHotKey = userDefaults.object(forKey: Keys.enableSettingsHotKey) as? Bool ?? true
         let initialEnableSpaceSwitching = userDefaults.object(forKey: Keys.enableSpaceSwitching) as? Bool ?? true
         let initialOptionScrollApps = userDefaults.object(forKey: Keys.optionScrollSwitchesApps) as? Bool ?? true
@@ -466,6 +494,7 @@ public final class TopSwitchSettings: ObservableObject {
         self.bypassWithOptionKey = initialConfig.bypassWithOptionKey
         self.hideStatusBarIcon = initialHideStatusBarIcon
         self.showInDock = initialShowInDock
+        self.appLanguage = initialAppLanguage
         self.enableSettingsHotKey = initialEnableSettingsHotKey
         self.enableSpaceSwitching = initialConfig.enableSpaceSwitching
         self.optionScrollSwitchesApps = initialConfig.optionScrollSwitchesApps
@@ -507,6 +536,7 @@ public final class TopSwitchSettings: ObservableObject {
         settingsHotKey = .defaultSettingsHotKey
         hideStatusBarIcon = false
         showInDock = false
+        appLanguage = L10n.systemLanguageOption
         enableSettingsHotKey = true
     }
 

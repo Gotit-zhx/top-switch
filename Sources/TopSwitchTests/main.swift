@@ -1058,6 +1058,58 @@ runTest("Localization: resolves system languages, supports future .lproj bundles
     try expectEqual(SpaceDirection.left.displayName, "左桌面")
 }
 
+runTest("Localization: manual language switching, canonicalization, native names, and persistence") {
+    try expectEqual(L10n.canonicalCode("zh-hans"), "zh-Hans")
+    try expectEqual(L10n.canonicalCode("zh_hant_tw"), "zh-Hant-TW")
+    try expectEqual(L10n.canonicalCode("pt_br"), "pt-BR")
+    try expectEqual(L10n.canonicalCode("EN"), "en")
+
+    let options = L10n.bundledLanguageOptions
+    try expectEqual(options.map(\.code), ["en", "zh-Hans"])
+    try expectEqual(options.map(\.displayName), ["English", "简体中文"])
+
+    try expectEqual(L10n.normalizedAppLanguageSetting(nil), L10n.systemLanguageOption)
+    try expectEqual(L10n.normalizedAppLanguageSetting("system"), L10n.systemLanguageOption)
+    try expectEqual(L10n.normalizedAppLanguageSetting("zh-hans"), "zh-Hans")
+    try expectEqual(L10n.normalizedAppLanguageSetting("xx-Unknown"), L10n.systemLanguageOption)
+
+    let suiteName = "com.topswitch.tests.language.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suiteName)!
+    defaults.removePersistentDomain(forName: suiteName)
+    defer {
+        L10n.preferredLanguageOverride = nil
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    let settings = TopSwitchSettings(userDefaults: defaults, syncsGlobalLanguage: true)
+    try expectEqual(settings.appLanguage, L10n.systemLanguageOption)
+    try expectEqual(L10n.preferredLanguageOverride, nil)
+
+    settings.appLanguage = "en"
+    try expectEqual(settings.appLanguage, "en")
+    try expectEqual(L10n.preferredLanguageOverride, "en")
+    try expectEqual(L10n.currentLanguageCode, "en")
+    try expectEqual(L10n.string("general.language.title"), "Language")
+
+    settings.appLanguage = "zh-hans"
+    try expectEqual(settings.appLanguage, "zh-Hans")
+    try expectEqual(L10n.preferredLanguageOverride, "zh-Hans")
+    try expectEqual(L10n.currentLanguageCode, "zh-Hans")
+    try expectEqual(L10n.string("general.language.title"), "界面语言")
+
+    let reloaded = TopSwitchSettings(userDefaults: defaults, syncsGlobalLanguage: false)
+    try expectEqual(reloaded.appLanguage, "zh-Hans")
+
+    settings.appLanguage = "nonexistent-lang"
+    try expectEqual(settings.appLanguage, L10n.systemLanguageOption)
+    try expectEqual(L10n.preferredLanguageOverride, nil)
+
+    settings.appLanguage = "en"
+    settings.resetToDefaults()
+    try expectEqual(settings.appLanguage, L10n.systemLanguageOption)
+    try expectEqual(L10n.preferredLanguageOverride, nil)
+}
+
 print("\nSummary: \(passedCount) passed, \(failedCount) failed")
 if failedCount > 0 {
     exit(1)

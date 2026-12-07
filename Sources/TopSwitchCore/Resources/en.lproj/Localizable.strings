@@ -176,7 +176,12 @@
 "syskey.sym.screenshot_options" = "Screenshot and Recording Options";
 
 /* MARK: - General Page */
+"language.native_name" = "English";
 "general.section" = "General & Menu Bar";
+"general.language.title" = "Language";
+"general.language.system" = "Follow System";
+"general.language.subtitle.system" = "Follows macOS language (Current: %@)";
+"general.language.subtitle.manual" = "Manual override active; applies immediately";
 "general.launch_at_login.title" = "Launch at Login";
 "general.launch_at_login.subtitle" = "Start automatically in the background at login";
 "general.launch_at_login.error" = "Failed to update Launch at Login (ensure TopSwitch.app is in /Applications): %@";

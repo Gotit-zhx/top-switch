@@ -49,6 +49,7 @@ struct SettingsPopoverView: View {
         }
         .padding(12)
         .frame(width: 264)
+        .id(settings.appLanguage)
     }
 
     private var headerRow: some View {

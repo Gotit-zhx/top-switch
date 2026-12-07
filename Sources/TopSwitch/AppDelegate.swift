@@ -310,6 +310,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                 self.syncGlobalHotKey(enabled: self.settings.enableSettingsHotKey, hotKey: combo)
             }
             .store(in: &cancellables)
+
+        settings.$appLanguage
+            .dropFirst()
+            .sink { [weak self] _ in
+                self?.refreshLocalizedChrome()
+            }
+            .store(in: &cancellables)
+    }
+
+    private func refreshLocalizedChrome() {
+        setupMainMenu()
+        settingsWindow?.title = L10n.string("window.settings.title")
+        statusItem?.button?.toolTip = L10n.string("status_item.tooltip")
+        appState?.shortcutRecorder.clearFeedback()
+        if hotKeyRegistrationError != nil, let hotKey = settings.settingsHotKey {
+            let errorMessage = L10n.format("conflict.global_occupied", hotKey.displayString)
+            hotKeyRegistrationError = errorMessage
+            appState?.hotKeyRegistrationError = errorMessage
+        }
     }
 
     private func setStatusFlags(trusted: Bool, running: Bool) {

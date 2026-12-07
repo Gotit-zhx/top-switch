@@ -176,7 +176,12 @@
 "syskey.sym.screenshot_options" = "截屏与录屏选项";
 
 /* MARK: - General Page */
+"language.native_name" = "简体中文";
 "general.section" = "通用与状态栏";
+"general.language.title" = "界面语言";
+"general.language.system" = "跟随系统";
+"general.language.subtitle.system" = "自动跟随系统语言（当前：%@）";
+"general.language.subtitle.manual" = "已手动指定界面语言，切换后立即生效";
 "general.launch_at_login.title" = "登录时自动打开";
 "general.launch_at_login.subtitle" = "开机进入桌面后自动在后台运行";
 "general.launch_at_login.error" = "设置开机自启失败（建议先将 TopSwitch.app 安装到“应用程序”目录）：%@";
