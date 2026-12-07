@@ -1008,9 +1008,17 @@ runTest("Localization: resolves system languages, supports future .lproj bundles
     try expectEqual(L10n.resolveLocalizationCode(preferredLanguages: ["es-ES"], availableLocalizations: futureAvail), "en")
 
     // Verify all bundled .lproj/Localizable.strings exist and match en.lproj keys & %@ placeholders 100%
+    // Note: classic SwiftPM llbuild lowercases .lproj directory names (zh-hans.lproj), while SwiftBuild preserves zh-Hans.lproj.
     let installed = L10n.availableLocalizations
-    try expectTrue(installed.contains("en"), "en.lproj must be bundled")
-    try expectTrue(installed.contains("zh-Hans"), "zh-Hans.lproj must be bundled")
+    try expectTrue(
+        installed.contains { $0.caseInsensitiveCompare("en") == .orderedSame },
+        "en.lproj must be bundled"
+    )
+    try expectTrue(
+        installed.contains { $0.caseInsensitiveCompare("zh-Hans") == .orderedSame },
+        "zh-Hans.lproj must be bundled"
+    )
+    try expectTrue(L10n.stringsDictionary(forLocalization: "zh-Hans") != nil, "zh-Hans lookup must be case-insensitive")
 
     guard let enDict = L10n.stringsDictionary(forLocalization: "en"), !enDict.isEmpty else {
         throw AssertionError(description: "Failed to load en.lproj/Localizable.strings")
@@ -1020,7 +1028,7 @@ runTest("Localization: resolves system languages, supports future .lproj bundles
         s.components(separatedBy: "%@").count - 1
     }
 
-    for lang in installed where lang != "en" {
+    for lang in installed where lang.caseInsensitiveCompare("en") != .orderedSame {
         guard let dict = L10n.stringsDictionary(forLocalization: lang) else {
             throw AssertionError(description: "Failed to load \(lang).lproj/Localizable.strings")
         }

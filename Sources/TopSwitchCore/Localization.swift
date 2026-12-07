@@ -25,9 +25,26 @@ public enum L10n {
         }
     }
 
-    /// 自动发现当前资源 Bundle 中所有可用的 `.lproj` 语言代码（排除 Base）
+    /// 自动发现当前资源 Bundle 中所有可用的 `.lproj` 语言代码（排除 Base，兼容 SwiftBuild 与 llbuild 大小写差异）
     public static var availableLocalizations: [String] {
-        Bundle.module.localizations.filter { $0.lowercased() != "base" }
+        var result: [String] = []
+        var seenLower: Set<String> = []
+
+        func appendIfNew(_ raw: String) {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            let lower = trimmed.lowercased()
+            guard !trimmed.isEmpty, lower != "base", !seenLower.contains(lower) else { return }
+            seenLower.insert(lower)
+            result.append(trimmed)
+        }
+
+        for url in discoveredLprojURLs() {
+            appendIfNew(url.deletingPathExtension().lastPathComponent)
+        }
+        for code in Bundle.module.localizations {
+            appendIfNew(code)
+        }
+        return result
     }
 
     /// 当前解析出的目标语言代码
@@ -127,6 +144,12 @@ public enum L10n {
 
     /// 读取指定语言 `Localizable.strings` 的完整字典（供单元测试检查多语言 Key 完整度）
     public static func stringsDictionary(forLocalization code: String) -> [String: String]? {
+        if let lprojURL = lprojURL(forLocalization: code) {
+            let stringsURL = lprojURL.appendingPathComponent("Localizable.strings")
+            if let dict = NSDictionary(contentsOf: stringsURL) as? [String: String] {
+                return dict
+            }
+        }
         guard let url = Bundle.module.url(
             forResource: "Localizable",
             withExtension: "strings",
@@ -142,21 +165,71 @@ public enum L10n {
         normalizedMap.first(where: { $0.lower == defaultLanguageCode })?.original ?? defaultLanguageCode
     }
 
+    private static func discoveredLprojURLs() -> [URL] {
+        let fm = FileManager.default
+        var candidateRoots: [URL] = []
+        if let resourceURL = Bundle.module.resourceURL {
+            candidateRoots.append(resourceURL)
+        }
+        let bundleURL = Bundle.module.bundleURL
+        if !candidateRoots.contains(bundleURL) {
+            candidateRoots.append(bundleURL)
+        }
+
+        var urls: [URL] = []
+        var seenPaths: Set<String> = []
+        for root in candidateRoots {
+            guard let items = try? fm.contentsOfDirectory(
+                at: root,
+                includingPropertiesForKeys: nil,
+                options: [.skipsHiddenFiles]
+            ) else { continue }
+            for item in items where item.pathExtension.lowercased() == "lproj" {
+                let path = item.standardizedFileURL.path
+                if seenPaths.insert(path).inserted {
+                    urls.append(item)
+                }
+            }
+        }
+        return urls
+    }
+
+    private static func lprojURL(forLocalization code: String) -> URL? {
+        let normalizedTarget = code
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "_", with: "-")
+
+        if let match = discoveredLprojURLs().first(where: {
+            $0.deletingPathExtension()
+                .lastPathComponent
+                .lowercased()
+                .replacingOccurrences(of: "_", with: "-") == normalizedTarget
+        }) {
+            return match
+        }
+        if let url = Bundle.module.url(forResource: code, withExtension: "lproj") {
+            return url
+        }
+        return nil
+    }
+
     private static func bundle(forLocalization code: String) -> Bundle? {
+        let cacheKey = code.lowercased()
         lock.lock()
-        if let cached = cachedBundles[code] {
+        if let cached = cachedBundles[cacheKey] {
             lock.unlock()
             return cached
         }
         lock.unlock()
 
-        guard let path = Bundle.module.path(forResource: code, ofType: "lproj"),
-              let lprojBundle = Bundle(path: path) else {
+        guard let url = lprojURL(forLocalization: code),
+              let lprojBundle = Bundle(url: url) else {
             return nil
         }
 
         lock.lock()
-        cachedBundles[code] = lprojBundle
+        cachedBundles[cacheKey] = lprojBundle
         lock.unlock()
         return lprojBundle
     }
