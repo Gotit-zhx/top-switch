@@ -5,6 +5,26 @@ All notable changes to **TopSwitch** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-07
+
+### Added
+- **自定义 Dock 图标显示开关**：在「通用与状态栏」新增「在程序坞中显示图标」开关（默认关闭），可随时在 Dock 中显示或隐藏应用图标。
+- **README 交互演示动画与新版截图**：新增桌面切换与 `⌥ Option` 切应用两个纯 CSS 矢量动画，并更新设置窗口、菜单栏卡片与权限引导截图。
+
+### Changed
+- **后台性能与资源占用深度优化**：
+  - 常驻 `CGEventTap` 仅监听滚轮事件，日常打字与点击零唤醒；`⌥ Option + 滚动` 应用切换交互 Tap 按需启停；
+  - 新增非菜单栏滚轮快速放行路径、定时器合并与前台应用切换节流，暂停状态下彻底停用全部 Tap 与定时器；
+  - 设置窗口、状态栏弹窗与权限引导窗全部改为懒加载并在关闭后立即释放，Release 构建自动执行 `strip -x` 裁剪符号体积。
+- **设置窗口与权限引导精简**：
+  - 将「退出 TopSwitch」从底部栏移至「通用与状态栏」，底部栏改为精简的 `TopSwitch vX.Y.Z` 与「恢复默认」；
+  - 精简权限引导窗口，移除多余提示文案并收紧窗口高度。
+- **文档全面重写**：优化中英文 README、使用指南、Homebrew 指南、安全说明与开发者文档。
+
+### Fixed
+- **修复点击状态栏图标拉起后台设置窗口的问题**：弹出状态栏卡片时不再激活其他后台窗口或切换桌面，并防止点击状态栏图标关闭弹窗时瞬间重开。
+- **修复版本号兜底显示**：移除设置窗口底部栏旧版本号硬编码兜底，直接读取 `Info.plist` 当前版本。
+
 ## [1.1.1] - 2026-12-07
 
 ### Fixed
