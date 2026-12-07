@@ -18,7 +18,11 @@ SIGN_IDENTITY="${TOPSWITCH_SIGN_IDENTITY:--}"
 SIGN_KEYCHAIN="${TOPSWITCH_SIGN_KEYCHAIN:-}"
 SIGN_REQUIREMENTS="${TOPSWITCH_SIGN_REQUIREMENTS:-}"
 
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+
 mkdir -p "$BUILD_DIR" "$SWIFT_MODULE_CACHE" "$CLANG_MODULE_CACHE"
+# 阻止 Spotlight 索引本地构建产物目录，避免系统 App 列表出现重复的 TopSwitch 图标
+touch "$BUILD_DIR/.metadata_never_index"
 rm -rf "$BUILD_DIR/AppIcon.iconset"
 
 ARCH_ARGS=()
@@ -89,6 +93,10 @@ fi
 
 /usr/bin/codesign "${CODESIGN_ARGS[@]}" "$APP_BUNDLE"
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
+
+if [[ -x "$LSREGISTER" ]]; then
+    "$LSREGISTER" -u "$APP_BUNDLE" >/dev/null 2>&1 || true
+fi
 
 echo ""
 echo "✅ 构建完成：$APP_BUNDLE"

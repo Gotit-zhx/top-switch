@@ -36,6 +36,13 @@ echo "==> 使用 hdiutil 生成压缩镜像 $DMG_PATH..."
 
 rm -rf "$STAGING_DIR"
 
+# 清理中间生成的 build/TopSwitch.app 并注销 LaunchServices，避免本地打包后在 App 列表出现重复图标
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+if [[ -x "$LSREGISTER" ]]; then
+    "$LSREGISTER" -u "$ROOT_DIR/build/TopSwitch.app" >/dev/null 2>&1 || true
+fi
+rm -rf "$ROOT_DIR/build/TopSwitch.app"
+
 echo "==> 计算 SHA-256 校验值..."
 (
     cd "$RELEASE_DIR"

@@ -2,6 +2,7 @@
 
 SWIFT_MODULE_CACHE := $(CURDIR)/.build/swift-module-cache
 CLANG_MODULE_CACHE := $(CURDIR)/.build/clang-cache
+LSREGISTER := /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
 build:
 	@./scripts/build_app.sh
@@ -19,10 +20,13 @@ run: build
 install: build
 	@rm -rf /Applications/TopSwitch.app
 	@cp -R build/TopSwitch.app /Applications/TopSwitch.app
+	@if [ -x "$(LSREGISTER)" ]; then "$(LSREGISTER)" -u "$(CURDIR)/build/TopSwitch.app" >/dev/null 2>&1 || true; fi
+	@rm -rf build/TopSwitch.app
 	@echo "✅ 已安装到 /Applications/TopSwitch.app"
 
 release:
 	@./scripts/package_release.sh "$(VERSION)"
 
 clean:
+	@if [ -x "$(LSREGISTER)" ]; then "$(LSREGISTER)" -u "$(CURDIR)/build/TopSwitch.app" >/dev/null 2>&1 || true; fi
 	@rm -rf .build build
