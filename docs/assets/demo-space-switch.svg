@@ -1,0 +1,395 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 316" width="460" height="316" role="img" aria-label="TopSwitch Space Switching Animation">
+  <defs>
+    <!-- Outer Card Background -->
+    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+
+    <!-- Desktop 1 Wallpaper: Ocean Blue -->
+    <linearGradient id="wp1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="52%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+
+    <!-- Desktop 2 Wallpaper: Indigo Twilight -->
+    <linearGradient id="wp2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="52%" stop-color="#4338CA"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+
+    <!-- Desktop 3 Wallpaper: Sunset Coral -->
+    <linearGradient id="wp3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="50%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#7E22CE"/>
+    </linearGradient>
+
+    <!-- Menu Bar Active Highlight -->
+    <linearGradient id="menuGlow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#007AFF"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+
+    <!-- Screen Clip -->
+    <clipPath id="screenClip">
+      <rect x="20" y="18" width="420" height="248" rx="12"/>
+    </clipPath>
+
+    <!-- Viewport Clip (below menu bar) -->
+    <clipPath id="viewportClip">
+      <path d="M 20 44 H 440 V 254 A 12 12 0 0 1 428 266 H 32 A 12 12 0 0 1 20 254 Z"/>
+    </clipPath>
+
+    <!-- Soft Shadow -->
+    <filter id="winShadow" x="-12%" y="-12%" width="124%" height="132%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#0F172A" flood-opacity="0.22"/>
+    </filter>
+    <filter id="cursorShadow" x="-30%" y="-20%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+
+  <style>
+    /* 8s Seamless Loop:
+       0-8%   : Cursor glides into menu bar (Space 1)
+       9-24%  : Scroll down -> Space 1 -> Space 2
+       33-48% : Scroll down -> Space 2 -> Space 3
+       57-72% : Scroll up   -> Space 3 -> Space 2
+       76-90% : Scroll up   -> Space 2 -> Space 1
+       90-100%: Cursor relaxes slightly
+    */
+
+    .spaces-track {
+      animation: slideSpaces 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes slideSpaces {
+      0%, 11%   { transform: translateX(0px); }
+      24%, 35%  { transform: translateX(-420px); }
+      48%, 59%  { transform: translateX(-840px); }
+      71%, 77%  { transform: translateX(-420px); }
+      89%, 100% { transform: translateX(0px); }
+    }
+
+    .cursor-group {
+      animation: moveCursor 8s ease-in-out infinite;
+    }
+
+    @keyframes moveCursor {
+      0%        { transform: translate(276px, 118px); }
+      8%, 89%   { transform: translate(234px, 31px); }
+      97%, 100% { transform: translate(276px, 118px); }
+    }
+
+    .menubar-active {
+      animation: menuBarPulse 8s ease-in-out infinite;
+    }
+
+    @keyframes menuBarPulse {
+      0%, 6%    { opacity: 0; }
+      9%, 88%   { opacity: 0.92; }
+      94%, 100% { opacity: 0; }
+    }
+
+    .ripple-ring {
+      animation: rippleBurst 8s ease-out infinite;
+    }
+
+    @keyframes rippleBurst {
+      0%, 9%    { transform: scale(0.35); opacity: 0; }
+      11%       { transform: scale(0.7); opacity: 0.9; }
+      18%       { transform: scale(2.1); opacity: 0; }
+      32%       { transform: scale(0.35); opacity: 0; }
+      35%       { transform: scale(0.7); opacity: 0.9; }
+      42%       { transform: scale(2.1); opacity: 0; }
+      56%       { transform: scale(0.35); opacity: 0; }
+      59%       { transform: scale(0.7); opacity: 0.9; }
+      66%       { transform: scale(2.1); opacity: 0; }
+      74%       { transform: scale(0.35); opacity: 0; }
+      77%       { transform: scale(0.7); opacity: 0.9; }
+      84%       { transform: scale(2.1); opacity: 0; }
+      100%      { transform: scale(0.35); opacity: 0; }
+    }
+
+    /* Scroll Down Badge (near cursor) */
+    .scroll-down-badge {
+      animation: showScrollDown 8s ease-out infinite;
+    }
+
+    @keyframes showScrollDown {
+      0%, 8%    { opacity: 0; transform: translateY(-3px); }
+      11%, 19%  { opacity: 1; transform: translateY(2px); }
+      23%, 32%  { opacity: 0; transform: translateY(-3px); }
+      35%, 43%  { opacity: 1; transform: translateY(2px); }
+      47%, 100% { opacity: 0; transform: translateY(-3px); }
+    }
+
+    /* Scroll Up Badge (near cursor) */
+    .scroll-up-badge {
+      animation: showScrollUp 8s ease-out infinite;
+    }
+
+    @keyframes showScrollUp {
+      0%, 56%   { opacity: 0; transform: translateY(3px); }
+      59%, 67%  { opacity: 1; transform: translateY(-2px); }
+      71%, 74%  { opacity: 0; transform: translateY(3px); }
+      77%, 85%  { opacity: 1; transform: translateY(-2px); }
+      89%, 100% { opacity: 0; transform: translateY(3px); }
+    }
+
+    /* Bottom Space Indicator Dots */
+    .dot-1 { animation: dot1Anim 8s ease-in-out infinite; }
+    .dot-2 { animation: dot2Anim 8s ease-in-out infinite; }
+    .dot-3 { animation: dot3Anim 8s ease-in-out infinite; }
+
+    @keyframes dot1Anim {
+      0%, 14%   { fill: #007AFF; opacity: 1; }
+      18%, 83%  { fill: #CBD5E1; opacity: 0.9; }
+      87%, 100% { fill: #007AFF; opacity: 1; }
+    }
+
+    @keyframes dot2Anim {
+      0%, 14%   { fill: #CBD5E1; opacity: 0.9; }
+      18%, 38%  { fill: #007AFF; opacity: 1; }
+      42%, 62%  { fill: #CBD5E1; opacity: 0.9; }
+      66%, 81%  { fill: #007AFF; opacity: 1; }
+      86%, 100% { fill: #CBD5E1; opacity: 0.9; }
+    }
+
+    @keyframes dot3Anim {
+      0%, 38%   { fill: #CBD5E1; opacity: 0.9; }
+      42%, 62%  { fill: #007AFF; opacity: 1; }
+      66%, 100% { fill: #CBD5E1; opacity: 0.9; }
+    }
+
+    /* Footer Wheel Pulse */
+    .wheel-tick-down { animation: wheelDown 8s ease-in-out infinite; }
+    .wheel-tick-up   { animation: wheelUp 8s ease-in-out infinite; }
+
+    @keyframes wheelDown {
+      0%, 8%    { opacity: 0.25; transform: translateY(0px); }
+      12%, 18%  { opacity: 1; transform: translateY(2.5px); }
+      22%, 32%  { opacity: 0.25; transform: translateY(0px); }
+      36%, 42%  { opacity: 1; transform: translateY(2.5px); }
+      46%, 100% { opacity: 0.25; transform: translateY(0px); }
+    }
+
+    @keyframes wheelUp {
+      0%, 56%   { opacity: 0.25; transform: translateY(0px); }
+      60%, 66%  { opacity: 1; transform: translateY(-2.5px); }
+      70%, 74%  { opacity: 0.25; transform: translateY(0px); }
+      78%, 84%  { opacity: 1; transform: translateY(-2.5px); }
+      88%, 100% { opacity: 0.25; transform: translateY(0px); }
+    }
+  </style>
+
+  <!-- Outer Card -->
+  <rect x="1" y="1" width="458" height="314" rx="18" fill="url(#cardBg)" stroke="#E2E8F0" stroke-width="1.2"/>
+
+  <!-- macOS Display Frame -->
+  <g clip-path="url(#screenClip)">
+    <!-- Screen Base -->
+    <rect x="20" y="18" width="420" height="248" fill="#0F172A"/>
+
+    <!-- Sliding Spaces Strip -->
+    <g clip-path="url(#viewportClip)">
+      <g class="spaces-track">
+        <!-- ==================== SPACE 1: Browser ==================== -->
+        <g transform="translate(20, 44)">
+          <rect x="0" y="0" width="420" height="222" fill="url(#wp1)"/>
+          <!-- Soft wallpaper light blobs -->
+          <circle cx="355" cy="42" r="88" fill="#7DD3FC" opacity="0.22"/>
+          <circle cx="52" cy="186" r="76" fill="#1D4ED8" opacity="0.32"/>
+
+          <!-- Space Pill -->
+          <rect x="12" y="10" width="66" height="19" rx="9.5" fill="#0F172A" opacity="0.34"/>
+          <text x="45" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">Desktop 1</text>
+
+          <!-- Light Browser Window -->
+          <g transform="translate(64, 34)" filter="url(#winShadow)">
+            <rect x="0" y="0" width="292" height="154" rx="10" fill="#FFFFFF"/>
+            <!-- Window Top Bar -->
+            <path d="M 10 0 H 282 A 10 10 0 0 1 292 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#F1F5F9"/>
+            <circle cx="14" cy="12" r="3.6" fill="#FF5F56"/>
+            <circle cx="26" cy="12" r="3.6" fill="#FFBD2E"/>
+            <circle cx="38" cy="12" r="3.6" fill="#27C93F"/>
+            <rect x="86" y="6" width="120" height="12" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.8"/>
+            <!-- Page Content -->
+            <rect x="18" y="38" width="110" height="10" rx="5" fill="#0F172A" opacity="0.82"/>
+            <rect x="18" y="55" width="176" height="6" rx="3" fill="#94A3B8" opacity="0.7"/>
+            <rect x="18" y="72" width="120" height="64" rx="8" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+            <rect x="30" y="86" width="54" height="7" rx="3.5" fill="#3B82F6"/>
+            <rect x="30" y="100" width="88" height="5" rx="2.5" fill="#93C5FD"/>
+            <rect x="30" y="111" width="70" height="5" rx="2.5" fill="#93C5FD"/>
+            <rect x="150" y="72" width="124" height="64" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+            <rect x="162" y="114" width="16" height="14" rx="3" fill="#93C5FD"/>
+            <rect x="184" y="102" width="16" height="26" rx="3" fill="#60A5FA"/>
+            <rect x="206" y="92" width="16" height="36" rx="3" fill="#3B82F6"/>
+            <rect x="228" y="84" width="16" height="44" rx="3" fill="#2563EB"/>
+          </g>
+        </g>
+
+        <!-- ==================== SPACE 2: Code Editor ==================== -->
+        <g transform="translate(440, 44)">
+          <rect x="0" y="0" width="420" height="222" fill="url(#wp2)"/>
+          <circle cx="70" cy="40" r="85" fill="#A5B4FC" opacity="0.22"/>
+          <circle cx="364" cy="186" r="80" fill="#312E81" opacity="0.38"/>
+
+          <!-- Space Pill -->
+          <rect x="12" y="10" width="66" height="19" rx="9.5" fill="#0F172A" opacity="0.34"/>
+          <text x="45" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">Desktop 2</text>
+
+          <!-- Dark Code Editor Window -->
+          <g transform="translate(56, 32)" filter="url(#winShadow)">
+            <rect x="0" y="0" width="308" height="156" rx="10" fill="#0F172A"/>
+            <path d="M 10 0 H 298 A 10 10 0 0 1 308 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#1E293B"/>
+            <circle cx="14" cy="12" r="3.6" fill="#FF5F56"/>
+            <circle cx="26" cy="12" r="3.6" fill="#FFBD2E"/>
+            <circle cx="38" cy="12" r="3.6" fill="#27C93F"/>
+            <rect x="108" y="7" width="92" height="10" rx="5" fill="#334155"/>
+            <!-- Sidebar -->
+            <rect x="0" y="24" width="66" height="132" fill="#172033"/>
+            <rect x="12" y="38" width="38" height="5" rx="2.5" fill="#475569"/>
+            <rect x="12" y="51" width="44" height="5" rx="2.5" fill="#38BDF8"/>
+            <rect x="12" y="64" width="34" height="5" rx="2.5" fill="#475569"/>
+            <rect x="12" y="77" width="40" height="5" rx="2.5" fill="#475569"/>
+            <!-- Syntax Lines -->
+            <rect x="82" y="38" width="42" height="6" rx="3" fill="#C084FC"/>
+            <rect x="130" y="38" width="76" height="6" rx="3" fill="#38BDF8"/>
+            <rect x="94" y="54" width="54" height="6" rx="3" fill="#94A3B8"/>
+            <rect x="154" y="54" width="68" height="6" rx="3" fill="#4ADE80"/>
+            <rect x="94" y="70" width="36" height="6" rx="3" fill="#F472B6"/>
+            <rect x="136" y="70" width="96" height="6" rx="3" fill="#E2E8F0" opacity="0.85"/>
+            <rect x="106" y="86" width="84" height="6" rx="3" fill="#FBBF24"/>
+            <rect x="196" y="86" width="52" height="6" rx="3" fill="#38BDF8"/>
+            <rect x="94" y="102" width="112" height="6" rx="3" fill="#64748B"/>
+            <rect x="82" y="118" width="60" height="6" rx="3" fill="#C084FC"/>
+            <rect x="148" y="118" width="90" height="6" rx="3" fill="#4ADE80"/>
+          </g>
+        </g>
+
+        <!-- ==================== SPACE 3: Design / Notes ==================== -->
+        <g transform="translate(860, 44)">
+          <rect x="0" y="0" width="420" height="222" fill="url(#wp3)"/>
+          <circle cx="342" cy="48" r="82" fill="#FDE68A" opacity="0.22"/>
+          <circle cx="72" cy="182" r="76" fill="#9D174D" opacity="0.28"/>
+
+          <!-- Space Pill -->
+          <rect x="12" y="10" width="66" height="19" rx="9.5" fill="#0F172A" opacity="0.34"/>
+          <text x="45" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">Desktop 3</text>
+
+          <!-- Warm Notes Window -->
+          <g transform="translate(72, 34)" filter="url(#winShadow)">
+            <rect x="0" y="0" width="276" height="154" rx="10" fill="#FFFBEB"/>
+            <path d="M 10 0 H 266 A 10 10 0 0 1 276 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#FEF3C7"/>
+            <circle cx="14" cy="12" r="3.6" fill="#FF5F56"/>
+            <circle cx="26" cy="12" r="3.6" fill="#FFBD2E"/>
+            <circle cx="38" cy="12" r="3.6" fill="#27C93F"/>
+            <!-- Checklist & Cards -->
+            <rect x="20" y="38" width="96" height="9" rx="4.5" fill="#92400E" opacity="0.85"/>
+            <circle cx="26" cy="64" r="5" fill="#F59E0B"/>
+            <rect x="38" y="61" width="128" height="6" rx="3" fill="#78350F" opacity="0.55"/>
+            <circle cx="26" cy="83" r="5" fill="#10B981"/>
+            <rect x="38" y="80" width="154" height="6" rx="3" fill="#78350F" opacity="0.55"/>
+            <circle cx="26" cy="102" r="5" fill="#F59E0B"/>
+            <rect x="38" y="99" width="108" height="6" rx="3" fill="#78350F" opacity="0.55"/>
+            <rect x="20" y="118" width="236" height="22" rx="6" fill="#FEF3C7"/>
+            <rect x="32" y="126" width="84" height="6" rx="3" fill="#D97706" opacity="0.7"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- Minimal Dock (anchored on screen) -->
+      <g transform="translate(154, 240)">
+        <rect x="0" y="0" width="152" height="20" rx="8" fill="#FFFFFF" opacity="0.28"/>
+        <rect x="10" y="4" width="12" height="12" rx="3.2" fill="#3B82F6"/>
+        <rect x="28" y="4" width="12" height="12" rx="3.2" fill="#0F172A"/>
+        <rect x="46" y="4" width="12" height="12" rx="3.2" fill="#F59E0B"/>
+        <rect x="64" y="4" width="12" height="12" rx="3.2" fill="#10B981"/>
+        <rect x="82" y="4" width="12" height="12" rx="3.2" fill="#EC4899"/>
+        <line x1="102" y1="5" x2="102" y2="15" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1"/>
+        <rect x="110" y="4" width="12" height="12" rx="3.2" fill="#64748B"/>
+        <rect x="128" y="4" width="12" height="12" rx="3.2" fill="#38BDF8"/>
+      </g>
+    </g>
+
+    <!-- ==================== TOP MENU BAR ==================== -->
+    <rect x="20" y="18" width="420" height="26" fill="#0F172A" opacity="0.72"/>
+    <!-- Active Blue Highlight when pointer enters -->
+    <rect class="menubar-active" x="20" y="18" width="420" height="26" fill="url(#menuGlow)"/>
+
+    <!-- Left Menu Bar Items -->
+    <circle cx="34" cy="31" r="4" fill="#FFFFFF" opacity="0.95"/>
+    <rect x="46" y="28.5" width="32" height="5" rx="2.5" fill="#FFFFFF" opacity="0.92"/>
+    <rect x="86" y="29" width="22" height="4" rx="2" fill="#FFFFFF" opacity="0.62"/>
+    <rect x="115" y="29" width="22" height="4" rx="2" fill="#FFFFFF" opacity="0.62"/>
+    <rect x="144" y="29" width="22" height="4" rx="2" fill="#FFFFFF" opacity="0.62"/>
+
+    <!-- Right Menu Bar Items (including TopSwitch icon) -->
+    <g transform="translate(362, 24)">
+      <rect x="0" y="0" width="16" height="14" rx="3.5" fill="#FFFFFF" opacity="0.22"/>
+      <rect x="5" y="2.2" width="6" height="1.5" rx="0.75" fill="#FFFFFF"/>
+      <rect x="6" y="5" width="4" height="7" rx="2" fill="#FFFFFF"/>
+    </g>
+    <rect x="385" y="28.5" width="16" height="5" rx="2.5" fill="#FFFFFF" opacity="0.75"/>
+    <rect x="407" y="28.5" width="22" height="5" rx="2.5" fill="#FFFFFF" opacity="0.92"/>
+
+    <!-- Scroll Ripple Ring on Menu Bar -->
+    <g transform="translate(234, 31)">
+      <circle class="ripple-ring" cx="0" cy="0" r="10" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    </g>
+
+    <!-- Scroll Direction Mini Badge (Down) -->
+    <g transform="translate(254, 49)">
+      <g class="scroll-down-badge">
+        <rect x="0" y="0" width="54" height="21" rx="10.5" fill="#0F172A" opacity="0.84"/>
+        <rect x="8" y="4.5" width="9" height="12" rx="4.5" fill="none" stroke="#FFFFFF" stroke-width="1.3"/>
+        <line x1="12.5" y1="7.5" x2="12.5" y2="11" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M 27 7 V 14 M 24 11.2 L 27 14.2 L 30 11.2" fill="none" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 38 10.5 H 46 M 43 7.8 L 46 10.5 L 43 13.2" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <!-- Scroll Direction Mini Badge (Up) -->
+    <g transform="translate(254, 49)">
+      <g class="scroll-up-badge">
+        <rect x="0" y="0" width="54" height="21" rx="10.5" fill="#0F172A" opacity="0.84"/>
+        <rect x="8" y="4.5" width="9" height="12" rx="4.5" fill="none" stroke="#FFFFFF" stroke-width="1.3"/>
+        <line x1="12.5" y1="7.5" x2="12.5" y2="11" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M 27 14 V 7 M 24 9.8 L 27 6.8 L 30 9.8" fill="none" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 46 10.5 H 38 M 41 7.8 L 38 10.5 L 41 13.2" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <!-- macOS Pointer Cursor -->
+    <g class="cursor-group" filter="url(#cursorShadow)">
+      <path d="M 0 0 L 0 16.5 L 3.8 13 L 6.6 18.8 L 9.1 17.6 L 6.3 11.8 L 11.5 11.8 Z" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- Crisp Screen Border -->
+  <rect x="20" y="18" width="420" height="248" rx="12" fill="none" stroke="#CBD5E1" stroke-width="1.2"/>
+
+  <!-- Bottom Control / Status Bar -->
+  <g transform="translate(22, 278)">
+    <!-- Left: Mouse Wheel Indicator -->
+    <g transform="translate(0, 2)">
+      <rect x="0" y="0" width="14" height="20" rx="7" fill="#FFFFFF" stroke="#64748B" stroke-width="1.4"/>
+      <line x1="7" y1="5" x2="7" y2="9.5" stroke="#007AFF" stroke-width="2" stroke-linecap="round"/>
+      <path class="wheel-tick-up" d="M 21 8 L 24 5 L 27 8" fill="none" stroke="#007AFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="wheel-tick-down" d="M 21 12.5 L 24 15.5 L 27 12.5" fill="none" stroke="#007AFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="35" y="14" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600" fill="#334155">Menu Bar + Scroll</text>
+    </g>
+
+    <!-- Right: 3 Space Dots -->
+    <g transform="translate(364, 12)">
+      <circle class="dot-1" cx="0" cy="0" r="4.2"/>
+      <circle class="dot-2" cx="16" cy="0" r="4.2"/>
+      <circle class="dot-3" cx="32" cy="0" r="4.2"/>
+    </g>
+  </g>
+</svg>
