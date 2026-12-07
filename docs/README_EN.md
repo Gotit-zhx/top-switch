@@ -13,7 +13,7 @@
 
 [简体中文](../README.md) | English
 
-[Install](#install) · [Preview](#preview) · [Quick Start](#quick-start) · [Docs](README.md)
+[Install](#install) · [Quick Start](#quick-start) · [Docs](README.md)
 
 </div>
 
@@ -46,40 +46,15 @@ It is a lightweight, offline utility written in Swift with no external dependenc
 
 - **Works across the whole menu bar**: Move your pointer anywhere along the top edge—no need to aim at a tiny icon. Supports multi-monitor setups (side-by-side or stacked), MacBook notch displays, and fullscreen app Spaces.
 - **Native `⌘ + Tab` app switching (`⌥ Option + Scroll`)**: Drives the real macOS App Switcher. Release `⌥` to switch, press `Esc` to cancel, or use `Q`, `H`, and mouse clicks just like usual. Outside the menu bar, `⌥ + Scroll` is left untouched so zooming in apps keeps working normally.
-- **Separate direction toggles**: Mouse wheel vertical, mouse wheel horizontal, trackpad vertical, and trackpad horizontal each have their own invert toggle. Space switching and `⌥ Option` app switching share the same direction settings.
+- **Separate direction settings for Spaces & Apps**: Space switching and App switching each have their own vertical/horizontal invert toggles for mouse wheel and trackpad.
+- **Customizable triggers & shortcuts with conflict detection**: Choose independently whether Space switching and App switching work with a direct scroll or require a held modifier key (or both, with one-click swap), plus customize the scroll-bypass modifier, cancel key (default `Esc`), and global Settings shortcut (default `⌃⌥⌘ ,`) with automatic internal and macOS system conflict checks.
 - **Built to avoid accidental switches**:
   - Stops at the leftmost and rightmost Space instead of bouncing back;
   - Ignores trackpad momentum and minor wheel bounce so one swipe moves one Space;
   - Won't fire when you scroll a page and your pointer drifts up into the menu bar;
   - Works alongside smooth-scrolling tools like LinearMouse and Mos.
-- **Quiet in the background**: Minimal CPU and memory footprint when idle. You can also hide the menu bar icon and open Preferences anytime with **`⌃⌥⌘ ,`**.
+- **Quiet in the background**: Minimal CPU and memory footprint when idle. Hide the menu bar icon or show TopSwitch in the Dock—whichever fits your setup.
 - **Offline and private**: No network requests, no analytics, and no keystroke logging. See [SECURITY.md](SECURITY.md).
-
----
-
-## Preview
-
-<table>
-  <tr>
-    <td align="center" width="56%" rowspan="2">
-      <img src="assets/settings-window.png" alt="TopSwitch Settings Window" width="420" />
-      <br />
-      <sub><strong>Settings Window</strong><br />Separate vertical/horizontal toggles for mouse and trackpad with a live direction preview</sub>
-    </td>
-    <td align="center" width="44%">
-      <img src="assets/popover-card.png" alt="TopSwitch Menu Bar Popover" width="248" />
-      <br />
-      <sub><strong>Menu Bar Popover</strong><br />Quick status check, pause toggle, and shortcut to Settings</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="44%">
-      <img src="assets/onboarding-sheet.png" alt="TopSwitch Accessibility Onboarding" width="300" />
-      <br />
-      <sub><strong>Accessibility Setup</strong><br />Open System Settings and toggle TopSwitch on—or drag the app icon straight in</sub>
-    </td>
-  </tr>
-</table>
 
 ---
 
