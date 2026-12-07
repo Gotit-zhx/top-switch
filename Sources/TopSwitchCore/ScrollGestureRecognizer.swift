@@ -124,6 +124,19 @@ public final class ScrollGestureRecognizer {
 
     public init() {}
 
+    /// 是否正在追踪源于顶部菜单栏的手势/惯性尾波（用于 EventTap 菜单栏外极速短路）
+    public var hasActiveMenuBarTracking: Bool {
+        gestureOrigin == .menuBar
+            || lastEndedGestureWasMenuBar
+            || appGestureOrigin == .menuBar
+            || lastEndedAppGestureWasMenuBar
+    }
+
+    /// 当前是否已锁定为菜单栏外起手的连续手势（用于 120Hz 普通网页滚动零开销短路）
+    public var isTrackingOutsideMenuBarGesture: Bool {
+        gestureOrigin == .outsideMenuBar && !hasActiveMenuBarTracking
+    }
+
     public func reset() {
         gestureOrigin = .unknown
         lastEndedGestureWasMenuBar = false

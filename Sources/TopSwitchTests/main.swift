@@ -236,6 +236,8 @@ runTest("Swipe: window-to-menubar drift does NOT accidentally switch spaces") {
         recognizer.process(ScrollSample(timestamp: 3.0, scrollingDeltaY: -10, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, isInMenuBar: false), config: config),
         .passThrough
     )
+    try expectTrue(recognizer.isTrackingOutsideMenuBarGesture, "outside gesture should enable fast-path skip")
+    try expectFalse(recognizer.hasActiveMenuBarTracking, "outside gesture must not mark menu bar tracking")
     // Cursor drifts up into menu bar mid-scroll -> must STILL pass through!
     try expectEqual(
         recognizer.process(ScrollSample(timestamp: 3.02, scrollingDeltaY: -30, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, isInMenuBar: true), config: config),
@@ -246,6 +248,7 @@ runTest("Swipe: window-to-menubar drift does NOT accidentally switch spaces") {
         recognizer.process(ScrollSample(timestamp: 3.05, scrollingDeltaY: 0, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 8, isInMenuBar: true), config: config),
         .passThrough
     )
+    try expectFalse(recognizer.isTrackingOutsideMenuBarGesture, "ended gesture clears outside tracking")
     try expectEqual(
         recognizer.process(ScrollSample(timestamp: 3.07, scrollingDeltaY: -30, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, momentumPhaseRaw: 4, isInMenuBar: true), config: config),
         .passThrough
