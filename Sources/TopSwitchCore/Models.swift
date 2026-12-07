@@ -61,8 +61,10 @@ public enum AppSwitchDirection: String, Equatable, Sendable {
 /// 不可变识别器配置快照，供 CGEventTap 线程安全读取
 public struct RecognizerConfig: Equatable, Sendable {
     public var isEnabled: Bool
-    public var invertWheelDirection: Bool
-    public var invertSwipeDirection: Bool
+    public var invertWheelVertical: Bool
+    public var invertWheelHorizontal: Bool
+    public var invertSwipeVertical: Bool
+    public var invertSwipeHorizontal: Bool
     public var wheelCooldownSeconds: TimeInterval
     public var swipeThresholdPt: Double
     public var consumeScrollEvent: Bool
@@ -76,8 +78,10 @@ public struct RecognizerConfig: Equatable, Sendable {
 
     public init(
         isEnabled: Bool = true,
-        invertWheelDirection: Bool = false,
-        invertSwipeDirection: Bool = false,
+        invertWheelVertical: Bool = false,
+        invertWheelHorizontal: Bool = false,
+        invertSwipeVertical: Bool = false,
+        invertSwipeHorizontal: Bool = false,
         wheelCooldownSeconds: TimeInterval = RecognizerConfig.defaultWheelCooldownSeconds,
         swipeThresholdPt: Double = RecognizerConfig.defaultSwipeThresholdPt,
         consumeScrollEvent: Bool = true,
@@ -85,8 +89,10 @@ public struct RecognizerConfig: Equatable, Sendable {
         optionScrollSwitchesApps: Bool = true
     ) {
         self.isEnabled = isEnabled
-        self.invertWheelDirection = invertWheelDirection
-        self.invertSwipeDirection = invertSwipeDirection
+        self.invertWheelVertical = invertWheelVertical
+        self.invertWheelHorizontal = invertWheelHorizontal
+        self.invertSwipeVertical = invertSwipeVertical
+        self.invertSwipeHorizontal = invertSwipeHorizontal
         self.wheelCooldownSeconds = Self.clamp(wheelCooldownSeconds, to: Self.wheelCooldownRange)
         self.swipeThresholdPt = Self.clamp(swipeThresholdPt, to: Self.swipeThresholdRange)
         self.consumeScrollEvent = consumeScrollEvent
@@ -103,8 +109,12 @@ public struct RecognizerConfig: Equatable, Sendable {
 public final class TopSwitchSettings: ObservableObject {
     private enum Keys {
         static let isEnabled = "topswitch.isEnabled"
-        static let invertWheelDirection = "topswitch.invertWheelDirection"
-        static let invertSwipeDirection = "topswitch.invertSwipeDirection"
+        static let legacyInvertWheelDirection = "topswitch.invertWheelDirection"
+        static let legacyInvertSwipeDirection = "topswitch.invertSwipeDirection"
+        static let invertWheelVertical = "topswitch.invertWheelVertical"
+        static let invertWheelHorizontal = "topswitch.invertWheelHorizontal"
+        static let invertSwipeVertical = "topswitch.invertSwipeVertical"
+        static let invertSwipeHorizontal = "topswitch.invertSwipeHorizontal"
         static let wheelCooldownSeconds = "topswitch.wheelCooldownSeconds"
         static let swipeThresholdPt = "topswitch.swipeThresholdPt"
         static let consumeScrollEvent = "topswitch.consumeScrollEvent"
@@ -125,16 +135,30 @@ public final class TopSwitchSettings: ObservableObject {
         }
     }
 
-    @Published public var invertWheelDirection: Bool {
+    @Published public var invertWheelVertical: Bool {
         didSet {
-            defaults.set(invertWheelDirection, forKey: Keys.invertWheelDirection)
+            defaults.set(invertWheelVertical, forKey: Keys.invertWheelVertical)
             syncSnapshot()
         }
     }
 
-    @Published public var invertSwipeDirection: Bool {
+    @Published public var invertWheelHorizontal: Bool {
         didSet {
-            defaults.set(invertSwipeDirection, forKey: Keys.invertSwipeDirection)
+            defaults.set(invertWheelHorizontal, forKey: Keys.invertWheelHorizontal)
+            syncSnapshot()
+        }
+    }
+
+    @Published public var invertSwipeVertical: Bool {
+        didSet {
+            defaults.set(invertSwipeVertical, forKey: Keys.invertSwipeVertical)
+            syncSnapshot()
+        }
+    }
+
+    @Published public var invertSwipeHorizontal: Bool {
+        didSet {
+            defaults.set(invertSwipeHorizontal, forKey: Keys.invertSwipeHorizontal)
             syncSnapshot()
         }
     }
@@ -200,8 +224,12 @@ public final class TopSwitchSettings: ObservableObject {
         self.defaults = userDefaults
 
         let initialEnabled = userDefaults.object(forKey: Keys.isEnabled) as? Bool ?? true
-        let initialInvertWheel = userDefaults.object(forKey: Keys.invertWheelDirection) as? Bool ?? false
-        let initialInvertSwipe = userDefaults.object(forKey: Keys.invertSwipeDirection) as? Bool ?? false
+        let legacyWheel = userDefaults.object(forKey: Keys.legacyInvertWheelDirection) as? Bool ?? false
+        let legacySwipe = userDefaults.object(forKey: Keys.legacyInvertSwipeDirection) as? Bool ?? false
+        let initialInvertWheelVertical = userDefaults.object(forKey: Keys.invertWheelVertical) as? Bool ?? legacyWheel
+        let initialInvertWheelHorizontal = userDefaults.object(forKey: Keys.invertWheelHorizontal) as? Bool ?? legacyWheel
+        let initialInvertSwipeVertical = userDefaults.object(forKey: Keys.invertSwipeVertical) as? Bool ?? legacySwipe
+        let initialInvertSwipeHorizontal = userDefaults.object(forKey: Keys.invertSwipeHorizontal) as? Bool ?? legacySwipe
         let initialCooldown = userDefaults.object(forKey: Keys.wheelCooldownSeconds) as? Double ?? RecognizerConfig.defaultWheelCooldownSeconds
         let initialThreshold = userDefaults.object(forKey: Keys.swipeThresholdPt) as? Double ?? RecognizerConfig.defaultSwipeThresholdPt
         let initialConsume = userDefaults.object(forKey: Keys.consumeScrollEvent) as? Bool ?? true
@@ -212,8 +240,10 @@ public final class TopSwitchSettings: ObservableObject {
 
         let initialConfig = RecognizerConfig(
             isEnabled: initialEnabled,
-            invertWheelDirection: initialInvertWheel,
-            invertSwipeDirection: initialInvertSwipe,
+            invertWheelVertical: initialInvertWheelVertical,
+            invertWheelHorizontal: initialInvertWheelHorizontal,
+            invertSwipeVertical: initialInvertSwipeVertical,
+            invertSwipeHorizontal: initialInvertSwipeHorizontal,
             wheelCooldownSeconds: initialCooldown,
             swipeThresholdPt: initialThreshold,
             consumeScrollEvent: initialConsume,
@@ -223,8 +253,10 @@ public final class TopSwitchSettings: ObservableObject {
 
         self.cachedConfig = initialConfig
         self.isEnabled = initialConfig.isEnabled
-        self.invertWheelDirection = initialConfig.invertWheelDirection
-        self.invertSwipeDirection = initialConfig.invertSwipeDirection
+        self.invertWheelVertical = initialConfig.invertWheelVertical
+        self.invertWheelHorizontal = initialConfig.invertWheelHorizontal
+        self.invertSwipeVertical = initialConfig.invertSwipeVertical
+        self.invertSwipeHorizontal = initialConfig.invertSwipeHorizontal
         self.wheelCooldownSeconds = initialConfig.wheelCooldownSeconds
         self.swipeThresholdPt = initialConfig.swipeThresholdPt
         self.consumeScrollEvent = initialConfig.consumeScrollEvent
@@ -244,8 +276,10 @@ public final class TopSwitchSettings: ObservableObject {
     public func resetToDefaults() {
         let defaultsConfig = RecognizerConfig()
         isEnabled = defaultsConfig.isEnabled
-        invertWheelDirection = defaultsConfig.invertWheelDirection
-        invertSwipeDirection = defaultsConfig.invertSwipeDirection
+        invertWheelVertical = defaultsConfig.invertWheelVertical
+        invertWheelHorizontal = defaultsConfig.invertWheelHorizontal
+        invertSwipeVertical = defaultsConfig.invertSwipeVertical
+        invertSwipeHorizontal = defaultsConfig.invertSwipeHorizontal
         wheelCooldownSeconds = defaultsConfig.wheelCooldownSeconds
         swipeThresholdPt = defaultsConfig.swipeThresholdPt
         consumeScrollEvent = defaultsConfig.consumeScrollEvent
@@ -258,8 +292,10 @@ public final class TopSwitchSettings: ObservableObject {
     private func syncSnapshot() {
         let next = RecognizerConfig(
             isEnabled: isEnabled,
-            invertWheelDirection: invertWheelDirection,
-            invertSwipeDirection: invertSwipeDirection,
+            invertWheelVertical: invertWheelVertical,
+            invertWheelHorizontal: invertWheelHorizontal,
+            invertSwipeVertical: invertSwipeVertical,
+            invertSwipeHorizontal: invertSwipeHorizontal,
             wheelCooldownSeconds: wheelCooldownSeconds,
             swipeThresholdPt: swipeThresholdPt,
             consumeScrollEvent: consumeScrollEvent,

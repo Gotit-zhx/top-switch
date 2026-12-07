@@ -43,7 +43,7 @@ struct SettingsWindowView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             harmoniousBottomBar
         }
-        .frame(width: 480, height: 600)
+        .frame(width: 480, height: 640)
     }
 
     // MARK: - Section 1: 顶部应用概览
@@ -101,13 +101,15 @@ struct SettingsWindowView: View {
         }
     }
 
-    // MARK: - Section 2: 方向映射（桌面切换与应用切换共用）
+    // MARK: - Section 2: 方向映射（桌面切换与应用切换共用，鼠标与触控板各自支持上下/左右独立反转）
 
     private var directionSection: some View {
         Section("方向映射") {
             DirectionMappingVisualizer(
-                invertWheel: settings.invertWheelDirection,
-                invertSwipe: settings.invertSwipeDirection,
+                invertWheelVertical: settings.invertWheelVertical,
+                invertWheelHorizontal: settings.invertWheelHorizontal,
+                invertSwipeVertical: settings.invertSwipeVertical,
+                invertSwipeHorizontal: settings.invertSwipeHorizontal,
                 compact: false,
                 primaryTarget: "左桌面 / 上一个",
                 secondaryTarget: "右桌面 / 下一个"
@@ -117,17 +119,33 @@ struct SettingsWindowView: View {
             settingsToggleRow(
                 symbol: "computermouse.fill",
                 tint: .blue,
-                title: "反转鼠标滚轮方向",
+                title: "鼠标上下滚动反转",
                 subtitle: "调换鼠标滚轮向上与向下滚动的切换方向",
-                isOn: $settings.invertWheelDirection
+                isOn: $settings.invertWheelVertical
+            )
+
+            settingsToggleRow(
+                symbol: "arrow.left.arrow.right",
+                tint: .blue,
+                title: "鼠标左右滚动反转",
+                subtitle: "调换鼠标横向滚轮或左右拨动时的切换方向",
+                isOn: $settings.invertWheelHorizontal
             )
 
             settingsToggleRow(
                 symbol: "hand.draw.fill",
                 tint: .indigo,
-                title: "反转触控板与手势方向",
-                subtitle: "调换触控板双指滑动的切换方向",
-                isOn: $settings.invertSwipeDirection
+                title: "触控板上下滑动反转",
+                subtitle: "调换触控板双指向上与向下滑动的切换方向",
+                isOn: $settings.invertSwipeVertical
+            )
+
+            settingsToggleRow(
+                symbol: "arrow.left.arrow.right",
+                tint: .indigo,
+                title: "触控板左右滑动反转",
+                subtitle: "调换触控板双指向左与向右滑动的切换方向",
+                isOn: $settings.invertSwipeHorizontal
             )
         }
     }

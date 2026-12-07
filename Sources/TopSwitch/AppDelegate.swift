@@ -50,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingOpenSettingsAfterAuth: Bool = false
     private var cancellables = Set<AnyCancellable>()
     private var screenObserver: NSObjectProtocol?
-    private var spaceObserver: NSObjectProtocol?
+    private var workspaceObservers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -95,9 +95,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let screenObserver = screenObserver {
             NotificationCenter.default.removeObserver(screenObserver)
         }
-        if let spaceObserver = spaceObserver {
-            NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver)
+        for observer in workspaceObservers {
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
         }
+        workspaceObservers.removeAll()
     }
 
     private func setupMainMenu() {
@@ -372,7 +373,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 )
             )
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 480, height: 600),
+                contentRect: NSRect(x: 0, y: 0, width: 480, height: 640),
                 styleMask: [.titled, .closable, .miniaturizable],
                 backing: .buffered,
                 defer: false
@@ -406,14 +407,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.activeSpaceDidChangeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.refreshMenuBarRegions()
+        let wsCenter = NSWorkspace.shared.notificationCenter
+
+        workspaceObservers.append(
+            wsCenter.addObserver(
+                forName: NSWorkspace.activeSpaceDidChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.refreshMenuBarRegions()
+                }
             }
+        )
+
+        // 切到任意前台应用（例如开启独立平滑滚动规则的 Edge / Chrome）时，检查 Tap 健康与优先级
+        workspaceObservers.append(
+            wsCenter.addObserver(
+                forName: NSWorkspace.didActivateApplicationNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in
+                    self?.eventTapService.ensureHealthyAndPrioritized()
+                }
+            }
+        )
+
+        // 系统睡眠唤醒、亮屏、会话切回后，其他鼠标工具的 Watchdog 可能会重建并抢占 .cghidEventTap 头部；
+        // 延迟两次自检可确保 TopSwitch 稳定恢复健康与头插优先级。
+        let wakeNotifications: [Notification.Name] = [
+            NSWorkspace.didWakeNotification,
+            NSWorkspace.screensDidWakeNotification,
+            NSWorkspace.sessionDidBecomeActiveNotification
+        ]
+        for name in wakeNotifications {
+            workspaceObservers.append(
+                wsCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    Task { @MainActor in
+                        self?.handleSystemWakeOrSessionActive()
+                    }
+                }
+            )
+        }
+    }
+
+    private func handleSystemWakeOrSessionActive() {
+        refreshMenuBarRegions()
+        eventTapService.ensureHealthyAndPrioritized(forceReinstall: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            self?.refreshMenuBarRegions()
+            self?.eventTapService.ensureHealthyAndPrioritized(forceReinstall: true)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in
+            self?.eventTapService.ensureHealthyAndPrioritized(forceReinstall: false)
         }
     }
 

@@ -233,10 +233,12 @@ struct KeycapComboBadge: View {
     }
 }
 
-/// 双栏可视化方向映射预览组件（同时支持桌面切换与 Option 应用切换）
+/// 双栏可视化方向映射预览组件（同时展示鼠标与触控板各自的上下/左右方向映射）
 struct DirectionMappingVisualizer: View {
-    let invertWheel: Bool
-    let invertSwipe: Bool
+    let invertWheelVertical: Bool
+    let invertWheelHorizontal: Bool
+    let invertSwipeVertical: Bool
+    let invertSwipeHorizontal: Bool
     let compact: Bool
     var primaryTarget: String = "左桌面"
     var secondaryTarget: String = "右桌面"
@@ -246,14 +248,17 @@ struct DirectionMappingVisualizer: View {
             mappingColumn(
                 title: "鼠标滚轮",
                 symbol: "computermouse",
-                firstAction: "上滚",
-                firstArrow: "arrow.up",
-                firstTarget: invertWheel ? secondaryTarget : primaryTarget,
-                secondAction: "下滚",
-                secondArrow: "arrow.down",
-                secondTarget: invertWheel ? primaryTarget : secondaryTarget
+                verticalActions: (
+                    ("上滚", "arrow.up", invertWheelVertical ? secondaryTarget : primaryTarget),
+                    ("下滚", "arrow.down", invertWheelVertical ? primaryTarget : secondaryTarget)
+                ),
+                horizontalActions: (
+                    ("左滚", "arrow.left", invertWheelHorizontal ? secondaryTarget : primaryTarget),
+                    ("右滚", "arrow.right", invertWheelHorizontal ? primaryTarget : secondaryTarget)
+                )
             )
-            .animation(.spring(response: 0.26, dampingFraction: 0.82), value: invertWheel)
+            .animation(.spring(response: 0.26, dampingFraction: 0.82), value: invertWheelVertical)
+            .animation(.spring(response: 0.26, dampingFraction: 0.82), value: invertWheelHorizontal)
 
             Rectangle()
                 .fill(Color.primary.opacity(0.08))
@@ -263,14 +268,17 @@ struct DirectionMappingVisualizer: View {
             mappingColumn(
                 title: "触控板手势",
                 symbol: "hand.draw",
-                firstAction: "左滑",
-                firstArrow: "arrow.left",
-                firstTarget: invertSwipe ? secondaryTarget : primaryTarget,
-                secondAction: "右滑",
-                secondArrow: "arrow.right",
-                secondTarget: invertSwipe ? primaryTarget : secondaryTarget
+                verticalActions: (
+                    ("上滑", "arrow.up", invertSwipeVertical ? secondaryTarget : primaryTarget),
+                    ("下滑", "arrow.down", invertSwipeVertical ? primaryTarget : secondaryTarget)
+                ),
+                horizontalActions: (
+                    ("左滑", "arrow.left", invertSwipeHorizontal ? secondaryTarget : primaryTarget),
+                    ("右滑", "arrow.right", invertSwipeHorizontal ? primaryTarget : secondaryTarget)
+                )
             )
-            .animation(.spring(response: 0.26, dampingFraction: 0.82), value: invertSwipe)
+            .animation(.spring(response: 0.26, dampingFraction: 0.82), value: invertSwipeVertical)
+            .animation(.spring(response: 0.26, dampingFraction: 0.82), value: invertSwipeHorizontal)
         }
         .padding(.vertical, compact ? 8 : 10)
         .background(
@@ -286,14 +294,10 @@ struct DirectionMappingVisualizer: View {
     private func mappingColumn(
         title: String,
         symbol: String,
-        firstAction: String,
-        firstArrow: String,
-        firstTarget: String,
-        secondAction: String,
-        secondArrow: String,
-        secondTarget: String
+        verticalActions: ((String, String, String), (String, String, String)),
+        horizontalActions: ((String, String, String), (String, String, String))
     ) -> some View {
-        VStack(alignment: .leading, spacing: compact ? 5 : 6) {
+        VStack(alignment: .leading, spacing: compact ? 4 : 5) {
             HStack(spacing: 4) {
                 Image(systemName: symbol)
                     .font(.system(size: compact ? 10 : 11, weight: .medium))
@@ -302,9 +306,18 @@ struct DirectionMappingVisualizer: View {
                     .font(.system(size: compact ? 10.5 : 11.5, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
+            .padding(.bottom, 1)
 
-            mappingRow(action: firstAction, arrow: firstArrow, target: firstTarget)
-            mappingRow(action: secondAction, arrow: secondArrow, target: secondTarget)
+            mappingRow(action: verticalActions.0.0, arrow: verticalActions.0.1, target: verticalActions.0.2)
+            mappingRow(action: verticalActions.1.0, arrow: verticalActions.1.1, target: verticalActions.1.2)
+
+            Rectangle()
+                .fill(Color.primary.opacity(0.06))
+                .frame(height: 0.5)
+                .padding(.vertical, 2)
+
+            mappingRow(action: horizontalActions.0.0, arrow: horizontalActions.0.1, target: horizontalActions.0.2)
+            mappingRow(action: horizontalActions.1.0, arrow: horizontalActions.1.1, target: horizontalActions.1.2)
         }
         .padding(.horizontal, compact ? 10 : 14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -325,6 +338,7 @@ struct DirectionMappingVisualizer: View {
             Text(target)
                 .font(.system(size: compact ? 11 : 12, weight: .medium))
                 .foregroundStyle(.primary)
+                .lineLimit(1)
         }
     }
 }

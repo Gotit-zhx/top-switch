@@ -5,6 +5,19 @@ All notable changes to **TopSwitch** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-07
+
+### Added
+- **鼠标与触控板各自独立的上下 / 左右反转开关**：
+  - 将方向反转拆分为 4 个独立选项：「鼠标上下滚动反转」「鼠标左右滚动反转」「触控板上下滑动反转」「触控板左右滑动反转」，桌面切换与 `⌥ Option + 滚动` 应用切换按设备与轴向独立生效，并自动兼容迁移旧版配置；
+  - 设置窗口顶部方向映射卡片同步实时展示鼠标与触控板各自的上下及左右切换方向。
+
+### Fixed
+- **彻底修复打开 Edge 等开启第三方平滑滚动规则的应用时功能失效的问题**：
+  - 新增 `EventTapOrderInspector` 与定时/唤醒/切换应用自检机制，在系统睡眠唤醒、会话切回或第三方鼠标工具（如 LinearMouse / Mos）重建并抢占 `.cghidEventTap` 头部后自动恢复监听健康与头插优先级（内置防震荡冷却与自校验）；
+  - 新增仅监听滚轮的 `.cgSessionEventTap` 兜底链路与无侵入纳秒时间戳去重，避免直接向 Session 层投递合成平滑滚轮事件时漏接；
+  - 为软件合成平滑滚轮增加独立阈值上限与首波惯性单次补触发保护，解决高触控板阈值下轻拨鼠标滚轮无法触发切屏的问题（真实硬件触控板仍严格过滤惯性阶段，避免连切）。
+
 ## [1.0.2] - 2026-12-05
 
 ### Fixed

@@ -295,17 +295,20 @@ public final class SystemSpaceSwitcher: SpaceSwitching, @unchecked Sendable {
             runningFlags.insert(modMask)
             if let modDown = CGEvent(keyboardEventSource: source, virtualKey: modKey, keyDown: true) {
                 modDown.flags = runningFlags
+                modDown.setIntegerValueField(.eventSourceUserData, value: NativeAppSwitcher.syntheticEventUserData)
                 modDown.post(tap: .cghidEventTap)
             }
         }
 
         if let keyDown = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true) {
             keyDown.flags = targetFlags
+            keyDown.setIntegerValueField(.eventSourceUserData, value: NativeAppSwitcher.syntheticEventUserData)
             keyDown.post(tap: .cghidEventTap)
         }
 
         if let keyUp = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false) {
             keyUp.flags = targetFlags
+            keyUp.setIntegerValueField(.eventSourceUserData, value: NativeAppSwitcher.syntheticEventUserData)
             keyUp.post(tap: .cghidEventTap)
         }
 
@@ -313,6 +316,7 @@ public final class SystemSpaceSwitcher: SpaceSwitching, @unchecked Sendable {
             runningFlags.remove(modMask)
             if let modUp = CGEvent(keyboardEventSource: source, virtualKey: modKey, keyDown: false) {
                 modUp.flags = runningFlags
+                modUp.setIntegerValueField(.eventSourceUserData, value: NativeAppSwitcher.syntheticEventUserData)
                 modUp.post(tap: .cghidEventTap)
             }
         }

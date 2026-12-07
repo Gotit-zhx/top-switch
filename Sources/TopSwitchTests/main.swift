@@ -158,7 +158,7 @@ runTest("Wheel: consistent direction across discrete (isInverted=true) and smoot
 
 runTest("Wheel: inverted direction setting, slow notch fixedPt fallback, and cooldown") {
     let recognizer = ScrollGestureRecognizer()
-    let config = RecognizerConfig(invertWheelDirection: true, wheelCooldownSeconds: 0.25)
+    let config = RecognizerConfig(invertWheelVertical: true, wheelCooldownSeconds: 0.25)
 
     // Slow notch: scrollingDeltaY == 0, fixedPtDeltaY == 0.1 (physical UP -> inverted -> .right)
     let first = ScrollSample(timestamp: 10.0, scrollingDeltaY: 0, fixedPtDeltaY: 0.1, isContinuous: false, isDirectionInvertedFromDevice: false, isInMenuBar: true)
@@ -219,7 +219,7 @@ runTest("Swipe: trackpad two-finger LEFT -> left, RIGHT -> right (Natural ON & O
 
 runTest("Swipe: vertical two-finger scroll and inverted swipe toggle") {
     let recognizer = ScrollGestureRecognizer()
-    let config = RecognizerConfig(invertSwipeDirection: true, swipeThresholdPt: 18.0)
+    let config = RecognizerConfig(invertSwipeVertical: true, swipeThresholdPt: 18.0)
 
     // Natural ON: fingers move UP -> scrollingDeltaY < 0 -> physicalY > 0 -> default .left, inverted -> .right
     _ = recognizer.process(ScrollSample(timestamp: 2.0, scrollingDeltaY: -10, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, isInMenuBar: true), config: config)
@@ -348,7 +348,12 @@ runTest("Behavior: Option bypass (when app switcher disabled), disabled toggle, 
 
 runTest("AppSwitcher: Option + wheel shares unified wheel inversion with Space switching") {
     let recognizer = ScrollGestureRecognizer()
-    let config = RecognizerConfig(invertWheelDirection: false, invertSwipeDirection: true, optionScrollSwitchesApps: true)
+    let config = RecognizerConfig(
+        invertWheelVertical: false,
+        invertSwipeVertical: true,
+        invertSwipeHorizontal: true,
+        optionScrollSwitchesApps: true
+    )
 
     // Wheel DOWN (deltaY < 0) -> .next (swipe inversion MUST NOT affect mouse wheel)
     let down = ScrollSample(timestamp: 1.0, scrollingDeltaY: -3.0, isContinuous: false, isDirectionInvertedFromDevice: true, optionKeyHeld: true, isInMenuBar: true)
@@ -362,12 +367,12 @@ runTest("AppSwitcher: Option + wheel shares unified wheel inversion with Space s
     let up = ScrollSample(timestamp: 1.15, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: true, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
     try expectEqual(recognizer.process(up, config: config), .stepAppSwitcher(.previous, consume: true))
 
-    // Unified invertWheelDirection = true swaps BOTH Space (.left -> .right) and AppSwitcher (.previous -> .next)
-    let invertedWheelConfig = RecognizerConfig(invertWheelDirection: true, invertSwipeDirection: false, optionScrollSwitchesApps: true)
+    // Unified invertWheelVertical = true swaps BOTH Space (.left -> .right) and AppSwitcher (.previous -> .next)
+    let invertedWheelConfig = RecognizerConfig(invertWheelVertical: true, optionScrollSwitchesApps: true)
     let upInverted = ScrollSample(timestamp: 1.30, scrollingDeltaY: 3.0, isContinuous: false, isDirectionInvertedFromDevice: false, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
     try expectEqual(recognizer.process(upInverted, config: invertedWheelConfig), .stepAppSwitcher(.next, consume: true))
 
-    // Phaseless continuous smooth wheel follows unified invertWheelDirection with anti-overshoot pacing
+    // Phaseless continuous smooth wheel follows unified invertWheelVertical with anti-overshoot pacing
     let smoothWheelUp = ScrollSample(timestamp: 2.10, scrollingDeltaY: 36.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 0, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true)
     try expectEqual(recognizer.process(smoothWheelUp, config: invertedWheelConfig), .stepAppSwitcher(.next, consume: true))
 
@@ -391,9 +396,16 @@ runTest("AppSwitcher: outside menu bar passes through unless session is already 
 
 runTest("AppSwitcher: continuous trackpad multi-step scrubbing, unified swipe inversion, and momentum filtering") {
     let recognizer = ScrollGestureRecognizer()
-    let config = RecognizerConfig(invertWheelDirection: true, invertSwipeDirection: false, swipeThresholdPt: 20.0, optionScrollSwitchesApps: true)
+    let config = RecognizerConfig(
+        invertWheelVertical: true,
+        invertWheelHorizontal: true,
+        invertSwipeVertical: false,
+        invertSwipeHorizontal: true,
+        swipeThresholdPt: 20.0,
+        optionScrollSwitchesApps: true
+    )
 
-    // Natural ON: dragging fingers DOWN gives scrollingDeltaY > 0 -> physicalY < 0 -> .next (wheel inversion must NOT flip phased trackpad)
+    // Natural ON: dragging fingers DOWN gives scrollingDeltaY > 0 -> physicalY < 0 -> .next (wheel/horizontal inversion must NOT flip vertical trackpad)
     try expectEqual(
         recognizer.process(ScrollSample(timestamp: 3.00, scrollingDeltaY: 10, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, optionKeyHeld: true, isInMenuBar: true), config: config),
         .consumeOnly
@@ -413,8 +425,8 @@ runTest("AppSwitcher: continuous trackpad multi-step scrubbing, unified swipe in
         .consumeOnly
     )
 
-    // Phased trackpad with unified invertSwipeDirection = true flips DOWN -> .previous
-    let invertedSwipeConfig = RecognizerConfig(invertWheelDirection: false, invertSwipeDirection: true, swipeThresholdPt: 20.0, optionScrollSwitchesApps: true)
+    // Phased trackpad with invertSwipeVertical = true flips DOWN -> .previous
+    let invertedSwipeConfig = RecognizerConfig(invertSwipeVertical: true, swipeThresholdPt: 20.0, optionScrollSwitchesApps: true)
     _ = recognizer.process(ScrollSample(timestamp: 3.50, scrollingDeltaY: 0, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: invertedSwipeConfig)
     try expectEqual(
         recognizer.process(ScrollSample(timestamp: 3.52, scrollingDeltaY: 22, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, optionKeyHeld: true, isInMenuBar: true, isAppSwitchSessionActive: true), config: invertedSwipeConfig),
@@ -424,18 +436,31 @@ runTest("AppSwitcher: continuous trackpad multi-step scrubbing, unified swipe in
 
 // MARK: - Settings Persistence Tests
 
-runTest("Settings: UserDefaults persistence, clamping, and reset") {
+runTest("Settings: UserDefaults persistence, legacy migration, clamping, and reset") {
     let suiteName = "com.topswitch.tests.\(UUID().uuidString)"
     guard let suite = UserDefaults(suiteName: suiteName) else {
         throw AssertionError(description: "Failed to create UserDefaults suite")
     }
     defer { suite.removePersistentDomain(forName: suiteName) }
 
+    // 1. Legacy keys migrate cleanly into both vertical & horizontal flags when new keys are absent
+    suite.set(true, forKey: "topswitch.invertWheelDirection")
+    suite.set(true, forKey: "topswitch.invertSwipeDirection")
+    let migrated = TopSwitchSettings(userDefaults: suite)
+    try expectTrue(migrated.invertWheelVertical)
+    try expectTrue(migrated.invertWheelHorizontal)
+    try expectTrue(migrated.invertSwipeVertical)
+    try expectTrue(migrated.invertSwipeHorizontal)
+
+    // 2. Clean suite starts at defaults and persists all 4 axes independently
+    suite.removePersistentDomain(forName: suiteName)
     let settings = TopSwitchSettings(userDefaults: suite)
     try expectEqual(settings.configSnapshot(), RecognizerConfig())
 
-    settings.invertWheelDirection = true
-    settings.invertSwipeDirection = true
+    settings.invertWheelVertical = true
+    settings.invertWheelHorizontal = false
+    settings.invertSwipeVertical = false
+    settings.invertSwipeHorizontal = true
     settings.wheelCooldownSeconds = 2.0 // should clamp to 0.60
     settings.swipeThresholdPt = 1.0 // should clamp to 8.0
     settings.bypassWithOptionKey = false
@@ -445,8 +470,10 @@ runTest("Settings: UserDefaults persistence, clamping, and reset") {
 
     let reloaded = TopSwitchSettings(userDefaults: suite)
     let snap = reloaded.configSnapshot()
-    try expectTrue(snap.invertWheelDirection)
-    try expectTrue(snap.invertSwipeDirection)
+    try expectTrue(snap.invertWheelVertical)
+    try expectFalse(snap.invertWheelHorizontal)
+    try expectFalse(snap.invertSwipeVertical)
+    try expectTrue(snap.invertSwipeHorizontal)
     try expectEqual(snap.wheelCooldownSeconds, 0.60)
     try expectEqual(snap.swipeThresholdPt, 8.0)
     try expectFalse(snap.bypassWithOptionKey)
@@ -509,10 +536,17 @@ runTest("Wheel: prevents wrong-direction switch from fixedPtX noise, burst deten
 
 runTest("Wheel: synthetic phased smooth-scroll stream follows wheel inversion, NOT trackpad swipe inversion") {
     let recognizer = ScrollGestureRecognizer()
-    // User has wheel inverted, trackpad NOT inverted
-    let config = RecognizerConfig(invertWheelDirection: true, invertSwipeDirection: false, wheelCooldownSeconds: 0.25, swipeThresholdPt: 22.0)
+    // User has wheel vertical inverted, trackpad NOT inverted
+    let config = RecognizerConfig(
+        invertWheelVertical: true,
+        invertWheelHorizontal: false,
+        invertSwipeVertical: false,
+        invertSwipeHorizontal: false,
+        wheelCooldownSeconds: 0.25,
+        swipeThresholdPt: 30.0
+    )
 
-    // 1. Discrete mouse wheel click (cont=0, dY=-3, ptY=-24, inv=1) -> .right flipped by invertWheelDirection -> .left
+    // 1. Discrete mouse wheel click (cont=0, dY=-3, ptY=-24, inv=1) -> .right flipped by invertWheelVertical -> .left
     let discrete = ScrollSample(
         timestamp: 0.686,
         scrollingDeltaY: -24.0,
@@ -524,8 +558,8 @@ runTest("Wheel: synthetic phased smooth-scroll stream follows wheel inversion, N
     )
     try expectEqual(recognizer.process(discrete, config: config), .switchSpace(.left, consume: true))
 
-    // 2. Synthetic smooth-scroll burst with forged phaseRaw=1/4/8 (pid != 0, inv=0, ptY=-12, -15) ->
-    // MUST STILL follow invertWheelDirection (.left), NEVER misclassified as trackpad (.right)!
+    // 2. Synthetic smooth-scroll burst (LinearMouse in Edge) with forged phaseRaw=1/4/8 (pid != 0, inv=0, ptY=-12, -15)
+    // Even with high swipeThresholdPt=30.0, capped synthetic threshold (20pt) ensures -12 + -15 = -27pt triggers .left!
     try expectEqual(
         recognizer.process(
             ScrollSample(timestamp: 2.102, scrollingDeltaY: -12.0, isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 1, isSyntheticEvent: true, isInMenuBar: true),
@@ -555,6 +589,179 @@ runTest("Wheel: synthetic phased smooth-scroll stream follows wheel inversion, N
         ),
         .consumeOnly
     )
+}
+
+runTest("Wheel: synthetic smooth-scroll momentum fallback triggers ONCE when pre-momentum delta is small (Edge + LinearMouse)") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig(invertWheelVertical: true, wheelCooldownSeconds: 0.25, swipeThresholdPt: 45.0)
+
+    // Light single wheel notch: began(-5) -> changed(-4) -> ended(0), then momentumPhase carries -120pt and -80pt
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.00, scrollingDeltaY: -5.0, isContinuous: true, phaseRaw: 1, isSyntheticEvent: true, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.01, scrollingDeltaY: -4.0, isContinuous: true, phaseRaw: 4, isSyntheticEvent: true, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.05, scrollingDeltaY: 0.0, isContinuous: true, phaseRaw: 8, isSyntheticEvent: true, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    // First synthetic momentum frame triggers ONCE (deltaY < 0 -> .right, flipped by invertWheelVertical -> .left)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.06, scrollingDeltaY: -120.0, isContinuous: true, phaseRaw: 0, momentumPhaseRaw: 1, isSyntheticEvent: true, isInMenuBar: true), config: config),
+        .switchSpace(.left, consume: true)
+    )
+    // Subsequent momentum frames MUST NOT re-trigger
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.08, scrollingDeltaY: -80.0, isContinuous: true, phaseRaw: 0, momentumPhaseRaw: 4, isSyntheticEvent: true, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.40, scrollingDeltaY: -80.0, isContinuous: true, phaseRaw: 0, momentumPhaseRaw: 4, isSyntheticEvent: true, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.45, scrollingDeltaY: 0.0, isContinuous: true, phaseRaw: 0, momentumPhaseRaw: 8, isSyntheticEvent: true, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+
+    // Real hardware trackpad (isSyntheticEvent: false) MUST STILL NEVER trigger on momentumPhase!
+    recognizer.reset()
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 8.00, scrollingDeltaY: -5.0, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, isSyntheticEvent: false, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 8.02, scrollingDeltaY: 0.0, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 8, isSyntheticEvent: false, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 8.03, scrollingDeltaY: -150.0, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 0, momentumPhaseRaw: 1, isSyntheticEvent: false, isInMenuBar: true), config: config),
+        .consumeOnly
+    )
+}
+
+runTest("Direction: 4 independent inversion switches (Mouse V/H & Trackpad V/H) isolate each device+axis") {
+    let recognizer = ScrollGestureRecognizer()
+
+    // Case 1: Only Mouse Vertical inverted
+    let onlyMouseV = RecognizerConfig(
+        invertWheelVertical: true,
+        invertWheelHorizontal: false,
+        invertSwipeVertical: false,
+        invertSwipeHorizontal: false,
+        swipeThresholdPt: 15.0
+    )
+    // Mouse UP (+3) -> flipped to .right
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 1.0, scrollingDeltaY: 3.0, isContinuous: false, isInMenuBar: true), config: onlyMouseV),
+        .switchSpace(.right, consume: true)
+    )
+    // Mouse LEFT (+3) -> NOT flipped -> .left
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 2.0, scrollingDeltaX: 3.0, isContinuous: false, isInMenuBar: true), config: onlyMouseV),
+        .switchSpace(.left, consume: true)
+    )
+    // Trackpad UP (Natural ON: deltaY=-20 -> physical +20) -> NOT flipped -> .left
+    _ = recognizer.process(ScrollSample(timestamp: 3.0, scrollingDeltaY: -5, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, isInMenuBar: true), config: onlyMouseV)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 3.02, scrollingDeltaY: -15, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, isInMenuBar: true), config: onlyMouseV),
+        .switchSpace(.left, consume: true)
+    )
+    _ = recognizer.process(ScrollSample(timestamp: 3.05, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 8, isInMenuBar: true), config: onlyMouseV)
+
+    // Case 2: Only Mouse Horizontal inverted
+    let onlyMouseH = RecognizerConfig(
+        invertWheelVertical: false,
+        invertWheelHorizontal: true,
+        invertSwipeVertical: false,
+        invertSwipeHorizontal: false,
+        swipeThresholdPt: 15.0
+    )
+    // Mouse UP (+3) -> NOT flipped -> .left
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 4.0, scrollingDeltaY: 3.0, isContinuous: false, isInMenuBar: true), config: onlyMouseH),
+        .switchSpace(.left, consume: true)
+    )
+    // Mouse LEFT (+3) -> flipped -> .right
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 5.0, scrollingDeltaX: 3.0, isContinuous: false, isInMenuBar: true), config: onlyMouseH),
+        .switchSpace(.right, consume: true)
+    )
+    // Trackpad LEFT (Natural ON: deltaX=-20 -> physical +20) -> NOT flipped -> .left
+    _ = recognizer.process(ScrollSample(timestamp: 6.0, scrollingDeltaX: -5, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, isInMenuBar: true), config: onlyMouseH)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 6.02, scrollingDeltaX: -15, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, isInMenuBar: true), config: onlyMouseH),
+        .switchSpace(.left, consume: true)
+    )
+    _ = recognizer.process(ScrollSample(timestamp: 6.05, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 8, isInMenuBar: true), config: onlyMouseH)
+
+    // Case 3: Only Trackpad Horizontal inverted (Trackpad Vertical NOT inverted)
+    let onlySwipeH = RecognizerConfig(
+        invertWheelVertical: false,
+        invertWheelHorizontal: false,
+        invertSwipeVertical: false,
+        invertSwipeHorizontal: true,
+        swipeThresholdPt: 15.0
+    )
+    // Trackpad LEFT (Natural ON: deltaX=-20 -> physical +20) -> flipped -> .right
+    _ = recognizer.process(ScrollSample(timestamp: 7.0, scrollingDeltaX: -5, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, isInMenuBar: true), config: onlySwipeH)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 7.02, scrollingDeltaX: -15, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, isInMenuBar: true), config: onlySwipeH),
+        .switchSpace(.right, consume: true)
+    )
+    _ = recognizer.process(ScrollSample(timestamp: 7.05, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 8, isInMenuBar: true), config: onlySwipeH)
+    // Trackpad UP (Natural ON: deltaY=-20 -> physical +20) -> NOT flipped -> .left
+    _ = recognizer.process(ScrollSample(timestamp: 8.0, scrollingDeltaY: -5, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 1, isInMenuBar: true), config: onlySwipeH)
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 8.02, scrollingDeltaY: -15, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 4, isInMenuBar: true), config: onlySwipeH),
+        .switchSpace(.left, consume: true)
+    )
+    _ = recognizer.process(ScrollSample(timestamp: 8.05, isContinuous: true, isDirectionInvertedFromDevice: true, phaseRaw: 8, isInMenuBar: true), config: onlySwipeH)
+
+    // Option+Scroll horizontal wheel also honors invertWheelHorizontal independently
+    try expectEqual(
+        recognizer.process(ScrollSample(timestamp: 9.0, scrollingDeltaX: 3.0, isContinuous: false, optionKeyHeld: true, isInMenuBar: true), config: onlyMouseH),
+        .stepAppSwitcher(.next, consume: true)
+    )
+}
+
+runTest("EventTapOrderInspector: detects healthy, shadowed by LinearMouse, and missing/disabled states") {
+    let scrollMask = EventTapOrderInspector.scrollWheelMask
+    let imeOnlyMask: CGEventMask = 1 << CGEventMask(CGEventType.keyDown.rawValue)
+    let ownPID: pid_t = 29491
+
+    // 1. IME ahead without scrollWheel mask -> still healthy!
+    let healthyTaps = [
+        EventTapDescriptor(tappingProcess: 849, tapPoint: .cghidEventTap, options: .defaultTap, eventsOfInterest: imeOnlyMask, enabled: true),
+        EventTapDescriptor(tappingProcess: ownPID, tapPoint: .cghidEventTap, options: .defaultTap, eventsOfInterest: scrollMask | imeOnlyMask, enabled: true),
+        EventTapDescriptor(tappingProcess: 767, tapPoint: .cghidEventTap, options: .defaultTap, eventsOfInterest: scrollMask, enabled: true)
+    ]
+    try expectEqual(EventTapOrderInspector.evaluate(taps: healthyTaps, ownPID: ownPID), .healthy)
+
+    // 2. LinearMouse active HID scroll tap jumps ahead of TopSwitch -> shadowed!
+    let shadowedTaps = [
+        EventTapDescriptor(tappingProcess: 849, tapPoint: .cghidEventTap, options: .defaultTap, eventsOfInterest: imeOnlyMask, enabled: true),
+        EventTapDescriptor(tappingProcess: 767, tapPoint: .cghidEventTap, options: .defaultTap, eventsOfInterest: scrollMask, enabled: true),
+        EventTapDescriptor(tappingProcess: ownPID, tapPoint: .cghidEventTap, options: .defaultTap, eventsOfInterest: scrollMask, enabled: true)
+    ]
+    try expectEqual(EventTapOrderInspector.evaluate(taps: shadowedTaps, ownPID: ownPID), .shadowedByOtherScrollTap)
+
+    // 3. Listen-only tap or disabled tap ahead does NOT count as shadowing
+    let benignAhead = [
+        EventTapDescriptor(tappingProcess: 767, tapPoint: .cghidEventTap, options: .listenOnly, eventsOfInterest: scrollMask, enabled: true),
+        EventTapDescriptor(tappingProcess: 768, tapPoint: .cghidEventTap, options: .defaultTap, eventsOfInterest: scrollMask, enabled: false),
+        EventTapDescriptor(tappingProcess: ownPID, tapPoint: .cghidEventTap, options: .defaultTap, eventsOfInterest: scrollMask, enabled: true)
+    ]
+    try expectEqual(EventTapOrderInspector.evaluate(taps: benignAhead, ownPID: ownPID), .healthy)
+
+    // 4. Own tap disabled or missing -> missingOrDisabled
+    let disabledOwn = [
+        EventTapDescriptor(tappingProcess: ownPID, tapPoint: .cghidEventTap, options: .defaultTap, eventsOfInterest: scrollMask, enabled: false)
+    ]
+    try expectEqual(EventTapOrderInspector.evaluate(taps: disabledOwn, ownPID: ownPID), .missingOrDisabled)
 }
 
 // MARK: - SkyLight HotKey Bridge Tests

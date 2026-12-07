@@ -76,9 +76,16 @@ public final class ScrollGestureRecognizer {
         case outsideMenuBar
     }
 
+    private enum ScrollAxis {
+        case vertical
+        case horizontal
+    }
+
     // 桌面切换状态
     private var gestureOrigin: GestureOrigin = .unknown
     private var lastEndedGestureWasMenuBar: Bool = false
+    private var lastEndedGestureSwitched: Bool = false
+    private var lastEndedGestureWasSynthetic: Bool = false
     private var accX: Double = 0
     private var accY: Double = 0
     private var switchedInCurrentGesture: Bool = false
@@ -91,6 +98,10 @@ public final class ScrollGestureRecognizer {
 
     // Option + 滚动应用切换状态
     private var appGestureOrigin: GestureOrigin = .unknown
+    private var lastEndedAppGestureWasMenuBar: Bool = false
+    private var lastEndedAppGestureSwitched: Bool = false
+    private var lastEndedAppGestureWasSynthetic: Bool = false
+    private var appSwitchedInCurrentGesture: Bool = false
     private var appAccX: Double = 0
     private var appAccY: Double = 0
     private var currentAppContinuousHasPhase: Bool = false
@@ -108,12 +119,16 @@ public final class ScrollGestureRecognizer {
     private let continuousMinimumCooldown: TimeInterval = 0.15
     /// 离散鼠标滚轮切换应用时的微去抖间隔（灵敏逐格切换）
     private let appWheelDebounceSeconds: TimeInterval = 0.08
+    /// 软件合成平滑滚轮触发阈值上限，避免高触控板阈值阻塞鼠标单格平滑滚动
+    private let syntheticWheelMaxThresholdPt: Double = 20.0
 
     public init() {}
 
     public func reset() {
         gestureOrigin = .unknown
         lastEndedGestureWasMenuBar = false
+        lastEndedGestureSwitched = false
+        lastEndedGestureWasSynthetic = false
         accX = 0
         accY = 0
         switchedInCurrentGesture = false
@@ -128,6 +143,10 @@ public final class ScrollGestureRecognizer {
 
     public func resetAppSwitchState() {
         appGestureOrigin = .unknown
+        lastEndedAppGestureWasMenuBar = false
+        lastEndedAppGestureSwitched = false
+        lastEndedAppGestureWasSynthetic = false
+        appSwitchedInCurrentGesture = false
         appAccX = 0
         appAccY = 0
         currentAppContinuousHasPhase = false
@@ -204,11 +223,22 @@ public final class ScrollGestureRecognizer {
     /// 统一的桌面切换方向解析（dominant > 0 -> .left，dominant < 0 -> .right）
     private func resolveSpaceDirection(
         dominant: Double,
+        axis: ScrollAxis,
         isPhasedTrackpad: Bool,
         config: RecognizerConfig
     ) -> SpaceDirection {
         var direction: SpaceDirection = dominant > 0 ? .left : .right
-        let shouldInvert = isPhasedTrackpad ? config.invertSwipeDirection : config.invertWheelDirection
+        let shouldInvert: Bool
+        switch (isPhasedTrackpad, axis) {
+        case (false, .vertical):
+            shouldInvert = config.invertWheelVertical
+        case (false, .horizontal):
+            shouldInvert = config.invertWheelHorizontal
+        case (true, .vertical):
+            shouldInvert = config.invertSwipeVertical
+        case (true, .horizontal):
+            shouldInvert = config.invertSwipeHorizontal
+        }
         if shouldInvert {
             direction = direction.flipped
         }
@@ -218,11 +248,13 @@ public final class ScrollGestureRecognizer {
     /// 统一的应用切换方向解析（与桌面切换完全一致：左 = 上一个 .previous，右 = 下一个 .next）
     private func resolveAppSwitchDirection(
         dominant: Double,
+        axis: ScrollAxis,
         isPhasedTrackpad: Bool,
         config: RecognizerConfig
     ) -> AppSwitchDirection {
         let spaceDir = resolveSpaceDirection(
             dominant: dominant,
+            axis: axis,
             isPhasedTrackpad: isPhasedTrackpad,
             config: config
         )
@@ -244,13 +276,16 @@ public final class ScrollGestureRecognizer {
         }
 
         if !sample.isContinuous {
+            let axis: ScrollAxis
             let dominant: Double
             if abs(deltaY) >= abs(deltaX) {
+                axis = .vertical
                 dominant = deltaY
             } else {
                 guard abs(deltaX) >= 0.5 else {
                     return .passThrough
                 }
+                axis = .horizontal
                 dominant = deltaX
             }
             guard abs(dominant) >= 0.01 else {
@@ -260,6 +295,8 @@ public final class ScrollGestureRecognizer {
             lastAppDiscreteWheelTimestamp = sample.timestamp
             appAccX = 0
             appAccY = 0
+            appSwitchedInCurrentGesture = false
+            lastEndedAppGestureSwitched = false
 
             if sample.timestamp - lastAppStepTimestamp < appWheelDebounceSeconds {
                 return .consumeOnly
@@ -267,6 +304,7 @@ public final class ScrollGestureRecognizer {
 
             let direction = resolveAppSwitchDirection(
                 dominant: dominant,
+                axis: axis,
                 isPhasedTrackpad: false,
                 config: config
             )
@@ -274,11 +312,56 @@ public final class ScrollGestureRecognizer {
             return .stepAppSwitcher(direction, consume: true)
         }
 
-        // 连续手势/平滑滚轮：忽略惯性滚动
+        // 连续手势/平滑滚轮：真实触控板严格忽略惯性滚动；
+        // 软件合成平滑滚轮若在 began/changed 阶段未达阈值即进入 momentumPhase，则允许在首波惯性中补触发一次并立即锁定余尾。
         if sample.momentumPhaseRaw != 0 {
-            return (sample.isAppSwitchSessionActive || sample.isInMenuBar || appGestureOrigin == .menuBar)
-                ? .consumeOnly
-                : .passThrough
+            let fromEligible = sample.isAppSwitchSessionActive || sample.isInMenuBar || appGestureOrigin == .menuBar || lastEndedAppGestureWasMenuBar
+            let momentumFinished = (sample.momentumPhaseRaw & (PhaseMask.ended | PhaseMask.cancelled)) != 0
+            if momentumFinished {
+                lastEndedAppGestureWasMenuBar = false
+                lastEndedAppGestureSwitched = false
+                lastEndedAppGestureWasSynthetic = false
+                appAccX = 0
+                appAccY = 0
+                return fromEligible ? .consumeOnly : .passThrough
+            }
+
+            if sample.isSyntheticEvent,
+               fromEligible,
+               !appSwitchedInCurrentGesture,
+               !lastEndedAppGestureSwitched {
+                if sample.timestamp - lastAppStepTimestamp < 0.09 {
+                    return .consumeOnly
+                }
+                if (appAccX > 0 && deltaX < 0) || (appAccX < 0 && deltaX > 0) {
+                    appAccX = 0
+                }
+                if (appAccY > 0 && deltaY < 0) || (appAccY < 0 && deltaY > 0) {
+                    appAccY = 0
+                }
+                appAccX += deltaX
+                appAccY += deltaY
+
+                let stepPt = min(max(12.0, config.swipeThresholdPt), syntheticWheelMaxThresholdPt)
+                if max(abs(appAccX), abs(appAccY)) >= stepPt {
+                    let axis: ScrollAxis = abs(appAccX) >= abs(appAccY) ? .horizontal : .vertical
+                    let dominant = axis == .horizontal ? appAccX : appAccY
+                    let direction = resolveAppSwitchDirection(
+                        dominant: dominant,
+                        axis: axis,
+                        isPhasedTrackpad: false,
+                        config: config
+                    )
+                    appAccX = 0
+                    appAccY = 0
+                    appSwitchedInCurrentGesture = true
+                    lastEndedAppGestureSwitched = true
+                    lastAppStepTimestamp = sample.timestamp
+                    return .stepAppSwitcher(direction, consume: true)
+                }
+            }
+
+            return fromEligible ? .consumeOnly : .passThrough
         }
 
         let isBegan = (sample.phaseRaw & (PhaseMask.began | PhaseMask.mayBegin)) != 0
@@ -293,12 +376,20 @@ public final class ScrollGestureRecognizer {
 
         if isBegan {
             appGestureOrigin = eligible ? .menuBar : .outsideMenuBar
+            lastEndedAppGestureWasMenuBar = false
+            lastEndedAppGestureSwitched = false
+            lastEndedAppGestureWasSynthetic = sample.isSyntheticEvent
+            appSwitchedInCurrentGesture = false
             appAccX = 0
             appAccY = 0
             currentAppContinuousHasPhase = !sample.isSyntheticEvent
         } else if isPhaseless {
             if sample.timestamp - lastAppContinuousTimestamp > phaselessResetGap {
                 appGestureOrigin = eligible ? .menuBar : .outsideMenuBar
+                lastEndedAppGestureWasMenuBar = false
+                lastEndedAppGestureSwitched = false
+                lastEndedAppGestureWasSynthetic = sample.isSyntheticEvent
+                appSwitchedInCurrentGesture = false
                 appAccX = 0
                 appAccY = 0
                 currentAppContinuousHasPhase = false
@@ -307,6 +398,7 @@ public final class ScrollGestureRecognizer {
             currentAppContinuousHasPhase = !sample.isSyntheticEvent
             if appGestureOrigin == .unknown {
                 appGestureOrigin = eligible ? .menuBar : .outsideMenuBar
+                appSwitchedInCurrentGesture = false
                 appAccX = 0
                 appAccY = 0
             }
@@ -315,9 +407,13 @@ public final class ScrollGestureRecognizer {
         lastAppContinuousTimestamp = sample.timestamp
 
         if isEndedOrCancelled {
+            lastEndedAppGestureWasMenuBar = (appGestureOrigin == .menuBar) || sample.isAppSwitchSessionActive
+            lastEndedAppGestureSwitched = appSwitchedInCurrentGesture
+            lastEndedAppGestureWasSynthetic = sample.isSyntheticEvent
             appGestureOrigin = .unknown
             appAccX = 0
             appAccY = 0
+            appSwitchedInCurrentGesture = false
             currentAppContinuousHasPhase = false
             return .consumeOnly
         }
@@ -338,10 +434,15 @@ public final class ScrollGestureRecognizer {
         appAccX += deltaX
         appAccY += deltaY
 
-        // 真实触控板（带相位）保持细腻步进；无相位平滑滚轮流提高单步阈值并加微节流，避免一次轻滚连跳多个应用
-        let stepPt = currentAppContinuousHasPhase
-            ? max(14.0, config.swipeThresholdPt)
-            : max(34.0, config.swipeThresholdPt * 1.5)
+        // 真实触控板（带相位）保持细腻步进；软件合成平滑滚轮上限受控避免卡死；无相位连续滚轮流提高单步阈值并加微节流
+        let stepPt: Double
+        if currentAppContinuousHasPhase {
+            stepPt = max(14.0, config.swipeThresholdPt)
+        } else if sample.isSyntheticEvent {
+            stepPt = min(max(14.0, config.swipeThresholdPt), syntheticWheelMaxThresholdPt)
+        } else {
+            stepPt = max(34.0, config.swipeThresholdPt * 1.5)
+        }
         guard max(abs(appAccX), abs(appAccY)) >= stepPt else {
             return .consumeOnly
         }
@@ -352,12 +453,15 @@ public final class ScrollGestureRecognizer {
             return .consumeOnly
         }
 
+        let axis: ScrollAxis
         let dominant: Double
         if abs(appAccX) >= abs(appAccY) {
+            axis = .horizontal
             dominant = appAccX
             appAccX = currentAppContinuousHasPhase ? (appAccX + (appAccX < 0 ? stepPt : -stepPt)) : 0
             appAccY = 0
         } else {
+            axis = .vertical
             dominant = appAccY
             appAccY = currentAppContinuousHasPhase ? (appAccY + (appAccY < 0 ? stepPt : -stepPt)) : 0
             appAccX = 0
@@ -365,10 +469,12 @@ public final class ScrollGestureRecognizer {
 
         let direction = resolveAppSwitchDirection(
             dominant: dominant,
+            axis: axis,
             isPhasedTrackpad: currentAppContinuousHasPhase,
             config: config
         )
 
+        appSwitchedInCurrentGesture = true
         lastAppStepTimestamp = sample.timestamp
         return .stepAppSwitcher(direction, consume: true)
     }
@@ -386,13 +492,16 @@ public final class ScrollGestureRecognizer {
         }
 
         // 垂直鼠标滚轮优先；若仅出现极微弱水平抖动则忽略，避免误触方向
+        let axis: ScrollAxis
         let dominant: Double
         if abs(deltaY) >= abs(deltaX) {
+            axis = .vertical
             dominant = deltaY
         } else {
             guard abs(deltaX) >= 0.5 else {
                 return .passThrough
             }
+            axis = .horizontal
             dominant = deltaX
         }
         guard abs(dominant) >= 0.01 else {
@@ -404,6 +513,7 @@ public final class ScrollGestureRecognizer {
 
         let direction = resolveSpaceDirection(
             dominant: dominant,
+            axis: axis,
             isPhasedTrackpad: false,
             config: config
         )
@@ -445,13 +555,70 @@ public final class ScrollGestureRecognizer {
         deltaY: Double,
         config: RecognizerConfig
     ) -> ScrollDecision {
-        // 1. 惯性滚动阶段：绝不触发桌面切换，但若源于菜单栏手势则按配置吞掉
+        // 1. 惯性滚动阶段：
+        // - 真实触控板（!isSyntheticEvent）：绝不触发桌面切换，仅按配置吞掉菜单栏手势余尾；
+        // - 软件合成平滑滚轮（isSyntheticEvent，如 LinearMouse / Mos 在 Edge 开启平滑滚动）：
+        //   若前序 began/changed 阶段位移偏小尚未触发切换即结束并转入 momentumPhase，则允许在首波惯性中补触发一次并立即锁定余尾，
+        //   已触发过的手势绝不重复触发。
         if sample.momentumPhaseRaw != 0 {
             let fromMenuBar = (gestureOrigin == .menuBar) || lastEndedGestureWasMenuBar
             let momentumFinished = (sample.momentumPhaseRaw & (PhaseMask.ended | PhaseMask.cancelled)) != 0
             if momentumFinished {
                 lastEndedGestureWasMenuBar = false
+                lastEndedGestureSwitched = false
+                lastEndedGestureWasSynthetic = false
+                accX = 0
+                accY = 0
+                return (fromMenuBar && config.consumeScrollEvent) ? .consumeOnly : .passThrough
             }
+
+            if sample.isSyntheticEvent,
+               fromMenuBar,
+               !switchedInCurrentGesture,
+               !lastEndedGestureSwitched {
+                let effectiveCooldown = max(continuousMinimumCooldown, config.wheelCooldownSeconds)
+                if sample.timestamp - lastSwitchTimestamp < effectiveCooldown {
+                    return config.consumeScrollEvent ? .consumeOnly : .passThrough
+                }
+
+                if (accX > 0 && deltaX < 0) || (accX < 0 && deltaX > 0) {
+                    accX = 0
+                }
+                if (accY > 0 && deltaY < 0) || (accY < 0 && deltaY > 0) {
+                    accY = 0
+                }
+                accX += deltaX
+                accY += deltaY
+
+                let threshold = min(max(6.0, config.swipeThresholdPt), syntheticWheelMaxThresholdPt)
+                if max(abs(accX), abs(accY)) >= threshold {
+                    let axis: ScrollAxis = abs(accX) >= abs(accY) ? .horizontal : .vertical
+                    let dominant = axis == .horizontal ? accX : accY
+                    let direction = resolveSpaceDirection(
+                        dominant: dominant,
+                        axis: axis,
+                        isPhasedTrackpad: false,
+                        config: config
+                    )
+
+                    if let lastDir = lastSpaceSwitchDirection,
+                       direction != lastDir,
+                       (sample.timestamp - lastSwitchTimestamp) < oppositeReboundGuardSeconds {
+                        accX = 0
+                        accY = 0
+                        return config.consumeScrollEvent ? .consumeOnly : .passThrough
+                    }
+
+                    accX = 0
+                    accY = 0
+                    switchedInCurrentGesture = true
+                    lastEndedGestureSwitched = true
+                    lastSwitchTimestamp = sample.timestamp
+                    lastSpaceSwitchDirection = direction
+                    return .switchSpace(direction, consume: config.consumeScrollEvent)
+                }
+            }
+
             return (fromMenuBar && config.consumeScrollEvent) ? .consumeOnly : .passThrough
         }
 
@@ -469,6 +636,8 @@ public final class ScrollGestureRecognizer {
         if isBegan {
             gestureOrigin = sample.isInMenuBar ? .menuBar : .outsideMenuBar
             lastEndedGestureWasMenuBar = false
+            lastEndedGestureSwitched = false
+            lastEndedGestureWasSynthetic = sample.isSyntheticEvent
             accX = 0
             accY = 0
             switchedInCurrentGesture = false
@@ -477,6 +646,8 @@ public final class ScrollGestureRecognizer {
             if sample.timestamp - lastContinuousTimestamp > phaselessResetGap {
                 gestureOrigin = sample.isInMenuBar ? .menuBar : .outsideMenuBar
                 lastEndedGestureWasMenuBar = false
+                lastEndedGestureSwitched = false
+                lastEndedGestureWasSynthetic = sample.isSyntheticEvent
                 accX = 0
                 accY = 0
                 switchedInCurrentGesture = false
@@ -497,6 +668,8 @@ public final class ScrollGestureRecognizer {
         if isEndedOrCancelled {
             let wasMenuBar = (gestureOrigin == .menuBar)
             lastEndedGestureWasMenuBar = wasMenuBar
+            lastEndedGestureSwitched = switchedInCurrentGesture
+            lastEndedGestureWasSynthetic = sample.isSyntheticEvent
             gestureOrigin = .unknown
             accX = 0
             accY = 0
@@ -525,7 +698,9 @@ public final class ScrollGestureRecognizer {
         accX += deltaX
         accY += deltaY
 
-        let threshold = max(6.0, config.swipeThresholdPt)
+        let threshold = sample.isSyntheticEvent
+            ? min(max(6.0, config.swipeThresholdPt), syntheticWheelMaxThresholdPt)
+            : max(6.0, config.swipeThresholdPt)
         guard max(abs(accX), abs(accY)) >= threshold else {
             return config.consumeScrollEvent ? .consumeOnly : .passThrough
         }
@@ -537,9 +712,11 @@ public final class ScrollGestureRecognizer {
             return config.consumeScrollEvent ? .consumeOnly : .passThrough
         }
 
-        let dominant = abs(accX) >= abs(accY) ? accX : accY
+        let axis: ScrollAxis = abs(accX) >= abs(accY) ? .horizontal : .vertical
+        let dominant = axis == .horizontal ? accX : accY
         let direction = resolveSpaceDirection(
             dominant: dominant,
+            axis: axis,
             isPhasedTrackpad: currentContinuousHasPhase,
             config: config
         )
@@ -562,6 +739,8 @@ public final class ScrollGestureRecognizer {
     private func resetGestureTrackingOnly() {
         gestureOrigin = .unknown
         lastEndedGestureWasMenuBar = false
+        lastEndedGestureSwitched = false
+        lastEndedGestureWasSynthetic = false
         accX = 0
         accY = 0
         switchedInCurrentGesture = false
