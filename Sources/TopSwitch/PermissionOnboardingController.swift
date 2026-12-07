@@ -171,15 +171,17 @@ struct PermissionSheetView: View {
 
 /// 单一极简原生授权窗口控制器（自动清理旧 TCC 失效签名，确保直拖或开关一步生效）
 @MainActor
-final class PermissionOnboardingController {
+final class PermissionOnboardingController: NSObject, NSWindowDelegate {
     private let viewModel = PermissionOnboardingViewModel()
     private var permissionWindow: NSWindow?
     private var autoCloseWorkItem: DispatchWorkItem?
     private var hasCleanedStaleTCC: Bool = false
 
     var onCompletedAuthorization: (() -> Void)?
+    var onDidClose: (() -> Void)?
 
-    init() {
+    override init() {
+        super.init()
         viewModel.onOpenSystemSettings = { [weak self] in
             self?.openSystemSettingsAndDock()
         }
@@ -212,9 +214,9 @@ final class PermissionOnboardingController {
         autoCloseWorkItem?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self = self else { return }
-            self.permissionWindow?.orderOut(nil)
-            self.permissionWindow?.level = .normal
+            self.releaseWindow()
             self.onCompletedAuthorization?()
+            self.onDidClose?()
         }
         autoCloseWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.85, execute: work)
@@ -222,7 +224,26 @@ final class PermissionOnboardingController {
 
     func closeAll() {
         autoCloseWorkItem?.cancel()
-        permissionWindow?.orderOut(nil)
+        autoCloseWorkItem = nil
+        releaseWindow()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        autoCloseWorkItem?.cancel()
+        autoCloseWorkItem = nil
+        permissionWindow?.contentViewController = nil
+        permissionWindow?.delegate = nil
+        permissionWindow = nil
+        onDidClose?()
+    }
+
+    private func releaseWindow() {
+        guard let window = permissionWindow else { return }
+        window.delegate = nil
+        window.orderOut(nil)
+        window.contentViewController = nil
+        window.close()
+        permissionWindow = nil
     }
 
     private func ensureWindow() {
@@ -239,6 +260,7 @@ final class PermissionOnboardingController {
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
+        window.delegate = self
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden = true
         window.contentViewController = hosting

@@ -35,18 +35,22 @@ final class AppState: ObservableObject {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPopoverDelegate {
     private static let reopenExistingInstanceNotification = Notification.Name("com.topswitch.app.reopenExistingInstance")
 
     private let settings = TopSwitchSettings()
-    private lazy var launchAtLogin = LaunchAtLoginManager()
-    private lazy var appState = AppState(settings: settings, launchAtLogin: launchAtLogin)
     private lazy var eventTapService = EventTapService(settings: settings)
-    private let permissionOnboarding = PermissionOnboardingController()
 
+    // 全部 UI 相关对象按需懒创建并在关闭后立即释放，后台常驻时零 SwiftUI / CoreAnimation / GPU 显存占用
+    private var launchAtLogin: LaunchAtLoginManager?
+    private var appState: AppState?
+    private var permissionOnboarding: PermissionOnboardingController?
     private var statusItem: NSStatusItem?
-    private let popover = NSPopover()
+    private var popover: NSPopover?
     private var settingsWindow: NSWindow?
+
+    private var isAccessibilityTrusted: Bool = false
+    private var isEventTapRunning: Bool = false
     private var hotKeyMonitor: GlobalHotKeyMonitor?
     private var permissionTimer: Timer?
     private var pendingOpenSettingsAfterAuth: Bool = false
@@ -79,7 +83,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         setupMainMenu()
         configureCallbacks()
-        setupPopover()
         syncStatusItemVisibility(hide: settings.hideStatusBarIcon)
         syncGlobalHotKey(enabled: settings.enableSettingsHotKey)
         observeSystemChanges()
@@ -91,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let requestedSettings = CommandLine.arguments.contains("--open-settings")
         if !trusted {
             pendingOpenSettingsAfterAuth = requestedSettings
-            permissionOnboarding.showWelcome()
+            showPermissionOnboarding()
         } else if requestedSettings {
             showSettingsWindow()
         }
@@ -104,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func handleReopenRequest() {
         if !EventTapService.isAccessibilityTrusted() {
-            permissionOnboarding.showWelcome()
+            showPermissionOnboarding()
         } else {
             showSettingsWindow()
         }
@@ -117,7 +120,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         cancelWakeRecoveryWorkItems()
         permissionTimer?.invalidate()
         permissionTimer = nil
-        permissionOnboarding.closeAll()
+        permissionOnboarding?.closeAll()
+        permissionOnboarding = nil
+        closeAndReleasePopover()
+        closeAndReleaseSettingsWindow()
         hotKeyMonitor?.stop()
         hotKeyMonitor = nil
         eventTapService.stop()
@@ -180,44 +186,78 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = mainMenu
     }
 
+    private func ensureUIContext() -> (AppState, LaunchAtLoginManager) {
+        let loginManager = launchAtLogin ?? {
+            let created = LaunchAtLoginManager()
+            launchAtLogin = created
+            return created
+        }()
+        let state = appState ?? {
+            let created = AppState(settings: settings, launchAtLogin: loginManager)
+            created.isAccessibilityTrusted = isAccessibilityTrusted
+            created.isEventTapRunning = isEventTapRunning
+            created.onOpenSettingsWindow = { [weak self] in
+                self?.showSettingsWindow()
+            }
+            created.onOpenPermissionOnboarding = { [weak self] in
+                guard let self = self else { return }
+                self.closeAndReleasePopover()
+                self.showPermissionOnboarding()
+            }
+            created.onQuit = {
+                NSApp.terminate(nil)
+            }
+            appState = created
+            return created
+        }()
+        return (state, loginManager)
+    }
+
+    private func releaseUIContextIfIdle() {
+        guard settingsWindow == nil, popover == nil else { return }
+        appState = nil
+        launchAtLogin = nil
+    }
+
+    private func showPermissionOnboarding() {
+        let controller = permissionOnboarding ?? {
+            let created = PermissionOnboardingController()
+            created.onCompletedAuthorization = { [weak self] in
+                guard let self = self else { return }
+                if self.pendingOpenSettingsAfterAuth {
+                    self.pendingOpenSettingsAfterAuth = false
+                    self.showSettingsWindow()
+                }
+            }
+            created.onDidClose = { [weak self] in
+                self?.permissionOnboarding = nil
+            }
+            permissionOnboarding = created
+            return created
+        }()
+        controller.showWelcome()
+    }
+
     private func configureCallbacks() {
-        permissionOnboarding.onCompletedAuthorization = { [weak self] in
-            guard let self = self else { return }
-            if self.pendingOpenSettingsAfterAuth {
-                self.pendingOpenSettingsAfterAuth = false
-                self.showSettingsWindow()
-            }
-        }
-
-        appState.onOpenSettingsWindow = { [weak self] in
-            self?.showSettingsWindow()
-        }
-
-        appState.onOpenPermissionOnboarding = { [weak self] in
-            guard let self = self else { return }
-            if self.popover.isShown {
-                self.popover.performClose(nil)
-            }
-            self.permissionOnboarding.showWelcome()
-        }
-
-        appState.onQuit = {
-            NSApp.terminate(nil)
-        }
-
         eventTapService.onAccessibilityRevoked = { [weak self] in
             Task { @MainActor in
                 guard let self = self else { return }
-                self.appState.isAccessibilityTrusted = false
-                self.appState.isEventTapRunning = false
+                self.setStatusFlags(trusted: false, running: false)
                 self.ensurePermissionPollingTimer()
                 self.updateStatusIconAppearance()
             }
         }
 
         settings.$isEnabled
-            .sink { [weak self] _ in
-                self?.updateStatusIconAppearance()
+            .dropFirst()
+            .sink { [weak self] enabled in
+                guard let self = self else { return }
+                self.eventTapService.setPaused(!enabled)
+                self.setStatusFlags(
+                    trusted: self.isAccessibilityTrusted,
+                    running: enabled && self.eventTapService.isRunning
+                )
+                self.updateStatusIconAppearance()
             }
             .store(in: &cancellables)
 
@@ -228,6 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             .store(in: &cancellables)
 
+
         settings.$enableSettingsHotKey
             .dropFirst()
             .sink { [weak self] enabled in
@@ -236,11 +277,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
     }
 
+    private func setStatusFlags(trusted: Bool, running: Bool) {
+        isAccessibilityTrusted = trusted
+        isEventTapRunning = running
+        appState?.isAccessibilityTrusted = trusted
+        appState?.isEventTapRunning = running
+    }
+
     private func syncStatusItemVisibility(hide: Bool) {
         if hide {
-            if popover.isShown {
-                popover.performClose(nil)
-            }
+            closeAndReleasePopover()
             if let item = statusItem {
                 NSStatusBar.system.removeStatusItem(item)
                 statusItem = nil
@@ -387,33 +433,74 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return image
     }
 
-    private func setupPopover() {
-        popover.behavior = .transient
-        popover.animates = true
-        popover.contentViewController = NSHostingController(
+    private func makePopover() -> NSPopover {
+        let (state, loginManager) = ensureUIContext()
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.animates = true
+        pop.delegate = self
+        pop.contentViewController = NSHostingController(
             rootView: SettingsPopoverView(
-                appState: appState,
+                appState: state,
                 settings: settings,
-                launchAtLogin: launchAtLogin
+                launchAtLogin: loginManager
             )
         )
+        return pop
+    }
+
+    private func closeAndReleasePopover() {
+        guard let pop = popover else { return }
+        pop.delegate = nil
+        if pop.isShown {
+            pop.performClose(nil)
+        }
+        pop.contentViewController = nil
+        popover = nil
+        releaseUIContextIfIdle()
+    }
+
+    private func closeAndReleaseSettingsWindow() {
+        guard let window = settingsWindow else { return }
+        window.delegate = nil
+        window.orderOut(nil)
+        window.contentViewController = nil
+        window.close()
+        settingsWindow = nil
+        releaseUIContextIfIdle()
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        popover?.contentViewController = nil
+        popover?.delegate = nil
+        popover = nil
+        releaseUIContextIfIdle()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closedWindow = notification.object as? NSWindow, closedWindow === settingsWindow else {
+            return
+        }
+        settingsWindow?.contentViewController = nil
+        settingsWindow?.delegate = nil
+        settingsWindow = nil
+        releaseUIContextIfIdle()
     }
 
     func showSettingsWindow() {
-        if popover.isShown {
-            popover.performClose(nil)
-        }
+        closeAndReleasePopover()
 
         refreshMenuBarRegions()
         pollAccessibilityStatus()
-        launchAtLogin.refreshStatus()
+        let (state, loginManager) = ensureUIContext()
+        loginManager.refreshStatus()
 
         if settingsWindow == nil {
             let hostingController = NSHostingController(
                 rootView: SettingsWindowView(
-                    appState: appState,
+                    appState: state,
                     settings: settings,
-                    launchAtLogin: launchAtLogin
+                    launchAtLogin: loginManager
                 )
             )
             let window = NSWindow(
@@ -426,6 +513,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.titlebarSeparatorStyle = .automatic
             window.isMovableByWindowBackground = false
             window.isReleasedWhenClosed = false
+            window.delegate = self
             window.contentViewController = hostingController
             window.center()
             self.settingsWindow = window
@@ -542,19 +630,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @discardableResult
     private func startEventTapOrPollPermissions() -> Bool {
         let trusted = EventTapService.isAccessibilityTrusted()
-        appState.isAccessibilityTrusted = trusted
 
         if trusted {
-            let started = eventTapService.start()
-            appState.isEventTapRunning = started
-            if started {
+            if settings.isEnabled {
+                let started = eventTapService.start()
+                setStatusFlags(trusted: true, running: started)
+                if started {
+                    permissionTimer?.invalidate()
+                    permissionTimer = nil
+                } else {
+                    ensurePermissionPollingTimer()
+                }
+            } else {
+                eventTapService.setPaused(true)
+                setStatusFlags(trusted: true, running: false)
                 permissionTimer?.invalidate()
                 permissionTimer = nil
-            } else {
-                ensurePermissionPollingTimer()
             }
         } else {
-            appState.isEventTapRunning = false
+            setStatusFlags(trusted: false, running: false)
             ensurePermissionPollingTimer()
         }
 
@@ -573,25 +667,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func pollAccessibilityStatus() {
         let trusted = EventTapService.isAccessibilityTrusted()
-        appState.isAccessibilityTrusted = trusted
         if trusted {
             refreshMenuBarRegions()
-            let started = eventTapService.start()
-            appState.isEventTapRunning = started
-            if started {
+            let running: Bool
+            if settings.isEnabled {
+                running = eventTapService.start()
+            } else {
+                eventTapService.setPaused(true)
+                running = false
+            }
+            setStatusFlags(trusted: true, running: running)
+            if running || !settings.isEnabled {
                 permissionTimer?.invalidate()
                 permissionTimer = nil
             }
-            permissionOnboarding.handleAuthorizationGranted()
+            permissionOnboarding?.handleAuthorizationGranted()
         } else {
-            appState.isEventTapRunning = false
+            setStatusFlags(trusted: false, running: false)
         }
         updateStatusIconAppearance()
     }
 
     private func updateStatusIconAppearance() {
         guard let button = statusItem?.button else { return }
-        let active = appState.isAccessibilityTrusted && settings.isEnabled && appState.isEventTapRunning
+        let active = isAccessibilityTrusted && settings.isEnabled && isEventTapRunning
         button.appearsDisabled = !active
     }
 
@@ -602,9 +701,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
-            if popover.isShown {
-                popover.performClose(sender)
-            }
+            closeAndReleasePopover()
             showContextMenu()
         } else {
             togglePopover()
@@ -613,15 +710,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func togglePopover() {
         guard let button = statusItem?.button else { return }
-        if popover.isShown {
-            popover.performClose(nil)
+        if let existing = popover, existing.isShown {
+            closeAndReleasePopover()
         } else {
             refreshMenuBarRegions()
             pollAccessibilityStatus()
-            launchAtLogin.refreshStatus()
+            let (_, loginManager) = ensureUIContext()
+            loginManager.refreshStatus()
+            let pop = makePopover()
+            self.popover = pop
             NSApp.activate(ignoringOtherApps: true)
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
+            pop.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            pop.contentViewController?.view.window?.makeKey()
         }
     }
 
@@ -640,7 +740,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
 
-        if !appState.isAccessibilityTrusted {
+        if !isAccessibilityTrusted {
             let permItem = NSMenuItem(title: "完成辅助功能授权…", action: #selector(menuOpenAccessibility), keyEquivalent: "")
             permItem.target = self
             menu.addItem(permItem)
@@ -665,7 +765,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func menuOpenAccessibility() {
-        appState.openPermissionOnboarding()
+        showPermissionOnboarding()
     }
 
     @objc private func menuQuit() {
