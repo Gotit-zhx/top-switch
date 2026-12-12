@@ -5,7 +5,7 @@ import TopSwitchCore
 /// 用户的总开关、限时暂停、前台例外和系统挂起相互独立。解除任何一项都不能覆盖另一项。
 @MainActor
 final class SwitchingSession: ObservableObject {
-    enum Suspension: Hashable { case sleep, inactiveUser }
+    enum Suspension: Hashable { case sleep, display, inactiveUser, locked }
     static let durations = [5, 15, 30, 60]
     private static let deadlineKey = "topswitch.pauseUntil"
 
@@ -68,6 +68,10 @@ final class SwitchingSession: ObservableObject {
         let remaining = pauseUntil.timeIntervalSince(clock())
         if remaining <= 0 || remaining > 3600 { resume() }
         else { scheduleResume() }
+    }
+
+    func isLastSuspension(_ reason: Suspension) -> Bool {
+        suspended.count == 1 && suspended.contains(reason)
     }
 
     func setSuspended(_ reason: Suspension, _ enabled: Bool) {

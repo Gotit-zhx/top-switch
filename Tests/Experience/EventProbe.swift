@@ -472,7 +472,7 @@ extension EventTapService {
             _ = r.trace
             _ = r.tap.handlePrimaryScrollTapEvent(type: .tapDisabledByUserInput, event: CGEvent(source: nil)!)
             r.interact(.flagsChanged)
-            expect("E45 主监听意外中断，松键不误确认", r, ["prev", "reset"])
+            expect("E45 已卸载监听的旧通知不打断下一次选择", r, ["prev", "commit"])
         }
         do {
             let r = Replay(direct: true)

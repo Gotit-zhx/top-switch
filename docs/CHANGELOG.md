@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-13
+
+- 等待辅助功能授权或监听启动失败时逐步降低检查频率。锁屏或睡眠时暂停监听，解锁后保留限时暂停和应用例外。
+- 修复启动超时、重复中断和快速暂停恢复时可能残留的后台任务。切换应用结束后及时停止按键检查。
+
+TopSwitch now backs off while waiting for permission or retrying startup. It pauses listeners while locked and stops checking the modifier key when switching ends.
+
+支持 macOS 13 及以上版本的 Apple Silicon 和 Intel Mac。升级前请退出旧版。Homebrew 用户可运行 `brew upgrade --cask topswitch`。安装包使用项目自签名证书，未经 Apple 公证。
+
 ## [1.2.3] - 2026-12-13
 
 - 修复切换应用结束后，监听可能反复停用、导致后台 CPU 占用持续偏高的问题。松键或点击确认不会再被迟到的停用通知撤销。

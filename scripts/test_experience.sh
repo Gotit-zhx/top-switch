@@ -13,6 +13,8 @@ tests=Tests/Experience
 cat "$tests/EventProbe.swift" >> "$package/Sources/TopSwitchCore/EventTapService.swift"
 cat "$tests/RecorderProbe.swift" >> "$app/ShortcutRecorderComponents.swift"
 cat "$tests/ContextMenuProbe.swift" >> "$app/AppDelegate.swift"
+sed -i "" "s/EventTapService/RecoveryTap/g" "$app/AppDelegate.swift"
+cat "$tests/RecoveryProbe.swift" >> "$app/AppDelegate.swift"
 echo 'extension SettingsWindowView { var qaSensitivitySection: some View { sensitivitySection } }' >> "$app/SettingsWindowView.swift"
 cp "$tests/"*Scenarios.swift "$tests/main.swift" "$app/"
 args=(--package-path "$package" "${sdk_args[@]}")

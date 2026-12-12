@@ -118,6 +118,8 @@ public final class EventTapService {
     private var recentHidTimestampWriteIndex: Int = 0
 
     // 独立高优先级 EventTap 专用线程及其 CFRunLoop（与主 UI 线程彻底隔离，避免 UI/TCC 阻塞全系统键鼠输入）
+    // 在途启动共用一次结果。未就绪的线程只有持有当前请求时才能发布自己的 RunLoop。
+    private var pendingStart: DispatchGroup?
     private var tapThread: Thread?
     private var tapRunLoop: CFRunLoop?
     private var tapActive: Bool = false
@@ -129,6 +131,8 @@ public final class EventTapService {
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var primaryIsHidTap: Bool = false
+    private var primaryRecoveryFailed = false
+    private var fallbackRecoveryFailed = false
     private var sessionScrollTap: CFMachPort?
     private var sessionScrollRunLoopSource: CFRunLoopSource?
     private var appSwitchInteractionTap: CFMachPort?
@@ -204,29 +208,46 @@ public final class EventTapService {
             return false
         }
 
-        tapLifecycleLock.withLock { isStopped = false }
-        if isRunning {
+        tapLifecycleLock.lock()
+        guard !isPausedState else {
+            tapLifecycleLock.unlock()
+            return false
+        }
+        if tapActive {
+            tapLifecycleLock.unlock()
             ensureHealthyAndPrioritized()
             return true
         }
 
-        guard let runLoop = ensureTapRunLoop() else {
-            return false
-        }
-
-        let semaphore = DispatchSemaphore(value: 0)
-        CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
-            defer { semaphore.signal() }
-            guard let self, self.currentTapRunLoop() === runLoop, !self.isPaused(), !self.isRunning else { return }
-            if self.installTaps(on: runLoop), !self.isPaused() {
-                self.startHealthTimer()
+        let request: DispatchGroup
+        if let existing = pendingStart {
+            request = existing
+        } else {
+            // 旧线程正在卸载，不能让迟到的 teardown 触及新监听。
+            guard tapRunLoop != nil || tapThread == nil else {
+                tapLifecycleLock.unlock()
+                return false
+            }
+            isStopped = false
+            request = DispatchGroup()
+            request.enter()
+            pendingStart = request
+            if let loop = tapRunLoop {
+                scheduleInstall(request, on: loop)
+            } else {
+                startTapThreadLocked(request)
             }
         }
-        CFRunLoopWakeUp(runLoop)
-        // 只有收到明确的失败结果才释放线程。若系统调用稍后才完成，下一次轮询能复用它。
-        guard semaphore.wait(timeout: .now() + 1.5) == .success else { return false }
-        if !isRunning { stopTapRunLoopIfIdle() }
-        return isRunning
+        tapLifecycleLock.unlock()
+
+        // 线程尚未发布时作废请求。若系统安装调用已开始，则让后续重试复用同一结果。
+        let result = request.wait(timeout: .now() + 1.5)
+        return tapLifecycleLock.withLock {
+            if result == .timedOut, pendingStart === request, tapRunLoop == nil {
+                finishStartLocked()
+            }
+            return tapActive && !isPausedState && !isStopped
+        }
     }
 
     /// 暂停时禁用所有 EventTap，停止健康检查并取消未完成的切换。
@@ -238,6 +259,7 @@ public final class EventTapService {
             return
         }
         isPausedState = paused
+        if paused { finishStartLocked() }
         let runLoop = tapRunLoop
         let active = tapActive
         tapLifecycleLock.unlock()
@@ -246,10 +268,15 @@ public final class EventTapService {
             stopHealthTimer()
             if let rl = runLoop {
                 CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) { [weak self] in
-                    guard let self = self else { return }
-                    if let tap = self.eventTap { CGEvent.tapEnable(tap: tap, enable: false) }
-                    if let tap = self.sessionScrollTap { CGEvent.tapEnable(tap: tap, enable: false) }
-                    if let tap = self.appSwitchInteractionTap { CGEvent.tapEnable(tap: tap, enable: false) }
+                    guard let self, self.currentTapRunLoop() === rl, self.isPaused() else { return }
+                    if !self.isRunning {
+                        self.releaseIdleLoop(rl)
+                        return
+                    }
+                    for tap in [self.eventTap, self.sessionScrollTap, self.appSwitchInteractionTap].compactMap({ $0 })
+                        where CGEvent.tapIsEnabled(tap: tap) {
+                        CGEvent.tapEnable(tap: tap, enable: false)
+                    }
                 }
                 CFRunLoopWakeUp(rl)
             }
@@ -262,8 +289,7 @@ public final class EventTapService {
             if active, let rl = runLoop {
                 CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) { [weak self] in
                     guard let self, self.currentTapRunLoop() === rl, !self.isPaused() else { return }
-                    if let tap = self.eventTap { CGEvent.tapEnable(tap: tap, enable: true) }
-                    if let tap = self.sessionScrollTap { CGEvent.tapEnable(tap: tap, enable: true) }
+                    guard self.restoreScrollTaps(on: rl) else { return }
                     self.syncInteractionTap()
                     self.ensureHealthyAndPrioritized()
                 }
@@ -284,23 +310,23 @@ public final class EventTapService {
 
     /// 停止并释放全局 CGEventTap 及专用线程
     public func stop() {
-        stopHealthTimer()
-
         let existingRunLoop: CFRunLoop?
         tapLifecycleLock.lock()
         existingRunLoop = tapRunLoop
         isStopped = true
+        finishStartLocked()
         tapRunLoop = nil
-        tapThread = nil
         tapActive = false
         tapLifecycleLock.unlock()
 
+        stopHealthTimer()
         invalidateInput()
         if let runLoop = existingRunLoop {
             let semaphore = DispatchSemaphore(value: 0)
             CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
                 self?.teardownTaps(on: runLoop, resetInput: false)
                 CFRunLoopStop(runLoop)
+                self?.tapLifecycleLock.withLock { self?.tapThread = nil }
                 semaphore.signal()
             }
             CFRunLoopWakeUp(runLoop)
@@ -390,52 +416,65 @@ public final class EventTapService {
 
     // MARK: - 独立高优先级 EventTap 线程管理
 
-    private func ensureTapRunLoop() -> CFRunLoop? {
-        tapLifecycleLock.lock()
-        if let existing = tapRunLoop {
-            tapLifecycleLock.unlock()
-            return existing
-        }
-        tapLifecycleLock.unlock()
+    private func finishStartLocked() {
+        guard let request = pendingStart else { return }
+        pendingStart = nil
+        if tapRunLoop == nil { tapThread = nil }
+        request.leave()
+    }
 
-        let readySemaphore = DispatchSemaphore(value: 0)
-        var createdRunLoop: CFRunLoop?
-
-        let thread = Thread {
-            let currentRL = CFRunLoopGetCurrent()
-            // 添加远期保活定时器，防止在 teardown -> install 切换瞬间 RunLoop 提前退出
-            let keepAliveTimer = CFRunLoopTimerCreateWithHandler(
-                kCFAllocatorDefault,
-                CFAbsoluteTimeGetCurrent() + 60 * 60 * 24 * 365 * 10,
-                60 * 60 * 24 * 365,
-                0,
-                0
+    private func startTapThreadLocked(_ request: DispatchGroup) {
+        let thread = Thread { [weak self] in
+            let loop: CFRunLoop = CFRunLoopGetCurrent()
+            // 安装前和更换监听时仍需保活，避免暂时没有 Source 导致 RunLoop 退出。
+            let timer = CFRunLoopTimerCreateWithHandler(
+                kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + 60 * 60 * 24 * 365 * 10,
+                0, 0, 0
             ) { _ in }
-            if let timer = keepAliveTimer {
-                CFRunLoopAddTimer(currentRL, timer, .commonModes)
-            }
-
-            createdRunLoop = currentRL
-            readySemaphore.signal()
+            if let timer { CFRunLoopAddTimer(loop, timer, .commonModes) }
+            defer { if let timer { CFRunLoopTimerInvalidate(timer) } }
+            guard self?.publishRunLoop(loop, for: request) == true else { return }
             CFRunLoopRun()
-
-            if let timer = keepAliveTimer {
-                CFRunLoopTimerInvalidate(timer)
-            }
         }
         thread.name = "com.topswitch.event-tap"
         thread.qualityOfService = .userInteractive
-        thread.start()
-
-        guard readySemaphore.wait(timeout: .now() + 1.5) == .success, let rl = createdRunLoop else {
-            return nil
-        }
-
-        tapLifecycleLock.lock()
         tapThread = thread
-        tapRunLoop = rl
-        tapLifecycleLock.unlock()
-        return rl
+        thread.start()
+    }
+
+    private func publishRunLoop(_ loop: CFRunLoop, for request: DispatchGroup) -> Bool {
+        tapLifecycleLock.withLock {
+            guard pendingStart === request, !isStopped, !isPausedState else { return false }
+            tapRunLoop = loop
+            scheduleInstall(request, on: loop)
+            return true
+        }
+    }
+
+    private func scheduleInstall(_ request: DispatchGroup, on loop: CFRunLoop) {
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
+            guard let self, self.tapLifecycleLock.withLock({ self.pendingStart === request }) else { return }
+            if self.installTaps(on: loop, starting: request) { self.startHealthTimer() }
+            self.tapLifecycleLock.withLock {
+                guard self.pendingStart === request else { return }
+                if !self.tapActive {
+                    self.tapRunLoop = nil
+                    CFRunLoopStop(loop)
+                }
+                self.finishStartLocked()
+            }
+        }
+        CFRunLoopWakeUp(loop)
+    }
+
+    // 仅由所属线程调用。遇到同时到来的启动请求时交给它复用。
+    private func releaseIdleLoop(_ loop: CFRunLoop) {
+        tapLifecycleLock.withLock {
+            guard tapRunLoop === loop, !tapActive, pendingStart == nil else { return }
+            tapRunLoop = nil
+            tapThread = nil
+            CFRunLoopStop(loop)
+        }
     }
 
     private func currentTapRunLoop() -> CFRunLoop? {
@@ -444,29 +483,13 @@ public final class EventTapService {
         return tapRunLoop
     }
 
-    private func stopTapRunLoopIfIdle() {
-        tapLifecycleLock.lock()
-        guard !tapActive, let rl = tapRunLoop else {
-            tapLifecycleLock.unlock()
-            return
-        }
-        tapRunLoop = nil
-        tapThread = nil
-        tapLifecycleLock.unlock()
-
-        CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) {
-            CFRunLoopStop(rl)
-        }
-        CFRunLoopWakeUp(rl)
-    }
-
     private func setTapActive(_ active: Bool) {
         tapLifecycleLock.lock()
         tapActive = active
         tapLifecycleLock.unlock()
     }
 
-    private func installTaps(on runLoop: CFRunLoop) -> Bool {
+    private func installTaps(on runLoop: CFRunLoop, starting request: DispatchGroup? = nil) -> Bool {
         if eventTap != nil {
             teardownTaps(on: runLoop)
         }
@@ -587,11 +610,15 @@ public final class EventTapService {
             return false
         }
 
-        return tapLifecycleLock.withLock {
-            guard tapRunLoop === runLoop, !isStopped else { return false }
+        let enabled = CGEvent.tapIsEnabled(tap: tap)
+        let installed = tapLifecycleLock.withLock {
+            guard tapRunLoop === runLoop, !isStopped, !isPausedState, enabled,
+                  request == nil || pendingStart === request else { return false }
             tapActive = true
             return true
         }
+        if !installed { teardownTaps(on: runLoop, resetInput: false) }
+        return installed
     }
 
     private func isPaused() -> Bool {
@@ -632,6 +659,8 @@ public final class EventTapService {
         eventTap = nil
         runLoopSource = nil
         primaryIsHidTap = false
+        primaryRecoveryFailed = false
+        fallbackRecoveryFailed = false
         setTapActive(false)
     }
 
@@ -639,9 +668,9 @@ public final class EventTapService {
         guard let runLoop = currentTapRunLoop() else { return }
         // 非 Tap 线程发起的更新可能晚于下一次起手，执行时以最新会话为准。
         let update = { [weak self] in
-            guard let self, let tap = self.appSwitchInteractionTap else { return }
-            let active = self.stateLock.withLock { self.appSwitchSessionActive }
-            CGEvent.tapEnable(tap: tap, enable: active && !self.isPaused())
+            guard let self, self.currentTapRunLoop() === runLoop, let tap = self.appSwitchInteractionTap else { return }
+            let active = self.stateLock.withLock { self.appSwitchSessionActive } && !self.isPaused()
+            if active != CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: active) }
         }
         if CFRunLoopGetCurrent() === runLoop {
             update()
@@ -653,8 +682,7 @@ public final class EventTapService {
 
     private func startHealthTimer() {
         healthQueue.async { [weak self] in
-            guard let self = self else { return }
-            self.healthTimer?.cancel()
+            guard let self, self.isRunning, !self.isPaused(), self.healthTimer == nil else { return }
             let timer = DispatchSource.makeTimerSource(queue: self.healthQueue)
             // 30 秒周期 + 5 秒时间合并弹性（Timer Coalescing），显著降低后台空闲唤醒与电量消耗
             timer.schedule(
@@ -672,43 +700,28 @@ public final class EventTapService {
 
     private func stopHealthTimer() {
         healthQueue.async { [weak self] in
-            self?.healthTimer?.cancel()
-            self?.healthTimer = nil
+            guard let self, !self.isRunning || self.isPaused() else { return }
+            self.healthTimer?.cancel()
+            self.healthTimer = nil
         }
     }
 
     private func performHealthCheckOnHealthQueue(forceReinstall: Bool) {
+        guard isRunning, !isPaused(), settings.configSnapshot().isEnabled else { return }
         let now = monotonicUptimeSeconds()
         if !forceReinstall && (now - lastHealthCheckTimestamp) < minHealthCheckInterval {
             return
         }
         lastHealthCheckTimestamp = now
 
-        guard settings.configSnapshot().isEnabled && !isPaused() else { return }
-
-        // 若辅助功能权限在运行中被吊销（例如被外部 tccutil 重置），立即卸载所有已挂载的 EventTap，
-        // 绝不在 WindowServer 中残留无权限的全局键鼠钩子，同时通知上层更新状态并恢复轮询。
+        guard let runLoop = currentTapRunLoop(), isRunning else { return }
         if !Self.isAccessibilityTrusted() {
-            if isRunning {
-                healthTimer?.cancel()
-                healthTimer = nil
-                if let runLoop = currentTapRunLoop() {
-                    CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
-                        self?.teardownTaps(on: runLoop)
-                    }
-                    CFRunLoopWakeUp(runLoop)
-                } else {
-                    self.invalidateInput()
-                    setTapActive(false)
-                }
-                DispatchQueue.main.async { [weak self] in
-                    self?.onAccessibilityRevoked?()
-                }
+            CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
+                guard let self, self.currentTapRunLoop() === runLoop, !self.isPaused() else { return }
+                self.teardownTaps(on: runLoop)
+                self.reportInterruption(on: runLoop, revoked: true)
             }
-            return
-        }
-
-        guard let runLoop = currentTapRunLoop(), isRunning else {
+            CFRunLoopWakeUp(runLoop)
             return
         }
 
@@ -718,34 +731,34 @@ public final class EventTapService {
             ownPID: getpid()
         )
 
-        switch health {
-        case .healthy:
-            // 确保双 Tap 处于启用态（若曾被系统临时禁用则静默恢复）
-            CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
-                guard let self, self.currentTapRunLoop() === runLoop, !self.isPaused(),
-                      self.settings.configSnapshot().isEnabled else { return }
-                if let tap = self.eventTap, !CGEvent.tapIsEnabled(tap: tap) {
-                    CGEvent.tapEnable(tap: tap, enable: true)
-                }
-                if let fallbackTap = self.sessionScrollTap, !CGEvent.tapIsEnabled(tap: fallbackTap) {
-                    CGEvent.tapEnable(tap: fallbackTap, enable: true)
-                }
-            }
-            CFRunLoopWakeUp(runLoop)
-
-        case .missingOrDisabled:
+        if health == .missingOrDisabled {
             reinstallTapsAsync(on: runLoop, verifyPriorityAfterward: false)
-
-        case .shadowedByOtherScrollTap:
-            guard !priorityPromotionDisabled else { return }
+            return
+        }
+        if health == .shadowedByOtherScrollTap, !priorityPromotionDisabled {
             priorityReinstallHistory.removeAll { now - $0 > priorityReinstallWindowSeconds }
-
             let withinWindowLimit = priorityReinstallHistory.count < maxPriorityReinstallsPerWindow
             let pastCooldown = priorityReinstallHistory.last.map { now - $0 >= minPriorityReinstallInterval } ?? true
             if withinWindowLimit && (forceReinstall || pastCooldown) {
                 priorityReinstallHistory.append(now)
                 reinstallTapsAsync(on: runLoop, verifyPriorityAfterward: true)
+                return
             }
+        }
+        // 即使不再争抢主监听优先级，也要检查备用监听。
+        CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
+            self?.restoreScrollTaps(on: runLoop)
+        }
+        CFRunLoopWakeUp(runLoop)
+    }
+
+    // 必须在卸载后通知 UI，以免恢复授权时读到旧的运行状态而错过重新启动。
+    private func reportInterruption(on loop: CFRunLoop, revoked: Bool = false) {
+        stopHealthTimer()
+        releaseIdleLoop(loop)
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.isPaused(), !self.isRunning else { return }
+            if revoked { self.onAccessibilityRevoked?() } else { self.onServiceInterrupted?() }
         }
     }
 
@@ -754,12 +767,15 @@ public final class EventTapService {
             guard let self, self.currentTapRunLoop() === runLoop, !self.isPaused(),
                   self.settings.configSnapshot().isEnabled else { return }
             // 降级至 Session 的主监听不会出现在 HID 排序中，无需每次巡检都中断手势。
-            if !self.primaryIsHidTap, let tap = self.eventTap, CGEvent.tapIsEnabled(tap: tap) { return }
+            if let tap = self.eventTap, CGEvent.tapIsEnabled(tap: tap),
+               !self.primaryIsHidTap || !verifyPriorityAfterward {
+                self.restoreScrollTaps(on: runLoop)
+                return
+            }
             // 先彻底卸载旧 Tap，再创建新 Tap，确保 CGEvent.tapCreate 期间无活跃 Tap 与 WindowServer 形成重入等待
             self.teardownTaps(on: runLoop)
             guard Self.isAccessibilityTrusted(), self.installTaps(on: runLoop) else {
-                self.stopHealthTimer()
-                DispatchQueue.main.async { [weak self] in self?.onServiceInterrupted?() }
+                self.reportInterruption(on: runLoop)
                 return
             }
 
@@ -779,15 +795,45 @@ public final class EventTapService {
         CFRunLoopWakeUp(runLoop)
     }
 
+    // 只在恢复或定期检查时重试被系统拒绝的启用，避免停用通知形成反馈循环。
+    @discardableResult
+    private func restoreScrollTaps(on loop: CFRunLoop) -> Bool {
+        guard currentTapRunLoop() === loop, isRunning, !isPaused(), settings.configSnapshot().isEnabled else {
+            return false
+        }
+        func enable(_ tap: CFMachPort) -> Bool {
+            if CGEvent.tapIsEnabled(tap: tap) { return true }
+            CGEvent.tapEnable(tap: tap, enable: true)
+            return CGEvent.tapIsEnabled(tap: tap)
+        }
+        guard let tap = eventTap, enable(tap) else {
+            teardownTaps(on: loop)
+            reportInterruption(on: loop)
+            return false
+        }
+        primaryRecoveryFailed = false
+        if let fallback = sessionScrollTap { fallbackRecoveryFailed = !enable(fallback) }
+        return true
+    }
+
+    private func recoverScrollTap(primary: Bool) {
+        guard let tap = primary ? eventTap : sessionScrollTap,
+              !isPaused(), !CGEvent.tapIsEnabled(tap: tap),
+              !(primary ? primaryRecoveryFailed : fallbackRecoveryFailed),
+              settings.configSnapshot().isEnabled else { return }
+        if primary {
+            invalidateInput()
+            syncInteractionTap()
+        }
+        CGEvent.tapEnable(tap: tap, enable: true)
+        if !CGEvent.tapIsEnabled(tap: tap) {
+            if primary { primaryRecoveryFailed = true } else { fallbackRecoveryFailed = true }
+        }
+    }
+
     private func handlePrimaryScrollTapEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            if !isPaused() {
-                invalidateInput()
-                syncInteractionTap()
-            }
-            if let tap = eventTap, settings.configSnapshot().isEnabled && !isPaused() {
-                CGEvent.tapEnable(tap: tap, enable: true)
-            }
+            recoverScrollTap(primary: true)
             return Unmanaged.passUnretained(event)
         }
 
@@ -835,9 +881,7 @@ public final class EventTapService {
 
     private func handleSessionFallbackScrollEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            if let tap = sessionScrollTap, settings.configSnapshot().isEnabled && !isPaused() {
-                CGEvent.tapEnable(tap: tap, enable: true)
-            }
+            recoverScrollTap(primary: false)
             return Unmanaged.passUnretained(event)
         }
 
@@ -1133,7 +1177,7 @@ public final class EventTapService {
         let revision = timerRevision
         let trigger = activeAppSwitchTriggerModifier
         let timer = DispatchSource.makeTimerSource(queue: watchdogQueue)
-        timer.schedule(deadline: .now() + .milliseconds(100), repeating: .milliseconds(100))
+        timer.schedule(deadline: .now() + .milliseconds(100), repeating: .milliseconds(100), leeway: .milliseconds(5))
         timer.setEventHandler { [weak self] in
             if !trigger.isPhysicallyHeld() { self?.commitIfCurrent(revision) }
         }
@@ -1165,7 +1209,7 @@ public final class EventTapService {
 
     private func commitIfCurrent(_ revision: UInt64) {
         stateLock.lock()
-        guard appSwitchSessionActive && timerRevision == revision else {
+        guard appSwitchSessionActive && timerRevision == revision && !isPaused() else {
             stateLock.unlock()
             return
         }

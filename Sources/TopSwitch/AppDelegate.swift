@@ -105,14 +105,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var isEventTapRunning: Bool = false
     private var hotKeyRegistrationError: String? = nil
     private var hotKeyMonitor: GlobalHotKeyMonitor?
-    private var permissionTimer: Timer?
+    private var recoveryTimer: Timer?
+    private var retryReason: RetryReason?
+    private var retryAttempt = 0
+    private var terminating = false
+    private var deferredLaunch = false
+    private var authorizingInSettings = false
     private var pendingOpenSettingsAfterAuth: Bool = false
-    private var wakeRecoveryWorkItems: [DispatchWorkItem] = []
+    private var wakeRecoveryWorkItem: DispatchWorkItem?
     private var cancellables = Set<AnyCancellable>()
     private var screenObserver: NSObjectProtocol?
     private var clockObserver: NSObjectProtocol?
     private var workspaceObservers: [NSObjectProtocol] = []
-    private var reopenDistributedObserver: NSObjectProtocol?
+    private var distributedObservers: [NSObjectProtocol] = []
     private var terminatedAsDuplicate: Bool = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -141,10 +146,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         syncStatusItemVisibility(hide: settings.hideStatusBarIcon)
         syncGlobalHotKey(enabled: settings.enableSettingsHotKey, hotKey: settings.settingsHotKey)
         observeSystemChanges()
-
+        detectSuspensionAtLaunch(CGSessionCopyCurrentDictionary() as? [String: Any])
+        guard !session.systemSuspended else {
+            deferredLaunch = true
+            return
+        }
         pollAccessibilityStatus()
-        let trusted = isAccessibilityTrusted
+        presentLaunchUI()
+    }
 
+    private func detectSuspensionAtLaunch(_ info: [String: Any]?) {
+        if info?["CGSSessionScreenIsLocked"] as? Bool == true { handleSuspension(.locked, entering: true) }
+        if info?[kCGSessionOnConsoleKey as String] as? Bool == false { handleSuspension(.inactiveUser, entering: true) }
+    }
+
+    // 休眠时分布式通知可能丢失。用户实际回到应用时，核实登录会话后再解除挂起。
+    private func reconcileActiveSession() {
+        guard session.systemSuspended, let info = CGSessionCopyCurrentDictionary() as? [String: Any],
+              info[kCGSessionOnConsoleKey as String] as? Bool == true,
+              info["CGSSessionScreenIsLocked"] as? Bool != true else { return }
+        handleSuspension(.locked, entering: false)
+        handleSuspension(.inactiveUser, entering: false)
+        handleSuspension(.display, entering: false)
+        handleSuspension(.sleep, entering: false)
+    }
+
+    private func presentLaunchUI() {
+        deferredLaunch = false
+        let trusted = isAccessibilityTrusted
         let requestedSettings = CommandLine.arguments.contains("--open-settings")
         if !trusted {
             pendingOpenSettingsAfterAuth = requestedSettings
@@ -165,8 +194,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
+        reconcileActiveSession()
         launchAtLogin?.refreshStatus()
-        if permissionTimer != nil || settingsWindow != nil { pollAccessibilityStatus() }
+        if !isAccessibilityTrusted { checkPermissionOnActivation() }
+        else if recoveryTimer != nil || settingsWindow != nil { pollAccessibilityStatus() }
         if let settingsWindow { appState?.refreshDisplays(preferred: settingsWindow.screen) }
     }
 
@@ -180,9 +211,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         if terminatedAsDuplicate {
             return
         }
-        cancelWakeRecoveryWorkItems()
-        permissionTimer?.invalidate()
-        permissionTimer = nil
+        wakeRecoveryWorkItem?.cancel()
+        wakeRecoveryWorkItem = nil
+        terminating = true
+        cancelRecovery()
         permissionOnboarding?.closeAll()
         permissionOnboarding = nil
         closeAndReleasePopover()
@@ -199,10 +231,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
         }
         workspaceObservers.removeAll()
-        if let reopenObserver = reopenDistributedObserver {
-            DistributedNotificationCenter.default().removeObserver(reopenObserver)
-            reopenDistributedObserver = nil
+        for observer in distributedObservers {
+            DistributedNotificationCenter.default().removeObserver(observer)
         }
+        distributedObservers.removeAll()
     }
 
     private func setupMainMenu() {
@@ -324,22 +356,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             created.onDidClose = { [weak self] in
                 self?.permissionOnboarding = nil
                 self?.pendingOpenSettingsAfterAuth = false
-                self?.updatePermissionPolling()
+                self?.scheduleRecovery()
             }
             permissionOnboarding = created
             return created
         }()
         controller.showWelcome()
-        updatePermissionPolling()
+        scheduleRecovery()
     }
 
     private func configureCallbacks() {
         let recover: () -> Void = { [weak self] in
             Task { @MainActor in
-                guard let self else { return }
-                self.setStatusFlags(trusted: EventTapService.isAccessibilityTrusted(), running: false)
+                guard let self, !self.terminating, !self.session.systemSuspended else { return }
+                let trusted = EventTapService.isAccessibilityTrusted()
+                guard !trusted || !self.eventTapService.isRunning else { return }
+                self.setStatusFlags(trusted: trusted, running: false)
                 self.updateStatusIconAppearance()
-                self.updatePermissionPolling()
+                self.scheduleRecovery()
             }
         }
         eventTapService.onAccessibilityRevoked = recover
@@ -433,10 +467,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
     private func setStatusFlags(trusted: Bool, running: Bool) {
         if !trusted && isAccessibilityTrusted { permissionOnboarding?.handleAuthorizationRevoked() }
-        isAccessibilityTrusted = trusted
-        isEventTapRunning = running
-        appState?.isAccessibilityTrusted = trusted
-        appState?.isEventTapRunning = running
+        if trusted { authorizingInSettings = false }
+        if isAccessibilityTrusted != trusted {
+            isAccessibilityTrusted = trusted
+            appState?.isAccessibilityTrusted = trusted
+        }
+        if isEventTapRunning != running {
+            isEventTapRunning = running
+            appState?.isEventTapRunning = running
+        }
     }
 
     private func syncDockIconVisibility(showInDock: Bool) {
@@ -682,10 +721,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             ) { [weak self] notification in
                 MainActor.assumeIsolated {
                     guard let self else { return }
+                    guard !self.session.systemSuspended else { return }
                     let wasRunning = self.isEventTapRunning
                     if let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
                        app.bundleIdentifier != nil {
                         self.session.exclusions.updateFrontmost(app)
+                        self.checkSettingsTransition(app)
                     } else {
                         self.refreshForeground()
                     }
@@ -695,46 +736,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         )
 
         // 监听二次启动发来的唤起通知（例如隐藏状态栏图标后双击应用），直接由已运行的单实例打开设置
-        reopenDistributedObserver = DistributedNotificationCenter.default().addObserver(
-            forName: Self.reopenExistingInstanceNotification,
-            object: nil,
-            queue: .main
+        let dnc = DistributedNotificationCenter.default()
+        distributedObservers.append(dnc.addObserver(
+            forName: Self.reopenExistingInstanceNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in
-                self?.handleReopenRequest()
+            MainActor.assumeIsolated { self?.handleReopenRequest() }
+        })
+        distributedObservers.append(dnc.addObserver(
+            forName: .init("com.apple.accessibility.api"), object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.session.systemSuspended else { return }
+                self.pollAccessibilityStatus()
             }
-        }
+        })
 
-        // 睡眠和快速用户切换可同时发生。两种状态分别解除，避免回到登录窗口时恢复操作。
+        // 锁屏、显示器休眠、系统睡眠和快速切换用户可重叠，只有最后一个状态解除才恢复。
+        for (name, entering) in [("com.apple.screenIsLocked", true), ("com.apple.screenIsUnlocked", false)] {
+            distributedObservers.append(dnc.addObserver(forName: .init(name), object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.handleSuspension(.locked, entering: entering) }
+            })
+        }
         let transitions: [(Notification.Name, SwitchingSession.Suspension, Bool)] = [
             (NSWorkspace.willSleepNotification, .sleep, true),
             (NSWorkspace.didWakeNotification, .sleep, false),
+            (NSWorkspace.screensDidSleepNotification, .display, true),
+            (NSWorkspace.screensDidWakeNotification, .display, false),
             (NSWorkspace.sessionDidResignActiveNotification, .inactiveUser, true),
             (NSWorkspace.sessionDidBecomeActiveNotification, .inactiveUser, false)
         ]
         for (name, reason, entering) in transitions {
             workspaceObservers.append(wsCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in
-                    guard let self else { return }
-                    if entering {
-                        self.cancelWakeRecoveryWorkItems()
-                        self.appState?.shortcutRecorder.stopRecording()
-                    } else {
-                        self.refreshForeground()
-                        self.session.recheckDeadline()
-                    }
-                    self.session.setSuspended(reason, entering)
-                    if !entering && !self.session.systemSuspended { self.handleSystemWakeOrSessionActive() }
-                }
+                MainActor.assumeIsolated { self?.handleSuspension(reason, entering: entering) }
             })
         }
-        workspaceObservers.append(wsCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification,
-                                                       object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, !self.session.systemSuspended else { return }
-                self.handleSystemWakeOrSessionActive()
-            }
-        })
     }
 
     private func refreshForeground() {
@@ -744,73 +779,130 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         }
     }
 
-    private func cancelWakeRecoveryWorkItems() {
-        for item in wakeRecoveryWorkItems {
-            item.cancel()
+    private func handleSuspension(_ reason: SwitchingSession.Suspension, entering: Bool) {
+        guard !terminating else { return }
+        let suspended = session.systemSuspended
+        if entering {
+            if !suspended {
+                authorizingInSettings = false
+                wakeRecoveryWorkItem?.cancel()
+                wakeRecoveryWorkItem = nil
+                appState?.shortcutRecorder.stopRecording()
+            }
+        } else if session.isLastSuspension(reason) {
+            // 在恢复监听前更新前台例外和限时暂停，避免短暂启用不该运行的手势。
+            refreshForeground()
+            session.recheckDeadline()
         }
-        wakeRecoveryWorkItems.removeAll()
-    }
-
-    private func handleSystemWakeOrSessionActive() {
-        cancelWakeRecoveryWorkItems()
-        refreshMenuBarRegions()
-
-        let firstCheck = DispatchWorkItem { [weak self] in
-            Task { @MainActor in
-                guard let self, !self.session.systemSuspended else { return }
-                let wasRunning = self.isEventTapRunning
-                self.refreshForeground()
-                self.pollAccessibilityStatus()
-                self.appState?.refreshDisplays()
-                if wasRunning && self.isEventTapRunning { self.eventTapService.ensureHealthyAndPrioritized(forceReinstall: true) }
+        session.setSuspended(reason, entering)
+        guard suspended, !session.systemSuspended else { return }
+        if deferredLaunch { presentLaunchUI() }
+        let item = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.wakeRecoveryWorkItem = nil
+            guard !self.terminating, !self.session.systemSuspended else { return }
+            self.refreshForeground()
+            self.appState?.refreshDisplays()
+            if self.isEventTapRunning {
+                self.refreshMenuBarRegions()
+                self.eventTapService.ensureHealthyAndPrioritized()
             }
         }
-        let secondCheck = DispatchWorkItem { [weak self] in
-            Task { @MainActor in
-                guard let self, !self.session.systemSuspended else { return }
-                self.refreshForeground()
-                if self.isEventTapRunning { self.eventTapService.ensureHealthyAndPrioritized() }
-            }
-        }
-        wakeRecoveryWorkItems = [firstCheck, secondCheck]
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: firstCheck)
-        // 两次巡检至少相隔 10 秒，避免第二次被内部频率保护跳过。
-        DispatchQueue.main.asyncAfter(deadline: .now() + 12.5, execute: secondCheck)
+        wakeRecoveryWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: item)
     }
 
     private func refreshMenuBarRegions() {
+        guard !session.systemSuspended else { return }
         let regions = MenuBarHitTester.currentScreenRegions()
         eventTapService.updateMenuBarRegions(regions)
     }
 
-    private func updatePermissionPolling() {
-        let needsRecovery = !session.systemSuspended && (!isAccessibilityTrusted ||
-            (session.shouldListen(trusted: true, config: settings.configSnapshot()) && !isEventTapRunning))
-        guard needsRecovery else {
-            permissionTimer?.invalidate()
-            permissionTimer = nil
-            return
-        }
+    // 通知和主动打开设置随时生效。计时器只兜底漏掉的通知或启动失败，每次仅保留一个。
+    private enum RetryReason {
+        case guide, permission, listener
 
-        // 授权窗口可见时及时确认。选择稍后处理后降低轮询频率，启动失败也避免紧密重试。
-        let interval: TimeInterval = !isAccessibilityTrusted && permissionOnboarding?.isShowingAnyUI == true ? 0.5 : 5
-        if permissionTimer?.timeInterval == interval { return }
-        permissionTimer?.invalidate()
-        permissionTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.pollAccessibilityStatus() }
+        func delay(after attempts: Int) -> TimeInterval {
+            switch self {
+            case .guide:
+                // 进入引导的前半分钟保持快速响应，长时间未操作时逐步放缓。
+                if attempts < 60 { return 0.5 }
+                if attempts < 120 { return 1 }
+                if attempts < 144 { return 5 }
+                return 30
+            case .permission, .listener:
+                let delays: [TimeInterval] = self == .listener
+                    ? [1, 3, 10, 30, 60, 120, 300] : [5, 15, 30, 60, 120, 300]
+                return delays[min(attempts, delays.count - 1)]
+            }
         }
-        permissionTimer?.tolerance = interval / 10
     }
 
-    private func pollAccessibilityStatus() {
-        let trusted = session.systemSuspended ? isAccessibilityTrusted : EventTapService.isAccessibilityTrusted()
+    private func cancelRecovery() {
+        recoveryTimer?.invalidate()
+        recoveryTimer = nil
+        retryReason = nil
+        retryAttempt = 0
+    }
+
+    private func scheduleRecovery() {
+        guard !terminating, !session.systemSuspended else { cancelRecovery(); return }
+        let reason: RetryReason
+        if !isAccessibilityTrusted && (permissionOnboarding?.isShowingAnyUI == true || (authorizingInSettings && settings.configSnapshot().isEnabled)) {
+            reason = .guide
+        } else if session.shouldListen(trusted: true, config: settings.configSnapshot()) && !isEventTapRunning {
+            reason = isAccessibilityTrusted ? .listener : .permission
+        } else {
+            cancelRecovery()
+            return
+        }
+        if retryReason != reason {
+            cancelRecovery()
+            retryReason = reason
+        }
+        guard recoveryTimer == nil else { return }
+        let interval = reason.delay(after: retryAttempt)
+        let timer = Timer(timeInterval: interval, repeats: false) { [weak self] timer in
+            MainActor.assumeIsolated {
+                guard let self, self.recoveryTimer === timer else { return }
+                self.recoveryTimer = nil
+                self.retryAttempt += 1
+                // 权限未变时不重复刷新界面或操作监听。
+                let trusted = EventTapService.isAccessibilityTrusted()
+                if !trusted && !self.isAccessibilityTrusted {
+                    self.scheduleRecovery()
+                } else {
+                    self.pollAccessibilityStatus(trusted: trusted)
+                }
+            }
+        }
+        timer.tolerance = interval / 10
+        recoveryTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func checkSettingsTransition(_ app: NSRunningApplication) {
+        let leaving = authorizingInSettings
+        authorizingInSettings = !isAccessibilityTrusted && app.bundleIdentifier == "com.apple.systempreferences"
+        if leaving || authorizingInSettings { checkPermissionOnActivation() }
+    }
+
+    private func checkPermissionOnActivation() {
+        guard !terminating, !session.systemSuspended, !isAccessibilityTrusted else { return }
+        cancelRecovery()
+        pollAccessibilityStatus()
+    }
+
+    private func pollAccessibilityStatus(trusted supplied: Bool? = nil) {
+        guard !terminating else { return }
+        let trusted = session.systemSuspended ? isAccessibilityTrusted : (supplied ?? EventTapService.isAccessibilityTrusted())
         let shouldRun = session.shouldListen(trusted: trusted, config: settings.configSnapshot())
-        if shouldRun { refreshMenuBarRegions() }
+        if shouldRun && !isEventTapRunning { refreshMenuBarRegions() }
         eventTapService.setPaused(!shouldRun)
         if !trusted && eventTapService.isRunning { eventTapService.stop() }
         if trusted { permissionOnboarding?.handleAuthorizationGranted() }
         setStatusFlags(trusted: trusted, running: shouldRun && eventTapService.isRunning)
-        updatePermissionPolling()
+        scheduleRecovery()
         updateStatusIconAppearance()
     }
 
@@ -833,6 +925,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     @objc private func handleStatusItemClick(_ sender: AnyObject?) {
+        reconcileActiveSession()
         refreshForeground()
         guard let event = NSApp.currentEvent else {
             togglePopover()
@@ -933,8 +1026,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     @objc private func menuRetry() {
+        cancelRecovery()
         pollAccessibilityStatus()
-        eventTapService.ensureHealthyAndPrioritized(forceReinstall: true)
+        if isEventTapRunning { eventTapService.ensureHealthyAndPrioritized() }
     }
 
     @objc private func menuOpenExclusions() { showSettingsWindow(tab: .exclusions) }
