@@ -1,0 +1,13 @@
+Release arm64 / Release x86_64 (Rosetta)
+REVIEW V01-en-sensitivity-progress.png 最大通道差 4
+REVIEW V01-en-sensitivity-step.png 最大通道差 4
+REVIEW V01-en-sensitivity.png 最大通道差 4
+REVIEW V01-zh-Hans-sensitivity-progress.png 最大通道差 4
+REVIEW V01-zh-Hans-sensitivity-step.png 最大通道差 4
+REVIEW V01-zh-Hans-sensitivity.png 最大通道差 4
+REVIEW V10-adjusted-en.png 最大通道差 4
+REVIEW V10-adjusted.png 最大通道差 4
+REVIEW V11-practice.png 最大通道差 4
+同名且同尺寸 67 张，逐像素相同 1 张，最大通道差 4/255，差异超过 3 的 9 张
+Debug arm64 / Release arm64
+同名且同尺寸 67 张，逐像素相同 53 张，最大通道差 1/255，差异超过 3 的 0 张

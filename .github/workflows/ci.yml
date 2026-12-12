@@ -6,16 +6,29 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
-    runs-on: macos-15
-
+    runs-on: macos-26
+    timeout-minutes: 20
+    env:
+      TOPSWITCH_REQUIRE_GLASS: "1"
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Run unit tests
-        run: make test
+      - name: Check the SDK and run unit tests
+        run: |
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+          make test
 
-      - name: Build and verify TopSwitch.app bundle
-        run: make build
+      - name: Build a Universal DMG, verify resources and test fresh launch
+        run: |
+          VERSION="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
+          make release VERSION="$VERSION"
+          ./scripts/test_install.sh "$VERSION"
+
+      - name: Verify the interaction and accessibility scenarios
+        run: make test-experience

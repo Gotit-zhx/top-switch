@@ -16,7 +16,10 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-15
+    runs-on: macos-26
+    timeout-minutes: 20
+    env:
+      TOPSWITCH_REQUIRE_GLASS: "1"
 
     steps:
       - name: Checkout repository
@@ -26,13 +29,13 @@ jobs:
 
       - name: Resolve version
         id: meta
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            RAW_VER="${{ inputs.version }}"
-          else
-            RAW_VER="${GITHUB_REF_NAME}"
-          fi
+          RAW_VER="${REQUESTED_VERSION:-$GITHUB_REF_NAME}"
           VERSION="${RAW_VER#v}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$VERSION" == "$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)" ]]
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
 
@@ -47,11 +50,8 @@ jobs:
           CERT_SHA1: ${{ secrets.MACOS_SIGN_CERT_SHA1 }}
         run: |
           if [[ -z "$P12_BASE64" || -z "$P12_PASSWORD" ]]; then
-            echo "No MACOS_SIGN_P12_BASE64 secret configured; falling back to Ad-Hoc signing."
-            echo "identity=-" >> "$GITHUB_OUTPUT"
-            echo "keychain=" >> "$GITHUB_OUTPUT"
-            echo "requirements=" >> "$GITHUB_OUTPUT"
-            exit 0
+            echo "Release requires the persistent signing identity." >&2
+            exit 1
           fi
 
           KEYCHAIN_PATH="${RUNNER_TEMP}/topswitch-signing.keychain-db"
@@ -93,6 +93,9 @@ jobs:
             security delete-keychain "${RUNNER_TEMP}/topswitch-signing.keychain-db" || true
           fi
 
+      - name: Verify the signed DMG and launch the installed app
+        run: ./scripts/test_install.sh "${{ steps.meta.outputs.version }}"
+
       - name: Read SHA-256
         id: sha
         run: |
@@ -109,9 +112,15 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$DMG" "$SHA_FILE" --clobber
           else
+            awk -v version="${TAG#v}" '
+              /^## \[/ { if (keep) exit; keep = index($0, "[" version "]") > 0; next }
+              keep {print}
+            ' docs/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            test -s "$RUNNER_TEMP/notes.md"
+            sed -i '' "s|(qa/|(https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/qa/|g" "$RUNNER_TEMP/notes.md"
             gh release create "$TAG" "$DMG" "$SHA_FILE" \
-              --title "TopSwitch ${TAG}" \
-              --generate-notes
+              --title "TopSwitch ${TAG}" --verify-tag \
+              --notes-file "$RUNNER_TEMP/notes.md"
           fi
 
       - name: Update Casks/topswitch.rb on main

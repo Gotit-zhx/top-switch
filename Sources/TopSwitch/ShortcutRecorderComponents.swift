@@ -24,6 +24,7 @@ final class ShortcutRecorderController: ObservableObject {
     private var peakModifiers: ModifierKeyMask = []
     private weak var settings: TopSwitchSettings?
     private var onSuspendGlobalHotKey: ((Bool) -> Void)?
+    var tryRegisterSettingsHotKey: ((KeyCombo) -> Bool)?
 
     deinit {
         if let monitor = eventMonitor {
@@ -55,7 +56,7 @@ final class ShortcutRecorderController: ObservableObject {
         }
         onSuspendGlobalHotKey?(true)
 
-        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged, .leftMouseUp, .rightMouseDown]) { [weak self] event in
             guard let self = self else { return event }
             return self.handleLocalEvent(event)
         }
@@ -117,6 +118,19 @@ final class ShortcutRecorderController: ObservableObject {
     func swapSpaceAndAppModifiers() {
         stopRecording()
         guard let settings = settings else { return }
+        // 已停用的触发键可能和跳过键冲突。交换前检查它是否会让另一项失效。
+        let bypass = ShortcutConflictDetector.validateBypassModifier(
+            settings.scrollBypassModifier,
+            spaceSwitchModifier: settings.appSwitchModifier,
+            spaceSwitchEnabled: settings.enableSpaceSwitching,
+            appSwitchModifier: settings.spaceSwitchModifier,
+            appSwitchEnabled: settings.optionScrollSwitchesApps
+        )
+        if bypass.severity == .blocking {
+            feedbackTarget = .scrollBypassModifier
+            feedbackResult = bypass
+            return
+        }
         settings.swapSpaceAndAppModifiers()
         if settings.appSwitchModifier.isEmpty {
             feedbackTarget = .appSwitchModifier
@@ -157,6 +171,12 @@ final class ShortcutRecorderController: ObservableObject {
         if feedbackTarget == .appSwitchCancelKey {
             clearFeedback()
         }
+    }
+
+    func restoreCancelKey() {
+        stopRecording()
+        settings?.appSwitchCancelKeyCode = RecognizerConfig.defaultAppSwitchCancelKeyCode
+        clearFeedback()
     }
 
     /// 清空全局打开设置窗口快捷键
@@ -245,20 +265,36 @@ final class ShortcutRecorderController: ObservableObject {
             return event
         }
 
+        if event.type == .leftMouseUp || event.type == .rightMouseDown {
+            // 先让按钮处理点击，切换到其他录制项时保留新录制。
+            DispatchQueue.main.async { [weak self] in
+                if self?.activeTarget == target { self?.stopRecording() }
+            }
+            return event
+        }
+        if event.type == .keyDown {
+            if event.isARepeat { return nil }
+            if event.keyCode == 53 {
+                stopRecording()
+                return nil
+            }
+        }
         let currentModifiers = modifierMask(from: event.modifierFlags)
 
         switch target {
         case .spaceSwitchModifier, .appSwitchModifier, .scrollBypassModifier:
             if event.type == .keyDown {
-                if event.keyCode == 53 { // Esc 取消录制
-                    stopRecording()
-                    return nil
-                }
+                stopRecording()
+                feedbackTarget = target
+                feedbackResult = ShortcutConflictResult(severity: .blocking, message: L10n.string("conflict.modifiers_only"))
                 return nil
             }
             if event.type == .flagsChanged {
                 if !currentModifiers.isEmpty {
-                    peakModifiers.formUnion(currentModifiers)
+                    // 松开部分按键时保留原组合，若又按下新键，只记录真实同时按住的组合。
+                    if !peakModifiers.isSuperset(of: currentModifiers) {
+                        peakModifiers = currentModifiers
+                    }
                     liveModifierPreview = peakModifiers
                 } else if !peakModifiers.isEmpty {
                     let chosen = peakModifiers
@@ -284,7 +320,9 @@ final class ShortcutRecorderController: ObservableObject {
             }
             if event.type == .keyDown {
                 let code = UInt32(event.keyCode)
-                let check = ShortcutConflictDetector.validateCancelKeyCode(code)
+                let check = currentModifiers.isEmpty
+                    ? ShortcutConflictDetector.validateCancelKeyCode(code)
+                    : ShortcutConflictResult(severity: .blocking, message: L10n.string("conflict.cancel_single"))
                 stopRecording()
                 feedbackTarget = .appSwitchCancelKey
                 feedbackResult = check
@@ -302,10 +340,6 @@ final class ShortcutRecorderController: ObservableObject {
             }
             if event.type == .keyDown {
                 let code = UInt32(event.keyCode)
-                if code == 53 && currentModifiers.isEmpty {
-                    stopRecording()
-                    return nil
-                }
                 if KeyCodeFormatter.isModifierKey(code) {
                     return nil
                 }
@@ -314,9 +348,15 @@ final class ShortcutRecorderController: ObservableObject {
                 stopRecording()
                 feedbackTarget = .globalSettingsHotKey
                 feedbackResult = check
-                if check.severity != .blocking {
-                    settings.settingsHotKey = combo
+                guard check.severity != .blocking, settings.enableSettingsHotKey else { return nil }
+                if tryRegisterSettingsHotKey?(combo) == false {
+                    feedbackResult = ShortcutConflictResult(
+                        severity: .blocking,
+                        message: L10n.format("conflict.global_occupied", combo.displayString)
+                    )
+                    return nil
                 }
+                settings.settingsHotKey = combo
                 return nil
             }
             return nil
@@ -333,7 +373,7 @@ final class ShortcutRecorderController: ObservableObject {
     }
 }
 
-/// 可点击录制的快捷键胶囊控件
+/// Standard buttons preserve the system focus ring, contrast and accent color.
 struct ShortcutRecorderButton: View {
     let keys: [String]
     let placeholder: String
@@ -343,71 +383,40 @@ struct ShortcutRecorderButton: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: 4) {
+            Group {
                 if isRecording {
-                    Circle()
-                        .fill(Color.accentColor)
-                        .frame(width: 6, height: 6)
-                    Text(recordingHint)
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(Color.accentColor)
+                    Label(recordingHint, systemImage: "record.circle")
                 } else if keys.isEmpty {
                     Text(placeholder)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
                 } else {
-                    KeycapComboBadge(keys: keys)
+                    Text(keys.joined(separator: " ")).fontWeight(.medium)
                 }
             }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .frame(minWidth: 88, minHeight: 26)
-            .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(isRecording ? Color.accentColor.opacity(0.10) : Color.primary.opacity(0.04))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .strokeBorder(
-                                isRecording ? Color.accentColor : Color.primary.opacity(0.14),
-                                lineWidth: isRecording ? 1.2 : 0.75
-                            )
-                    )
-            )
-            .contentShape(Rectangle())
+            .frame(minWidth: 90)
+            .fixedSize()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bordered)
+        .overlay {
+            if isRecording {
+                Capsule().strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 }
 
-/// 冲突/提示反馈横幅
 struct ShortcutFeedbackBanner: View {
     let result: ShortcutConflictResult
-
     var body: some View {
         if let message = result.message, result.severity != .none {
-            let tint: Color = result.severity == .blocking ? .red : .orange
-            let symbol = result.severity == .blocking ? "exclamationmark.triangle.fill" : "info.circle.fill"
-            HStack(alignment: .top, spacing: 6) {
-                Image(systemName: symbol)
-                    .font(.system(size: 11))
-                    .foregroundStyle(tint)
-                    .padding(.top, 1)
-                Text(message)
-                    .font(.system(size: 11))
-                    .foregroundStyle(tint)
-                    .fixedSize(horizontal: false, vertical: true)
+            Label {
+                Text(message).fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: result.severity == .blocking ? "exclamationmark.triangle.fill" : "info.circle.fill")
+                    .foregroundStyle(result.severity == .blocking ? Color.red : .orange)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .font(.callout)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(tint.opacity(0.09))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .strokeBorder(tint.opacity(0.22), lineWidth: 0.6)
-                    )
-            )
         }
     }
 }

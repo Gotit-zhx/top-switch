@@ -44,16 +44,20 @@ It is a lightweight, offline utility written in Swift with no external dependenc
 
 ## What It Does
 
+> **In 1.2.0** you can try gestures before granting access, undo sensitivity changes, or right-click the menu bar icon to exclude the app in front. Pause for 5, 15, 30, or 60 minutes. The new checks show Spaces and shortcuts per display and leave disabled shortcuts off. [Test results and limits in Chinese](qa/pro-workflows.md)
+>
+> On macOS 26 and later, the toolbar and popover adopt Liquid Glass. Earlier systems keep their native controls. The [Settings window](qa/evidence/native/V01-en-appSwitch.png) uses the macOS toolbar and remembers the last pane you visited. Press `⌘ ,` with the menu bar popover open to return to Settings. [Preview light, dark and increased contrast appearances](qa/native-appearance.md)
+
 - **Works across the whole menu bar**: Move your pointer anywhere along the top edge—no need to aim at a tiny icon. Supports multi-monitor setups (side-by-side or stacked), MacBook notch displays, and fullscreen app Spaces.
-- **Native `⌘ + Tab` app switching (`⌥ Option + Scroll`)**: Drives the real macOS App Switcher. Release `⌥` to switch, press `Esc` to cancel, or use `Q`, `H`, and mouse clicks just like usual. Outside the menu bar, `⌥ + Scroll` is left untouched so zooming in apps keeps working normally.
+- **Native `⌘ + Tab` app switching (`⌥ Option + Scroll`)**: Drives the real macOS App Switcher. Release `⌥` to switch, press `Esc` to cancel, or use `Q`, `H`, and mouse clicks just like usual. A swipe that starts inside a window stays with that window. Once the App Switcher opens, you can keep scrolling to select an app even if the pointer leaves the menu bar.
 - **Separate direction settings for Spaces & Apps**: Space switching and App switching each have their own vertical/horizontal invert toggles for mouse wheel and trackpad.
 - **Customizable triggers & shortcuts with conflict detection**: Choose independently whether Space switching and App switching work with a direct scroll or require a held modifier key (or both, with one-click swap), plus customize the scroll-bypass modifier, cancel key (default `Esc`), and global Settings shortcut (default `⌃⌥⌘ ,`) with automatic internal and macOS system conflict checks.
 - **Built to avoid accidental switches**:
   - Stops at the leftmost and rightmost Space instead of bouncing back;
   - Ignores trackpad momentum and minor wheel bounce so one swipe moves one Space;
   - Won't fire when you scroll a page and your pointer drifts up into the menu bar;
-  - Works alongside smooth-scrolling tools like LinearMouse and Mos.
-- **Quiet in the background**: Minimal CPU and memory footprint when idle. Hide the menu bar icon or show TopSwitch in the Dock—whichever fits your setup.
+  - Lets you preview the effect of smooth-scrolling tools such as LinearMouse and Mos.
+- **Background behavior**. Pausing turns off scroll monitoring and its health checks. You can hide the menu bar icon or show TopSwitch in the Dock.
 - **Offline and private**: No network requests, no analytics, and no keystroke logging. See [SECURITY.md](SECURITY.md).
 
 ---
@@ -97,7 +101,7 @@ make install
 ## Quick Start
 
 1. Open **TopSwitch** from Applications or Spotlight.
-2. When the setup window appears, click **Open System Settings** and enable **TopSwitch** under **Accessibility** (or drag the app icon into the list). It starts working immediately—no restart needed.
+2. When the setup window appears, click **Open System Settings** and enable **TopSwitch** under **Accessibility** (or drag the app icon into the list). You can also choose **Not Now** and return to setup through the menu bar or Settings.
 3. Move your pointer to the top menu bar and scroll.
 
 | Action | How |

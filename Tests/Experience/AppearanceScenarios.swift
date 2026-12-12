@@ -1,0 +1,203 @@
+import AppKit
+import SwiftUI
+import TopSwitchCore
+
+/// 让 AppKit 在隔离的内存位图上绘制真实模板，保留 1x 与 2x 的抗锯齿差异。
+@MainActor
+private func statusMask(_ icon: StatusItemIcon, scale: Int) -> [UInt8]? {
+    let image = icon.image
+    let bounds = CGRect(origin: .zero, size: image.size)
+    let width = Int(bounds.width) * scale
+    let height = Int(bounds.height) * scale
+    guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height,
+                                        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+          let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return nil }
+    NSGraphicsContext.saveGraphicsState()
+    defer { NSGraphicsContext.restoreGraphicsState() }
+    NSGraphicsContext.current = context
+    context.cgContext.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+    context.cgContext.clear(bounds)
+    image.draw(in: bounds)
+    var alpha = [UInt8]()
+    for y in 0..<height {
+        for x in 0..<width {
+            guard let pixel = bitmap.colorAt(x: x, y: y) else { return nil }
+            let ink = pixel.alphaComponent
+            if (y == 0 || y == height - 1 || x == 0 || x == width - 1) && ink > 0.55 { return nil }
+            alpha.append(UInt8(ink * 255))
+        }
+    }
+    return alpha.contains(where: { $0 > 200 }) ? alpha : nil
+}
+
+@MainActor
+private func performKeys(_ view: some View, _ keys: [(String, UInt16, NSEvent.ModifierFlags)]) {
+    let host = NSHostingController(rootView: view)
+    let window = NSWindow(contentRect: CGRect(origin: .zero, size: host.view.fittingSize),
+                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
+    window.contentViewController = host
+    defer { window.contentViewController = nil }
+    host.view.layoutSubtreeIfNeeded()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+    for (chars, code, flags) in keys {
+        guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+                                           timestamp: ProcessInfo.processInfo.systemUptime,
+                                           windowNumber: window.windowNumber, context: nil,
+                                           characters: chars, charactersIgnoringModifiers: chars,
+                                           isARepeat: false, keyCode: code) else { continue }
+        _ = window.performKeyEquivalent(with: event)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.15))
+    }
+}
+
+@MainActor
+func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
+    let suite = "com.topswitch.qa.appearance.\(UUID())"
+    let defaults = UserDefaults(suiteName: suite)!
+    let oldLanguage = L10n.preferredLanguageOverride
+    defer {
+        defaults.removePersistentDomain(forName: suite)
+        L10n.preferredLanguageOverride = oldLanguage
+    }
+    let settings = TopSwitchSettings(userDefaults: defaults, syncsGlobalLanguage: true)
+    settings.appLanguage = "zh-Hans"
+    let login = LaunchAtLoginManager()
+    let state = AppState(settings: settings, launchAtLogin: login, session: SwitchingSession(defaults: defaults),
+                         navigationDefaults: defaults)
+    let window = NSWindow(contentRect: CGRect(origin: .zero, size: SettingsWindowView.minimumSize),
+                          styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+    let controller = SettingsToolbar(window: window, navigation: state.navigation, recorder: state.shortcutRecorder)
+    defer { withExtendedLifetime(controller) {} }
+    let toolbar = window.toolbar!
+    check("H01 独立设置工具栏显示图文且布局固定", window.toolbarStyle == .preference &&
+          toolbar.displayMode == .iconAndLabel && !toolbar.allowsUserCustomization &&
+          toolbar.items.map { $0.itemIdentifier.rawValue } == SettingsTab.allCases.map(\.rawValue))
+    func selected(_ tab: SettingsTab) -> Bool {
+        state.navigation.selectedTab == tab && toolbar.selectedItemIdentifier?.rawValue == tab.rawValue &&
+        window.title == tab.title
+    }
+    check("H02 初次打开默认选中桌面切换", selected(.spaces))
+    let works = zip(SettingsTab.allCases, toolbar.items).allSatisfy { tab, item in
+        guard let action = item.action, item.isEnabled, item.image != nil else { return false }
+        return NSApp.sendAction(action, to: controller, from: item) && selected(tab)
+    }
+    check("H03 点击每个工具栏项同步页签和窗口标题", works && selected(.checks))
+    state.navigation.selectedTab = .sensitivity
+    check("H04 从试用链接跳转和重新打开都保留灵敏度页",
+          selected(.sensitivity) && SettingsNavigationState(defaults: defaults).selectedTab == .sensitivity)
+    let oldTitle = window.title
+    settings.appLanguage = "en"
+    controller.refreshLanguage()
+    check("H05 原窗口切换语言后保留选中项并更新标题、图标和说明", selected(.sensitivity) && oldTitle != window.title &&
+          zip(SettingsTab.allCases, toolbar.items).allSatisfy { tab, item in
+              item.label == tab.toolbarTitle && item.toolTip == tab.title && item.image?.accessibilityDescription == tab.title
+          })
+    let icons = StatusItemIcon.allCases
+    check("H06 三种菜单栏状态使用相同尺寸的可着色模板", icons.count == 3 &&
+          icons.allSatisfy { $0.image.isTemplate && $0.image.size == CGSize(width: 22, height: 18) })
+    for scale in [1, 2] {
+        let masks = icons.compactMap { statusMask($0, scale: scale) }
+        check("H0\(scale + 6) 菜单栏图标 \(scale)x 可见、形状各异且边缘无实线裁切", Set(masks).count == icons.count)
+    }
+    func hasScales(_ image: NSImage) -> Bool {
+        [16, 32, 128, 256, 512].allSatisfy { points in
+            [1, 2].allSatisfy { scale in
+                image.representations.contains { $0.size == CGSize(width: points, height: points) &&
+                    $0.pixelsWide == points * scale && $0.pixelsHigh == points * scale }
+            }
+        }
+    }
+    let light = AppBrandIconView.image(for: .light)
+    let dark = AppBrandIconView.image(for: .dark)
+    check("H09 浅色和深色应用图标各有五组普通和 Retina 资源",
+          hasScales(light) && hasScales(dark) && light.tiffRepresentation != dark.tiffRepresentation)
+    let mono = Bundle.main.url(forResource: "AppIconMono", withExtension: "icns").flatMap(NSImage.init(contentsOf:))
+    check("H10 单色模板包含全部倍率", mono.map(hasScales) == true)
+
+    let card = SettingsPopoverView(appState: state, settings: settings, launchAtLogin: login)
+    let host = NSHostingController(rootView: card.background(Color(nsColor: .windowBackgroundColor)))
+    window.contentViewController = host
+    defer { window.contentViewController = nil }
+
+    // macOS may normalize high-contrast NSAppearance names to Aqua outside a desktop session.
+    // Exercise the actual window appearance and the SwiftUI display preferences independently.
+    func paint(_ view: NSView) -> NSBitmapImageRep? {
+        view.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        return bitmap
+    }
+    func matches(_ name: NSAppearance.Name, dark: Bool) -> Bool {
+        window.appearance = NSAppearance(named: name)
+        guard let bitmap = paint(host.view), selected(.sensitivity),
+              host.view.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == name,
+              let color = bitmap.colorAt(x: 5, y: 5)?.usingColorSpace(.sRGB) else { return false }
+        return color.alphaComponent > 0.95 && (dark ? color.greenComponent < 0.45 : color.greenComponent > 0.65)
+    }
+    check("H11 同窗浅色卡片", matches(.aqua, dark: false))
+    check("H12 同窗切入深色", matches(.darkAqua, dark: true))
+    check("H13 同窗恢复浅色", matches(.aqua, dark: false))
+    func contrastDrawing(dark: Bool) -> Bool {
+        func content(_ increased: Bool) -> some View {
+            let preferences = InterfaceDisplay(highContrast: increased, reduceTransparency: true, reduceMotion: true)
+            return card.environment(\.interfaceDisplay, preferences).background(Color(nsColor: .magenta))
+        }
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        // A solid window background should mask the magenta backing even at an empty corner.
+        let preview = NSHostingController(rootView: content(false))
+        window.contentViewController = preview
+        guard let regular = paint(preview.view) else { return false }
+        preview.rootView = content(true)
+        guard let high = paint(preview.view),
+              let corner = high.colorAt(x: 5, y: 5)?.usingColorSpace(.sRGB),
+              abs(corner.redComponent - corner.greenComponent) < 0.05,
+              dark ? corner.greenComponent < 0.45 : corner.greenComponent > 0.65,
+              regular.pixelsWide == high.pixelsWide, regular.pixelsHigh == high.pixelsHigh else { return false }
+        // The secondary text should pick up primary ink when contrast increases.
+        var stronger = 0
+        for y in stride(from: 0, to: high.pixelsHigh, by: 2) {
+            for x in stride(from: 0, to: high.pixelsWide, by: 2) {
+                guard let a = regular.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                      let b = high.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                if (b.greenComponent - a.greenComponent) * (dark ? 1 : -1) > 0.1 { stronger += 1 }
+                if stronger >= 20 { return true }
+            }
+        }
+        return false
+    }
+    check("H14 浅色卡片增强对比度时字色加深并遮挡背板", contrastDrawing(dark: false))
+    check("H15 深色卡片增强对比度时字色提亮并遮挡背板", contrastDrawing(dark: true))
+    var opened = 0, quit = 0, authorize = 0, dismiss = 0
+    state.onOpenSettingsWindow = { _ in opened += 1 }
+    state.onQuit = { quit += 1 }
+    performKeys(card, [(",", 43, .command), ("q", 12, .command)])
+    check("H16 卡片 ⌘, 和 ⌘Q 分别执行一次", opened == 1 && quit == 1)
+    let permission = PermissionOnboardingViewModel()
+    permission.onOpenSystemSettings = { authorize += 1 }
+    permission.onDismiss = { dismiss += 1 }
+    performKeys(PermissionSheetView(viewModel: permission), [("\r", 36, []), ("\u{001b}", 53, [])])
+    check("H17 引导回车和 Esc 分别执行一次", authorize == 1 && dismiss == 1)
+
+    window.contentViewController = nil
+    state.navigation.selectedTab = .general
+    let compact = window.frame.size
+    state.navigation.selectedTab = .shortcuts
+    let expanded = window.frame.size
+    let availableHeight = window.screen?.visibleFrame.height ?? .greatestFiniteMagnitude
+    let idealHeight = window.frameRect(forContentRect: CGRect(origin: .zero,
+                                         size: SettingsWindowView.preferredSize(for: .shortcuts))).height
+    check("H18 快捷键页面保留工具栏宽度并按屏幕高度扩展",
+          expanded.width == compact.width && abs(expanded.height - min(idealHeight, availableHeight)) < 1)
+    controller.userResizedWindow = true
+    state.navigation.selectedTab = .spaces
+    check("H19 用户手动调整后，翻页不再改变窗口尺寸", window.frame.size == expanded)
+
+    check("H20 运行、单功能和检查中的图标保持滚轮",
+          [SwitchingStatus.active, .spacesOnly, .appsOnly, .checking].allSatisfy { $0.menuBarIcon == .active })
+    check("H21 手动、计时、例外和两项全关均显示暂停符号",
+          [SwitchingStatus.paused, .timedPause, .excluded, .noActions].allSatisfy { $0.menuBarIcon == .paused })
+    check("H22 未授权、监听失败和按键冲突均显示提醒符号",
+          [SwitchingStatus.needsPermission, .stopped, .conflict].allSatisfy { $0.menuBarIcon == .attention })
+}

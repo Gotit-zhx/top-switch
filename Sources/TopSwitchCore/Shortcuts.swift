@@ -266,7 +266,7 @@ public enum ShortcutConflictDetector {
                 message: L10n.format("conflict.space_same_as_app", appSwitchModifier.displayName)
             )
         }
-        if !candidate.isEmpty && !bypassModifier.isEmpty && candidate == bypassModifier {
+        if !bypassModifier.isEmpty && candidate.isSuperset(of: bypassModifier) {
             return ShortcutConflictResult(
                 severity: .blocking,
                 message: L10n.format("conflict.same_as_bypass", bypassModifier.displayName)
@@ -294,7 +294,7 @@ public enum ShortcutConflictDetector {
                 message: L10n.format("conflict.app_same_as_space", spaceSwitchModifier.displayName)
             )
         }
-        if !candidate.isEmpty && !bypassModifier.isEmpty && candidate == bypassModifier {
+        if !bypassModifier.isEmpty && candidate.isSuperset(of: bypassModifier) {
             return ShortcutConflictResult(
                 severity: .blocking,
                 message: L10n.format("conflict.same_as_bypass", bypassModifier.displayName)
@@ -326,13 +326,13 @@ public enum ShortcutConflictDetector {
         if candidate.isEmpty {
             return .ok
         }
-        if spaceSwitchEnabled && !spaceSwitchModifier.isEmpty && candidate == spaceSwitchModifier {
+        if spaceSwitchEnabled && spaceSwitchModifier.isSuperset(of: candidate) {
             return ShortcutConflictResult(
                 severity: .blocking,
                 message: L10n.format("conflict.bypass_same_as_space", spaceSwitchModifier.displayName)
             )
         }
-        if appSwitchEnabled && !appSwitchModifier.isEmpty && candidate == appSwitchModifier {
+        if appSwitchEnabled && appSwitchModifier.isSuperset(of: candidate) {
             return ShortcutConflictResult(
                 severity: .blocking,
                 message: L10n.format("conflict.bypass_same_as_app", appSwitchModifier.displayName)
@@ -350,6 +350,8 @@ public enum ShortcutConflictDetector {
             )
         }
         switch keyCode {
+        case 36, 76:
+            return ShortcutConflictResult(severity: .blocking, message: L10n.string("conflict.cancel_return"))
         case 48:
             return ShortcutConflictResult(severity: .blocking, message: L10n.string("conflict.cancel_tab"))
         case 12:

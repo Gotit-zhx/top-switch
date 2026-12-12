@@ -10,7 +10,7 @@ final class GlobalHotKeyMonitor {
     private let onTrigger: () -> Void
 
     private static let signature: OSType = 0x5453_5748 // 'TSWH'
-    private static let hotKeyIDValue: UInt32 = 1
+    private var registrationID: UInt32 = 0
 
     init(onTrigger: @escaping () -> Void) {
         self.onTrigger = onTrigger
@@ -26,8 +26,25 @@ final class GlobalHotKeyMonitor {
         if hotKeyRef != nil, registeredCombo == hotKey {
             return true
         }
-        stop()
+        guard eventHandlerRef != nil || installHandler() else { return false }
 
+        // 新组合注册成功后再释放旧组合。失败时旧键仍然可用，录制器也不会覆盖偏好。
+        let nextID = registrationID &+ 1
+        var nextRef: EventHotKeyRef?
+        let status = RegisterEventHotKey(
+            hotKey.keyCode, hotKey.modifiers.carbonModifiers,
+            EventHotKeyID(signature: Self.signature, id: nextID),
+            GetApplicationEventTarget(), 0, &nextRef
+        )
+        guard status == noErr, let nextRef else { return false }
+        if let hotKeyRef { UnregisterEventHotKey(hotKeyRef) }
+        registrationID = nextID
+        hotKeyRef = nextRef
+        registeredCombo = hotKey
+        return true
+    }
+
+    private func installHandler() -> Bool {
         var eventType = EventTypeSpec(
             eventClass: OSType(kEventClassKeyboard),
             eventKind: UInt32(kEventHotKeyPressed)
@@ -49,10 +66,11 @@ final class GlobalHotKeyMonitor {
                 &hotKeyID
             )
             if status == noErr,
-               hotKeyID.signature == GlobalHotKeyMonitor.signature,
-               hotKeyID.id == GlobalHotKeyMonitor.hotKeyIDValue {
+               hotKeyID.signature == GlobalHotKeyMonitor.signature {
                 let monitor = Unmanaged<GlobalHotKeyMonitor>.fromOpaque(userData).takeUnretainedValue()
+                let id = hotKeyID.id
                 DispatchQueue.main.async {
+                    guard monitor.registrationID == id, monitor.hotKeyRef != nil else { return }
                     monitor.onTrigger()
                 }
             }
@@ -72,22 +90,6 @@ final class GlobalHotKeyMonitor {
             return false
         }
 
-        let hotKeyID = EventHotKeyID(signature: Self.signature, id: Self.hotKeyIDValue)
-        let registerStatus = RegisterEventHotKey(
-            hotKey.keyCode,
-            hotKey.modifiers.carbonModifiers,
-            hotKeyID,
-            GetApplicationEventTarget(),
-            0,
-            &hotKeyRef
-        )
-
-        if registerStatus != noErr {
-            stop()
-            return false
-        }
-
-        registeredCombo = hotKey
         return true
     }
 

@@ -106,6 +106,14 @@ public final class EventTapService {
     private var activeAppSwitchTriggerModifier: ModifierKeyMask = RecognizerConfig.defaultAppSwitchModifier
     private var appSwitchWatchdog: DispatchSourceTimer?
     private var appSwitchIdleCommitWorkItem: DispatchWorkItem?
+    private var idleCommitDeadline: DispatchTime = .distantFuture
+    // 以下序号由 stateLock 保护。停止监听时作废排队动作，重排定时器时作废已开始的旧回调。
+    private var actionRevision: UInt64 = 0
+    private var selectionID: UInt64 = 0
+    private var failedSelectionID: UInt64?
+    private var spaceRevision: UInt64 = 0
+    private var timerRevision: UInt64 = 0
+    private var pendingClickCommit: DispatchWorkItem?
     /// 无修饰键直接滚动切应用时，停止滚动后自动确认切换的延迟时间
     private let modifierlessAppSwitchAutoCommitSeconds: TimeInterval = 0.85
 
@@ -130,6 +138,7 @@ public final class EventTapService {
     private var appSwitchInteractionTap: CFMachPort?
     private var appSwitchInteractionRunLoopSource: CFRunLoopSource?
     private var isPausedState: Bool = false
+    private var isStopped = false
 
     // Tap 健康与优先级自愈状态（仅在 healthQueue 串行访问，绝不阻塞主线程或 EventTap 线程）
     private let healthQueue = DispatchQueue(label: "com.topswitch.tap-health", qos: .utility)
@@ -150,6 +159,7 @@ public final class EventTapService {
     public var onSpaceSwitched: ((SpaceDirection) -> Void)?
     /// 当运行中检测到辅助功能权限被吊销并自动卸载 EventTap 后在主线程回调
     public var onAccessibilityRevoked: (() -> Void)?
+    public var onServiceInterrupted: (() -> Void)?
 
     public var isRunning: Bool {
         tapLifecycleLock.lock()
@@ -198,6 +208,7 @@ public final class EventTapService {
             return false
         }
 
+        tapLifecycleLock.withLock { isStopped = false }
         if isRunning {
             ensureHealthyAndPrioritized()
             return true
@@ -208,27 +219,28 @@ public final class EventTapService {
         }
 
         let semaphore = DispatchSemaphore(value: 0)
-        var started = false
         CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
-            if let self = self {
-                started = self.installTaps(on: runLoop)
+            defer { semaphore.signal() }
+            guard let self, self.currentTapRunLoop() === runLoop, !self.isPaused(), !self.isRunning else { return }
+            if self.installTaps(on: runLoop), !self.isPaused() {
+                self.startHealthTimer()
             }
-            semaphore.signal()
         }
         CFRunLoopWakeUp(runLoop)
-        _ = semaphore.wait(timeout: .now() + 1.5)
-
-        if started {
-            startHealthTimer()
-        } else {
-            stopTapRunLoopIfIdle()
-        }
-        return started
+        // 只有收到明确的失败结果才释放线程。若系统调用稍后才完成，下一次轮询能复用它。
+        guard semaphore.wait(timeout: .now() + 1.5) == .success else { return false }
+        if !isRunning { stopTapRunLoopIfIdle() }
+        return isRunning
     }
 
-    /// 暂停或恢复监听：暂停时彻底禁用所有 EventTap 并停掉健康定时器，达到 0% CPU 与 0 唤醒
+    /// 暂停时禁用所有 EventTap，停止健康检查并取消未完成的切换。
     public func setPaused(_ paused: Bool) {
         tapLifecycleLock.lock()
+        // 打开设置、重复的前台通知和权限刷新都不应重启正在工作的监听。
+        if isPausedState == paused && (paused || tapActive) {
+            tapLifecycleLock.unlock()
+            return
+        }
         isPausedState = paused
         let runLoop = tapRunLoop
         let active = tapActive
@@ -245,20 +257,19 @@ public final class EventTapService {
                 }
                 CFRunLoopWakeUp(rl)
             }
-            stateLock.lock()
-            stopWatchdogLocked()
-            cancelIdleAutoCommitLocked()
-            appSwitchSessionActive = false
-            recognizer.reset()
-            stateLock.unlock()
-            appSwitcher.resetIfNeeded()
+            invalidateInput()
         } else {
+            guard Self.isAccessibilityTrusted() else {
+                if active { stop() }
+                return
+            }
             if active, let rl = runLoop {
                 CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) { [weak self] in
-                    guard let self = self else { return }
+                    guard let self, self.currentTapRunLoop() === rl, !self.isPaused() else { return }
                     if let tap = self.eventTap { CGEvent.tapEnable(tap: tap, enable: true) }
                     if let tap = self.sessionScrollTap { CGEvent.tapEnable(tap: tap, enable: true) }
-                    if let tap = self.appSwitchInteractionTap { CGEvent.tapEnable(tap: tap, enable: false) }
+                    self.syncInteractionTap()
+                    self.ensureHealthyAndPrioritized()
                 }
                 CFRunLoopWakeUp(rl)
                 startHealthTimer()
@@ -282,15 +293,17 @@ public final class EventTapService {
         let existingRunLoop: CFRunLoop?
         tapLifecycleLock.lock()
         existingRunLoop = tapRunLoop
+        isStopped = true
         tapRunLoop = nil
         tapThread = nil
         tapActive = false
         tapLifecycleLock.unlock()
 
+        invalidateInput()
         if let runLoop = existingRunLoop {
             let semaphore = DispatchSemaphore(value: 0)
             CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
-                self?.teardownTaps(on: runLoop)
+                self?.teardownTaps(on: runLoop, resetInput: false)
                 CFRunLoopStop(runLoop)
                 semaphore.signal()
             }
@@ -298,25 +311,84 @@ public final class EventTapService {
             _ = semaphore.wait(timeout: .now() + 1.0)
         }
 
+        // 应用退出前等待模拟修饰键释放。事件回调和后台队列不做同步等待。
+        if Thread.isMainThread { appSwitchQueue.sync {} }
+    }
+
+    /// 关闭应用切换时保留正在进行的桌面手势及去重记录。
+    public func cancelAppSwitching() {
+        invalidateInput(appsOnly: true)
+        syncInteractionTap()
+    }
+
+    public func cancelSpaceSwitching() {
+        stateLock.withLock { spaceRevision &+= 1 }
+    }
+
+    private func invalidateInput(appsOnly: Bool = false) {
         stateLock.lock()
+        defer { stateLock.unlock() }
+        actionRevision &+= 1
         stopWatchdogLocked()
         cancelIdleAutoCommitLocked()
+        pendingClickCommit?.cancel()
+        pendingClickCommit = nil
         appSwitchSessionActive = false
-        recentHidScrollTimestamps = Array(repeating: 0, count: 64)
-        recentHidTimestampWriteIndex = 0
-        recognizer.reset()
-        stateLock.unlock()
+        if appsOnly {
+            recognizer.resetAppSwitchState()
+        } else {
+            spaceRevision &+= 1
+            recentHidScrollTimestamps = Array(repeating: 0, count: 64)
+            recentHidTimestampWriteIndex = 0
+            recognizer.interrupt()
+        }
+        // 与 step/commit 在同一队列串行收尾。已经开始的 step 也会先完成再释放按键。
+        appSwitchQueue.async { [appSwitcher] in appSwitcher.resetIfNeeded() }
+    }
 
-        appSwitcher.resetIfNeeded()
+    private enum AppAction { case step(AppSwitchDirection), commit, cancel }
+
+    private func enqueueAppActionLocked(_ action: AppAction) {
+        let revision = actionRevision
+        let id = selectionID
+        appSwitchQueue.async { [weak self, appSwitcher] in
+            guard let self, self.stateLock.withLock({
+                self.actionRevision == revision && self.failedSelectionID != id
+            }) else { return }
+
+            switch action {
+            case .commit: appSwitcher.commit()
+            case .cancel: appSwitcher.cancel()
+            case .step(let direction):
+                guard !appSwitcher.requestStep(direction) else { return }
+                // 系统无法构造完整按键序列时，撤销本次选择，不能把后续键盘输入改写成 Command 组合。
+                // 同一串行队列中的失败会话剩余动作作废，较新的独立会话不受影响。
+                self.stateLock.withLock {
+                    self.failedSelectionID = id
+                    guard self.selectionID == id, self.actionRevision == revision else { return }
+                    self.pendingClickCommit?.cancel()
+                    self.pendingClickCommit = nil
+                    self.clearSelectionLocked()
+                }
+                self.syncInteractionTap()
+            }
+        }
     }
 
     /// 手动触发一次桌面切换
     public func triggerSwitch(_ direction: SpaceDirection) {
-        switchQueue.async { [spaceSwitcher] in
-            spaceSwitcher.switchSpace(direction)
-        }
-        DispatchQueue.main.async { [weak self] in
-            self?.onSpaceSwitched?(direction)
+        queueSpaceSwitch(direction, at: nil, revision: stateLock.withLock { spaceRevision })
+    }
+
+    private func queueSpaceSwitch(_ direction: SpaceDirection, at point: CGPoint?, revision: UInt64) {
+        switchQueue.async { [weak self, spaceSwitcher] in
+            guard let self, self.stateLock.withLock({ self.spaceRevision == revision }), !self.isPaused() else { return }
+            let config = self.settings.configSnapshot()
+            guard config.isEnabled, config.enableSpaceSwitching,
+                  spaceSwitcher.requestSwitch(direction, atPoint: point) else { return }
+            if let callback = self.onSpaceSwitched {
+                DispatchQueue.main.async { callback(direction) }
+            }
         }
     }
 
@@ -513,19 +585,27 @@ public final class EventTapService {
             self.appSwitchInteractionRunLoopSource = interactionSource
             CFRunLoopAddSource(runLoop, interactionSource, .commonModes)
             CGEvent.tapEnable(tap: interactionTap, enable: false)
+        } else {
+            // 无法接收取消、确认或松键时，不能让用户进入无法正常退出的应用切换栏。
+            teardownTaps(on: runLoop)
+            return false
         }
 
-        setTapActive(true)
-        return true
+        return tapLifecycleLock.withLock {
+            guard tapRunLoop === runLoop, !isStopped else { return false }
+            tapActive = true
+            return true
+        }
     }
 
     private func isPaused() -> Bool {
         tapLifecycleLock.lock()
         defer { tapLifecycleLock.unlock() }
-        return isPausedState
+        return isPausedState || isStopped
     }
 
-    private func teardownTaps(on runLoop: CFRunLoop) {
+    private func teardownTaps(on runLoop: CFRunLoop, resetInput: Bool = true) {
+        if resetInput { invalidateInput() }
         if let tap = appSwitchInteractionTap {
             CGEvent.tapEnable(tap: tap, enable: false)
             CFMachPortInvalidate(tap)
@@ -559,20 +639,19 @@ public final class EventTapService {
         setTapActive(false)
     }
 
-    private func setAppSwitchInteractionTapEnabled(_ enabled: Bool) {
-        if let runLoop = currentTapRunLoop() {
-            if CFRunLoopGetCurrent() === runLoop {
-                if let tap = appSwitchInteractionTap {
-                    CGEvent.tapEnable(tap: tap, enable: enabled)
-                }
-            } else {
-                CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
-                    if let tap = self?.appSwitchInteractionTap {
-                        CGEvent.tapEnable(tap: tap, enable: enabled)
-                    }
-                }
-                CFRunLoopWakeUp(runLoop)
-            }
+    private func syncInteractionTap() {
+        guard let runLoop = currentTapRunLoop() else { return }
+        // 非 Tap 线程发起的更新可能晚于下一次起手，执行时以最新会话为准。
+        let update = { [weak self] in
+            guard let self, let tap = self.appSwitchInteractionTap else { return }
+            let active = self.stateLock.withLock { self.appSwitchSessionActive }
+            CGEvent.tapEnable(tap: tap, enable: active && !self.isPaused())
+        }
+        if CFRunLoopGetCurrent() === runLoop {
+            update()
+        } else {
+            CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue, update)
+            CFRunLoopWakeUp(runLoop)
         }
     }
 
@@ -623,6 +702,7 @@ public final class EventTapService {
                     }
                     CFRunLoopWakeUp(runLoop)
                 } else {
+                    self.invalidateInput()
                     setTapActive(false)
                 }
                 DispatchQueue.main.async { [weak self] in
@@ -646,7 +726,8 @@ public final class EventTapService {
         case .healthy:
             // 确保双 Tap 处于启用态（若曾被系统临时禁用则静默恢复）
             CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
-                guard let self = self else { return }
+                guard let self, self.currentTapRunLoop() === runLoop, !self.isPaused(),
+                      self.settings.configSnapshot().isEnabled else { return }
                 if let tap = self.eventTap, !CGEvent.tapIsEnabled(tap: tap) {
                     CGEvent.tapEnable(tap: tap, enable: true)
                 }
@@ -674,11 +755,17 @@ public final class EventTapService {
 
     private func reinstallTapsAsync(on runLoop: CFRunLoop, verifyPriorityAfterward: Bool) {
         CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
-            guard let self = self else { return }
+            guard let self, self.currentTapRunLoop() === runLoop, !self.isPaused(),
+                  self.settings.configSnapshot().isEnabled else { return }
+            // 降级至 Session 的主监听不会出现在 HID 排序中，无需每次巡检都中断手势。
+            if !self.primaryIsHidTap, let tap = self.eventTap, CGEvent.tapIsEnabled(tap: tap) { return }
             // 先彻底卸载旧 Tap，再创建新 Tap，确保 CGEvent.tapCreate 期间无活跃 Tap 与 WindowServer 形成重入等待
             self.teardownTaps(on: runLoop)
-            guard Self.isAccessibilityTrusted() else { return }
-            _ = self.installTaps(on: runLoop)
+            guard Self.isAccessibilityTrusted(), self.installTaps(on: runLoop) else {
+                self.stopHealthTimer()
+                DispatchQueue.main.async { [weak self] in self?.onServiceInterrupted?() }
+                return
+            }
 
             if verifyPriorityAfterward {
                 self.healthQueue.async { [weak self] in
@@ -698,6 +785,10 @@ public final class EventTapService {
 
     private func handlePrimaryScrollTapEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if !isPaused() {
+                invalidateInput()
+                syncInteractionTap()
+            }
             if let tap = eventTap, settings.configSnapshot().isEnabled && !isPaused() {
                 CGEvent.tapEnable(tap: tap, enable: true)
             }
@@ -716,12 +807,8 @@ public final class EventTapService {
 
     private func handleAppSwitchInteractionEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            stateLock.lock()
-            let active = appSwitchSessionActive
-            stateLock.unlock()
-            if active, let tap = appSwitchInteractionTap {
-                CGEvent.tapEnable(tap: tap, enable: true)
-            }
+            // 监听中断期间可能已经错过松键或取消。放弃本轮，下次起手时再启用。
+            if !isPaused() { cancelAppSwitching() }
             return Unmanaged.passUnretained(event)
         }
 
@@ -781,111 +868,138 @@ public final class EventTapService {
         return found
     }
 
+    private enum SessionEnd { case commit, cancel, click }
+
+    private func clearSelectionLocked() {
+        appSwitchSessionActive = false
+        stopWatchdogLocked()
+        cancelIdleAutoCommitLocked()
+        recognizer.resetAppSwitchState()
+    }
+
+    /// 在同一把锁内结束会话并排入动作，防止下一个会话的首步插到本次确认之前。
+    private func finishSessionLocked(_ end: SessionEnd) {
+        clearSelectionLocked()
+        switch end {
+        case .cancel:
+            enqueueAppActionLocked(.cancel)
+        case .commit:
+            enqueueAppActionLocked(.commit)
+        case .click:
+            // 给原生切换栏留出处理点击的时间。若先收到下一次操作，先结清这次点击。
+            let revision = timerRevision
+            let work = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                self.stateLock.withLock {
+                    if self.timerRevision == revision { self.flushClickLocked() }
+                }
+            }
+            pendingClickCommit = work
+            watchdogQueue.asyncAfter(deadline: .now() + .milliseconds(30), execute: work)
+        }
+    }
+
+    private func flushClickLocked() {
+        guard let pendingClickCommit else { return }
+        pendingClickCommit.cancel()
+        self.pendingClickCommit = nil
+        enqueueAppActionLocked(.commit)
+    }
+
     private func handleFlagsChanged(_ event: CGEvent) -> Unmanaged<CGEvent>? {
         stateLock.lock()
         let active = appSwitchSessionActive
-        let triggerMod = activeAppSwitchTriggerModifier
-        // 无修饰键模式下不因 flagsChanged 自动提交，由停止滚动自动确认 / 点击 / 回车 / 取消键控制
-        let shouldCommitOnRelease = active && !triggerMod.isEmpty && !triggerMod.isHeld(in: event.flags)
-        if shouldCommitOnRelease {
-            appSwitchSessionActive = false
-            stopWatchdogLocked()
-            cancelIdleAutoCommitLocked()
-            recognizer.resetAppSwitchState()
-        }
+        let trigger = activeAppSwitchTriggerModifier
+        let released = active && !trigger.isEmpty && !trigger.isHeld(in: event.flags)
+        if released { finishSessionLocked(.commit) }
         stateLock.unlock()
 
-        if active {
-            if shouldCommitOnRelease {
-                setAppSwitchInteractionTapEnabled(false)
-                appSwitchQueue.async { [appSwitcher] in
-                    appSwitcher.commit()
-                }
-            } else if !triggerMod.isEmpty {
-                rewriteTriggerModifiersToCommand(event, trigger: triggerMod)
-            }
+        if released {
+            syncInteractionTap()
+        } else if active && !trigger.isEmpty {
+            rewriteTriggerModifiersToCommand(event, trigger: trigger)
         }
-
         return Unmanaged.passUnretained(event)
     }
 
     private func handleKeyEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         let cancelKeyCode = settings.configSnapshot().appSwitchCancelKeyCode.map { Int64($0) }
-        let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
+        let code = event.getIntegerValueField(.keyboardEventKeycode)
 
         stateLock.lock()
         let active = appSwitchSessionActive
-        let triggerMod = activeAppSwitchTriggerModifier
-        if active && type == .keyDown, let cancelKeyCode = cancelKeyCode, keyCode == cancelKeyCode {
-            appSwitchSessionActive = false
-            stopWatchdogLocked()
-            cancelIdleAutoCommitLocked()
-            recognizer.resetAppSwitchState()
+        let trigger = activeAppSwitchTriggerModifier
+        // 即使读取到旧版的冲突偏好，直接滚动时两种回车仍只负责确认。
+        let confirm = trigger.isEmpty && (code == 36 || code == 76)
+        if active && type == .keyDown && (confirm || code == cancelKeyCode) {
+            finishSessionLocked(confirm ? .commit : .cancel)
             stateLock.unlock()
-
-            setAppSwitchInteractionTapEnabled(false)
-            appSwitchQueue.async { [appSwitcher] in
-                appSwitcher.cancel()
-            }
+            syncInteractionTap()
             return nil
         }
-        // 无修饰键切应用期间按回车（Return=36 / Enter=76）立即确认切换
-        if active && triggerMod.isEmpty && type == .keyDown && (keyCode == 36 || keyCode == 76) {
-            appSwitchSessionActive = false
-            stopWatchdogLocked()
-            cancelIdleAutoCommitLocked()
-            recognizer.resetAppSwitchState()
-            stateLock.unlock()
-
-            setAppSwitchInteractionTapEnabled(false)
-            appSwitchQueue.async { [appSwitcher] in
-                appSwitcher.commit()
-            }
-            return nil
+        // 保留原生切换栏导航、退出和隐藏。普通打字不能被转换为 ⌘W、⌘S 等应用命令。
+        let nativeKey: Bool
+        switch code {
+        case 4, 12, 36, 48, 49, 50, 53, 76, 123...126: nativeKey = true
+        default: nativeKey = false
         }
+        let stopForTyping = active && !nativeKey && type == .keyDown
+        if stopForTyping { finishSessionLocked(.cancel) }
         stateLock.unlock()
 
-        if active {
-            rewriteTriggerModifiersToCommand(event, trigger: triggerMod)
-        }
+        if stopForTyping { syncInteractionTap() }
+        if active && nativeKey { rewriteTriggerModifiersToCommand(event, trigger: trigger) }
         return Unmanaged.passUnretained(event)
     }
 
     private func handleMouseClick(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         stateLock.lock()
         let active = appSwitchSessionActive
-        let triggerMod = activeAppSwitchTriggerModifier
-        if active && type == .leftMouseUp {
-            appSwitchSessionActive = false
-            stopWatchdogLocked()
-            cancelIdleAutoCommitLocked()
-            recognizer.resetAppSwitchState()
-        }
+        let trigger = activeAppSwitchTriggerModifier
+        if active && type == .leftMouseUp { finishSessionLocked(.click) }
         stateLock.unlock()
 
         if active {
-            rewriteTriggerModifiersToCommand(event, trigger: triggerMod)
-            if type == .leftMouseUp {
-                setAppSwitchInteractionTapEnabled(false)
-                appSwitchQueue.asyncAfter(deadline: .now() + .milliseconds(30)) { [appSwitcher] in
-                    appSwitcher.commit()
-                }
-            }
+            rewriteTriggerModifiersToCommand(event, trigger: trigger)
+            if type == .leftMouseUp { syncInteractionTap() }
         }
-
         return Unmanaged.passUnretained(event)
     }
 
-    private func handleScrollWheel(_ event: CGEvent) -> Unmanaged<CGEvent>? {
-        let config = settings.configSnapshot()
-        guard config.isEnabled else {
-            return Unmanaged.passUnretained(event)
+    // CGEvent 两个字段的原始值与 NSEvent.Phase 不同，例如 CG 的 changed=2 在 AppKit 中是 stationary。
+    // 只换算字段，不在高频回调中创建 NSEvent。
+    private static func scrollPhase(_ raw: Int64) -> NSEvent.Phase {
+        switch CGScrollPhase(rawValue: UInt32(truncatingIfNeeded: raw)) {
+        case .began: return .began
+        case .changed: return .changed
+        case .ended: return .ended
+        case .cancelled: return .cancelled
+        case .mayBegin: return .mayBegin
+        default: return []
         }
+    }
 
+    private static func momentumPhase(_ raw: Int64) -> NSEvent.Phase {
+        switch raw {
+        case Int64(CGMomentumScrollPhase.begin.rawValue): return .began
+        case 2: return .changed // kCGMomentumScrollPhaseContinue
+        case Int64(CGMomentumScrollPhase.end.rawValue): return .ended
+        default: return []
+        }
+    }
+
+    private func handleScrollWheel(_ event: CGEvent) -> Unmanaged<CGEvent>? {
         let location = event.location
 
         // 极速热路径短路：先判断坐标是否落在顶部菜单栏内，99% 的普通窗口内滚动在此直接跳过后续字段解析与状态机运算
         stateLock.lock()
+        let config = settings.configSnapshot()
+        guard config.isEnabled else {
+            stateLock.unlock()
+            return Unmanaged.passUnretained(event)
+        }
+        let revision = actionRevision
+        let desktopRevision = spaceRevision
         let inMenuBar = MenuBarHitTester.isPointInMenuBar(location, regions: menuBarRegions)
         let sessionActive = appSwitchSessionActive
         let trackingMenuBar = recognizer.hasActiveMenuBarTracking
@@ -904,9 +1018,8 @@ public final class EventTapService {
                 // 普通窗口内惯性滚动：直接透传
                 return Unmanaged.passUnretained(event)
             }
-            let phaseQuick = UInt64(bitPattern: event.getIntegerValueField(.scrollWheelEventScrollPhase))
-            // 120Hz 普通网页触控板滑动中段（.changed = 4 且已标记窗口外起手）：直接透传，零计算开销
-            if trackingOutside && phaseQuick == 4 {
+            // 普通窗口内已透传的触控板滑动中段，无需再解析位移。
+            if trackingOutside && event.getIntegerValueField(.scrollWheelEventScrollPhase) == Int64(CGScrollPhase.changed.rawValue) {
                 return Unmanaged.passUnretained(event)
             }
         }
@@ -924,14 +1037,18 @@ public final class EventTapService {
         let scrollingDeltaX = hasPointDelta ? pointDeltaX : lineDeltaX
         let scrollingDeltaY = hasPointDelta ? pointDeltaY : lineDeltaY
         let isInverted = Self.scrollDirectionInvertedField.map { event.getIntegerValueField($0) != 0 } ?? false
-        let phaseRaw = UInt64(bitPattern: event.getIntegerValueField(.scrollWheelEventScrollPhase))
-        let momentumPhaseRaw = UInt64(bitPattern: event.getIntegerValueField(.scrollWheelEventMomentumPhase))
+        let phase = Self.scrollPhase(event.getIntegerValueField(.scrollWheelEventScrollPhase))
+        let momentum = Self.momentumPhase(event.getIntegerValueField(.scrollWheelEventMomentumPhase))
         let isSyntheticEvent = event.getIntegerValueField(.eventSourceUnixProcessID) != 0
         let activeMods = ModifierKeyMask.from(cgEventFlags: event.flags)
 
         let decision: ScrollDecision
         var activatedAppSwitchSession = false
         stateLock.lock()
+        guard actionRevision == revision, spaceRevision == desktopRevision, !isPaused() else {
+            stateLock.unlock()
+            return Unmanaged.passUnretained(event)
+        }
         let triggerMod = appSwitchSessionActive ? activeAppSwitchTriggerModifier : config.appSwitchModifier
         let triggerHeld: Bool
         if !config.optionScrollSwitchesApps {
@@ -958,8 +1075,8 @@ public final class EventTapService {
             fixedPtDeltaY: fixedPtDeltaY,
             isContinuous: isContinuous,
             isDirectionInvertedFromDevice: isInverted,
-            phaseRaw: phaseRaw,
-            momentumPhaseRaw: momentumPhaseRaw,
+            phaseRaw: UInt64(phase.rawValue),
+            momentumPhaseRaw: UInt64(momentum.rawValue),
             isSyntheticEvent: isSyntheticEvent,
             spaceTriggerMatched: spaceTriggerMatched,
             optionKeyHeld: triggerHeld,
@@ -968,8 +1085,10 @@ public final class EventTapService {
             isAppSwitchSessionActive: appSwitchSessionActive
         )
         decision = recognizer.process(sample, config: config)
-        if case .stepAppSwitcher = decision {
+        if case let .stepAppSwitcher(direction, _) = decision {
             if !appSwitchSessionActive {
+                flushClickLocked()
+                selectionID &+= 1
                 appSwitchSessionActive = true
                 activeAppSwitchTriggerModifier = config.appSwitchModifier
                 activatedAppSwitchSession = true
@@ -977,15 +1096,17 @@ public final class EventTapService {
                     startWatchdogLocked()
                 }
             }
-            if activeAppSwitchTriggerModifier.isEmpty {
-                scheduleIdleAutoCommitLocked()
-            }
+            enqueueAppActionLocked(.step(direction))
+        }
+        // 停滚计时从最后一次主动移动起算。未达步进阈值的缓慢滑动仍算活动，静止和惯性不续期。
+        if appSwitchSessionActive && activeAppSwitchTriggerModifier.isEmpty {
+            let moving = momentum.isEmpty && (phase.isEmpty || phase == .began || phase == .changed)
+                && max(abs(scrollingDeltaX), abs(scrollingDeltaY), abs(fixedPtDeltaX), abs(fixedPtDeltaY)) > 0.0001
+            if activatedAppSwitchSession || moving { scheduleIdleAutoCommitLocked() }
         }
         stateLock.unlock()
 
-        if activatedAppSwitchSession {
-            setAppSwitchInteractionTapEnabled(true)
-        }
+        if activatedAppSwitchSession { syncInteractionTap() }
 
         switch decision {
         case .passThrough:
@@ -993,19 +1114,9 @@ public final class EventTapService {
         case .consumeOnly:
             return nil
         case let .switchSpace(direction, consume):
-            switchQueue.async { [spaceSwitcher] in
-                spaceSwitcher.switchSpace(direction, atPoint: location)
-            }
-            if let callback = onSpaceSwitched {
-                DispatchQueue.main.async {
-                    callback(direction)
-                }
-            }
+            queueSpaceSwitch(direction, at: location, revision: desktopRevision)
             return consume ? nil : Unmanaged.passUnretained(event)
-        case let .stepAppSwitcher(direction, consume):
-            appSwitchQueue.async { [appSwitcher] in
-                appSwitcher.step(direction)
-            }
+        case let .stepAppSwitcher(_, consume):
             return consume ? nil : Unmanaged.passUnretained(event)
         }
     }
@@ -1026,10 +1137,13 @@ public final class EventTapService {
 
     private func startWatchdogLocked() {
         stopWatchdogLocked()
+        timerRevision &+= 1
+        let revision = timerRevision
+        let trigger = activeAppSwitchTriggerModifier
         let timer = DispatchSource.makeTimerSource(queue: watchdogQueue)
         timer.schedule(deadline: .now() + .milliseconds(100), repeating: .milliseconds(100))
         timer.setEventHandler { [weak self] in
-            self?.checkPhysicalTriggerModifierRelease()
+            if !trigger.isPhysicallyHeld() { self?.commitIfCurrent(revision) }
         }
         appSwitchWatchdog = timer
         timer.resume()
@@ -1041,62 +1155,35 @@ public final class EventTapService {
     }
 
     private func scheduleIdleAutoCommitLocked() {
-        appSwitchIdleCommitWorkItem?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            self?.commitModifierlessAppSwitchIfActive()
-        }
+        idleCommitDeadline = .now() + modifierlessAppSwitchAutoCommitSeconds
+        // 高频触控板帧只更新截止时间，整段滑动同时只保留一个待执行回调。
+        guard appSwitchIdleCommitWorkItem == nil else { return }
+        timerRevision &+= 1
+        let revision = timerRevision
+        let work = DispatchWorkItem { [weak self] in self?.commitIfCurrent(revision) }
         appSwitchIdleCommitWorkItem = work
-        watchdogQueue.asyncAfter(deadline: .now() + modifierlessAppSwitchAutoCommitSeconds, execute: work)
+        watchdogQueue.asyncAfter(deadline: idleCommitDeadline, execute: work)
     }
 
     private func cancelIdleAutoCommitLocked() {
+        timerRevision &+= 1
         appSwitchIdleCommitWorkItem?.cancel()
         appSwitchIdleCommitWorkItem = nil
     }
 
-    private func commitModifierlessAppSwitchIfActive() {
-        var shouldCommit = false
+    private func commitIfCurrent(_ revision: UInt64) {
         stateLock.lock()
-        if appSwitchSessionActive && activeAppSwitchTriggerModifier.isEmpty {
-            appSwitchSessionActive = false
-            appSwitchIdleCommitWorkItem = nil
-            recognizer.resetAppSwitchState()
-            shouldCommit = true
+        guard appSwitchSessionActive && timerRevision == revision else {
+            stateLock.unlock()
+            return
         }
+        if let work = appSwitchIdleCommitWorkItem, DispatchTime.now() < idleCommitDeadline {
+            watchdogQueue.asyncAfter(deadline: idleCommitDeadline, execute: work)
+            stateLock.unlock()
+            return
+        }
+        finishSessionLocked(.commit)
         stateLock.unlock()
-
-        if shouldCommit {
-            setAppSwitchInteractionTapEnabled(false)
-            appSwitchQueue.async { [appSwitcher] in
-                appSwitcher.commit()
-            }
-        }
-    }
-
-    private func checkPhysicalTriggerModifierRelease() {
-        stateLock.lock()
-        let active = appSwitchSessionActive
-        let triggerMod = activeAppSwitchTriggerModifier
-        stateLock.unlock()
-
-        guard active, !triggerMod.isEmpty else { return }
-        guard !triggerMod.isPhysicallyHeld() else { return }
-
-        var shouldCommit = false
-        stateLock.lock()
-        if appSwitchSessionActive {
-            appSwitchSessionActive = false
-            stopWatchdogLocked()
-            recognizer.resetAppSwitchState()
-            shouldCommit = true
-        }
-        stateLock.unlock()
-
-        if shouldCommit {
-            setAppSwitchInteractionTapEnabled(false)
-            appSwitchQueue.async { [appSwitcher] in
-                appSwitcher.commit()
-            }
-        }
+        syncInteractionTap()
     }
 }

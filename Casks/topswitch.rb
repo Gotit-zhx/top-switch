@@ -23,7 +23,7 @@ cask "topswitch" do
   ]
 
   caveats <<~EOS
-    TopSwitch is ad-hoc signed (open-source without an Apple Developer ID).
+    TopSwitch uses a persistent project signing certificate. It is not notarized by Apple.
     If macOS Gatekeeper reports that TopSwitch is damaged or cannot be verified, run:
       xattr -cr /Applications/TopSwitch.app
 

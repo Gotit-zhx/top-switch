@@ -1,0 +1,493 @@
+
+// 仅拼入临时包的 EventTapService.swift，允许直接调用同一文件的私有回调。
+// 不调用 start()，不创建全局 Tap。以下两个协议只记录动作，不给系统发送按键。
+import Combine
+
+private final class RecordingSwitcher: AppSwitching, SpaceSwitching, @unchecked Sendable {
+    private let lock = NSLock()
+    private var steps = [String]()
+    private var rejectNext = false
+    func failNextStep() { lock.withLock { rejectNext = true } }
+    func requestStep(_ direction: AppSwitchDirection) -> Bool {
+        let failed = lock.withLock { () -> Bool in
+            defer { rejectNext = false }
+            return rejectNext
+        }
+        if failed { record("failed") } else { step(direction) }
+        return !failed
+    }
+    private func record(_ action: String) { lock.withLock { steps.append(action) } }
+    var actions: [String] { lock.withLock { steps } }
+    func step(_ direction: AppSwitchDirection) { record(direction == .previous ? "prev" : "next") }
+    func commit() { record("commit") }
+    func cancel() { record("cancel") }
+    func resetIfNeeded() { record("reset") }
+    func switchSpace(_ direction: SpaceDirection, atPoint point: CGPoint?) {
+        record("\(direction.rawValue)@\(Int(point?.x ?? -1)),\(Int(point?.y ?? -1))")
+    }
+}
+
+extension EventTapService {
+    private final class Replay {
+        let suite = "com.topswitch.qa.events.\(UUID())"
+        private let recorder = RecordingSwitcher()
+        let settings: TopSwitchSettings
+        let tap: EventTapService
+        func failNextStep() { recorder.failNextStep() }
+        var trace: [String] {
+            tap.appSwitchQueue.sync {}
+            tap.switchQueue.sync {}
+            return recorder.actions
+        }
+
+        init(direct: Bool = false) {
+            settings = TopSwitchSettings(userDefaults: UserDefaults(suiteName: suite)!)
+            if direct { settings.swapSpaceAndAppModifiers() }
+            tap = EventTapService(settings: settings, spaceSwitcher: recorder, appSwitcher: recorder)
+            tap.updateMenuBarRegions([
+                ScreenMenuBarRegion(menuBarQuartzRect: CGRect(x: -1000, y: 0, width: 1000, height: 24)),
+                ScreenMenuBarRegion(menuBarQuartzRect: CGRect(x: 0, y: 0, width: 1440, height: 24))
+            ])
+            tap.primaryIsHidTap = true
+        }
+
+        deinit {
+            tap.stop()
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+
+        // true 表示事件已透传。传入相位即可构造触控板帧。
+        @discardableResult
+        func scroll(_ flags: CGEventFlags = [], x: Int = 50, y: Int = 10, delta: Int64 = 30,
+                    phase: CGScrollPhase? = nil, momentum: Int64 = 0, session: Bool = false, timestamp: UInt64? = nil) -> Bool {
+            let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
+                                wheel1: Int32(delta), wheel2: 0, wheel3: 0)!
+            event.flags = flags
+            event.location = CGPoint(x: x, y: y)
+            if let timestamp { event.timestamp = timestamp }
+            event.setIntegerValueField(.eventSourceUnixProcessID, value: 0)
+            event.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: delta)
+            event.setIntegerValueField(.scrollWheelEventIsContinuous, value: phase == nil && momentum == 0 ? 0 : 1)
+            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase?.rawValue ?? 0))
+            event.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
+            let result = session
+                ? tap.handleSessionFallbackScrollEvent(type: .scrollWheel, event: event)
+                : tap.handlePrimaryScrollTapEvent(type: .scrollWheel, event: event)
+            // 只用显式模拟的松键信号，避免物理键盘状态干扰回放。保留实际的停滚定时器。
+            tap.stateLock.lock()
+            tap.stopWatchdogLocked()
+            tap.stateLock.unlock()
+            return result != nil
+        }
+
+        @discardableResult
+        func interact(_ type: CGEventType, code: Int64 = 0, flags: CGEventFlags = [], own: Bool = false) -> CGEventFlags? {
+            let event = CGEvent(source: nil)!
+            event.type = type
+            event.flags = flags
+            event.setIntegerValueField(.keyboardEventKeycode, value: code)
+            if own { event.setIntegerValueField(.eventSourceUserData, value: NativeAppSwitcher.syntheticEventUserData) }
+            return tap.handleAppSwitchInteractionEvent(type: type, event: event) == nil ? nil : event.flags
+        }
+    }
+
+    public static func runEventScenarios(_ check: (String, Bool) -> Void) {
+        let option = CGEventFlags.maskAlternate
+        let masks = (0..<16).map { ModifierKeyMask(rawValue: UInt32($0)).cgEventFlags }
+        func expect(_ name: String, _ r: Replay, _ expected: [String], also valid: Bool = true) {
+            let actual = r.trace
+            check("\(name) \(actual)", actual == expected && valid)
+        }
+        do {
+            let r = Replay()
+            let passed = masks.map { r.scroll($0, y: 150) }
+            expect("E01 栏外 16 种组合", r, [], also: !passed.contains(false))
+        }
+        let faults = masks.filter { flags in
+            let r = Replay()
+            let forwarded = r.scroll(flags)
+            if flags.isEmpty { return forwarded || r.trace != ["left@50,10"] }
+            if flags == option { return forwarded || r.trace != ["prev"] }
+            return !forwarded || !r.trace.isEmpty
+        }
+        check("E02 栏内 16 种组合，偏差 \(faults.count)", faults.isEmpty)
+        do {
+            let r = Replay()
+            r.settings.consumeScrollEvent = false
+            expect("E03 副屏保留原事件", r, ["left@-50,10"], also: r.scroll(x: -50))
+        }
+        do {
+            let r = Replay()
+            r.settings.isEnabled = false
+            let plain = r.scroll()
+            let modified = r.scroll(option)
+            expect("E04 关闭总开关", r, [], also: plain && modified)
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: 1, phase: .began, timestamp: 10)
+            r.scroll(delta: 11, phase: .changed, timestamp: 11)
+            let forwarded = r.scroll(delta: 11, phase: .changed, session: true, timestamp: 11)
+            let noEarlySwitch = r.trace.isEmpty
+            r.scroll(delta: 10, phase: .changed, session: true, timestamp: 12)
+            expect("E05 两路去重", r, ["left@50,10"], also: forwarded && noEarlySwitch)
+        }
+        do {
+            let r = Replay()
+            expect("E06 仅 Session 收到滚动", r, ["left@50,10"], also: !r.scroll(session: true))
+        }
+        do {
+            let r = Replay()
+            r.scroll(option)
+            r.interact(.flagsChanged)
+            r.interact(.flagsChanged)
+            expect("E07 松键只确认一次", r, ["prev", "commit"])
+        }
+        do {
+            let r = Replay()
+            r.scroll(option)
+            let esc = r.interact(.keyDown, code: 53, flags: option)
+            r.interact(.flagsChanged)
+            expect("E08 Esc 后松键", r, ["prev", "cancel"], also: esc == nil)
+        }
+        do {
+            let r = Replay()
+            r.settings.appSwitchModifier = [.control, .option]
+            r.scroll([.maskControl, option])
+            let flags = r.interact(.flagsChanged, flags: [.maskControl, option, .maskShift])
+            let held = r.trace == ["prev"] && flags == [.maskCommand, .maskShift]
+            r.interact(.flagsChanged, flags: option)
+            expect("E09 组合键逐次释放", r, ["prev", "commit"], also: held)
+        }
+        do {
+            let r = Replay()
+            r.scroll(option)
+            let flags = [12, 4, 48].flatMap { code in
+                [CGEventType.keyDown, .keyUp].map { r.interact($0, code: Int64(code), flags: option) }
+            }
+            expect("E10 原生 Q、H、Tab 转交", r, ["prev"], also: flags.allSatisfy { $0 == .maskCommand })
+        }
+        do {
+            let r = Replay()
+            r.scroll(option)
+            let esc = r.interact(.keyDown, code: 53, flags: .maskCommand, own: true)
+            expect("E11 自身合成事件", r, ["prev"], also: esc == .maskCommand)
+        }
+        let enterOK = [36, 76].map { code in
+            let r = Replay(direct: true)
+            r.scroll()
+            let result = r.interact(.keyDown, code: Int64(code))
+            r.interact(.keyDown, code: Int64(code))
+            return result == nil && r.trace == ["prev", "commit"] && r.tap.appSwitchIdleCommitWorkItem == nil
+        }
+        check("E12 Return 与 Enter 立即确认", enterOK == [true, true])
+
+        // 分开测试不同会话，但共用一次实际等待，避免依赖精确到毫秒的调度。
+        do {
+            let idle = Replay(direct: true), more = Replay(direct: true), escape = Replay(direct: true)
+            let small = Replay(direct: true), pause = Replay(direct: true), teardown = Replay(direct: true)
+            for r in [idle, more, escape, pause, teardown] { r.scroll() }
+            small.scroll(phase: .began)
+            escape.interact(.keyDown, code: 53)
+            _ = pause.trace
+            pause.settings.isEnabled = false
+            pause.tap.setPaused(true)
+            _ = teardown.trace
+            teardown.tap.teardownTaps(on: CFRunLoopGetCurrent())
+            for _ in 0..<5 {
+                Thread.sleep(forTimeInterval: 0.10)
+                small.scroll(delta: 1, phase: .changed)
+            }
+            let notEarly = idle.trace == ["prev"]
+            more.scroll()
+            for _ in 0..<5 {
+                Thread.sleep(forTimeInterval: 0.10)
+                small.scroll(delta: 1, phase: .changed)
+            }
+            let rescheduled = more.trace == ["prev", "prev"]
+            expect("E13 停滚确认", idle, ["prev", "commit"], also: notEarly)
+            expect("E15 取消后不自动确认", escape, ["prev", "cancel"])
+            expect("E16 仍在小幅滑动时", small, ["prev"])
+            expect("E18 暂停清理", pause, ["prev", "reset"], also: !pause.tap.appSwitchSessionActive)
+            let clean = !teardown.tap.appSwitchSessionActive && teardown.tap.appSwitchIdleCommitWorkItem == nil
+            let actions = teardown.trace
+            check("E19 拆卸监听 \(actions)", clean && (actions == ["prev", "cancel"] || actions == ["prev", "reset"]))
+            Thread.sleep(forTimeInterval: 0.55)
+            expect("E14 最后一步重新计时", more, ["prev", "prev", "commit"], also: rescheduled)
+        }
+        do {
+            let r = Replay(direct: true)
+            r.scroll()
+            r.interact(.leftMouseDown)
+            r.interact(.leftMouseUp)
+            r.scroll()
+            Thread.sleep(forTimeInterval: 0.08)
+            let actions = r.trace
+            check("E17 快速开始下一次选择 \(actions)", actions == ["prev", "commit", "prev"] && r.tap.appSwitchSessionActive)
+        }
+        do {
+            let r = Replay()
+            let trigger: ModifierKeyMask = [.control, .option]
+            let validation = ShortcutConflictDetector.validateAppSwitchModifier(
+                trigger, spaceSwitchModifier: [], spaceSwitchEnabled: true, bypassModifier: .option)
+            r.settings.scrollBypassModifier = .option
+            r.settings.appSwitchModifier = trigger
+            r.scroll(trigger.cgEventFlags)
+            let reached = r.trace == ["prev"]
+            check("E20 跳过键与组合键重叠，实际触发=\(reached)", validation.severity == .blocking || reached)
+        }
+        do {
+            let r = Replay(direct: true)
+            let blocked = ShortcutConflictDetector.validateCancelKeyCode(36).severity == .blocking
+            r.settings.appSwitchCancelKeyCode = 36
+            r.scroll()
+            r.interact(.keyDown, code: 36)
+            let actions = r.trace
+            check("E21 Return 同时作为取消键 \(actions)", blocked || actions == ["prev", "commit"])
+        }
+        do {
+            let r = Replay(direct: true)
+            r.tap.appSwitchQueue.suspend()
+            r.scroll()
+            r.settings.isEnabled = false
+            r.tap.setPaused(true)
+            r.tap.appSwitchQueue.resume()
+            expect("E22 首步排队期间暂停", r, ["reset"])
+        }
+        do {
+            let r = Replay()
+            r.settings.appSwitchCancelKeyCode = 51
+            r.scroll(option)
+            r.interact(.keyDown, code: 51, flags: option)
+            r.interact(.flagsChanged)
+            expect("E23 自定义取消键", r, ["prev", "cancel"])
+        }
+        do {
+            let r = Replay(direct: true)
+            r.scroll()
+            let down = r.interact(.leftMouseDown)
+            let up = r.interact(.leftMouseUp)
+            Thread.sleep(forTimeInterval: 0.08)
+            expect("E24 普通单击", r, ["prev", "commit"], also: down == .maskCommand && up == .maskCommand)
+        }
+        do {
+            let r = Replay()
+            r.settings.isEnabled = false
+            let settings = TopSwitchSettings(userDefaults: UserDefaults(suiteName: r.suite)!)
+            var published: Bool?, snapshot: Bool?
+            let token = settings.$isEnabled.dropFirst().sink { enabled in
+                published = enabled
+                snapshot = settings.configSnapshot().isEnabled
+            }
+            settings.isEnabled = true
+            token.cancel()
+            check("E25 恢复时同步读快照=\(snapshot.map(String.init) ?? "未发布")，写入后=\(settings.configSnapshot().isEnabled)",
+                  published == true && snapshot == true && settings.configSnapshot().isEnabled)
+        }
+        do {
+            let r = Replay()
+            let began = r.scroll(option, y: 120, delta: 2, phase: .began)
+            let changed = r.scroll(option, phase: .changed)
+            expect("E26 窗口内按 Option 起滑再进菜单栏", r, [], also: began && changed)
+        }
+        do {
+            let r = Replay()
+            r.scroll(option, phase: .began)
+            r.interact(.flagsChanged)
+            _ = r.trace
+            r.scroll(phase: .changed)
+            expect("E27 松开后同一手势余滑", r, ["prev", "commit"])
+        }
+        do {
+            let r = Replay()
+            r.scroll(option, phase: .began)
+            r.interact(.keyDown, code: 53, flags: option)
+            r.scroll(option, phase: .changed)
+            expect("E28 Esc 后同一手势余滑", r, ["prev", "cancel"])
+        }
+        do {
+            let r = Replay(direct: true)
+            r.scroll()
+            _ = r.trace
+            r.tap.watchdogQueue.suspend()
+            r.interact(.leftMouseUp)
+            r.tap.setPaused(true)
+            r.tap.watchdogQueue.resume()
+            Thread.sleep(forTimeInterval: 0.08)
+            expect("E29 点击延迟确认期间暂停", r, ["prev", "reset"], also: r.tap.pendingClickCommit == nil)
+        }
+        do {
+            let r = Replay()
+            r.tap.switchQueue.suspend()
+            r.scroll()
+            r.tap.setPaused(true)
+            r.tap.switchQueue.resume()
+            expect("E30 桌面切换排队期间暂停", r, ["reset"])
+        }
+        do {
+            let r = Replay(direct: true)
+            r.scroll()
+            let oldTimer = r.tap.stateLock.withLock { r.tap.timerRevision }
+            r.interact(.keyDown, code: 53)
+            r.scroll()
+            r.tap.commitIfCurrent(oldTimer)
+            expect("E31 过期的停滚回调不能提交新会话", r, ["prev", "cancel", "prev"],
+                   also: r.tap.appSwitchSessionActive)
+        }
+        do {
+            let r = Replay(direct: true)
+            r.scroll(phase: .began)
+            let initial = r.tap.stateLock.withLock { r.tap.idleCommitDeadline }
+            r.scroll(delta: 0, phase: .changed)
+            r.scroll(phase: .ended)
+            let unchanged = r.tap.stateLock.withLock { r.tap.idleCommitDeadline == initial }
+            expect("E32 静止与结束帧不延后确认", r, ["prev"], also: unchanged)
+        }
+        do {
+            let r = Replay()
+            r.tap.appSwitchQueue.suspend()
+            r.scroll(option)
+            r.settings.optionScrollSwitchesApps = false
+            r.tap.cancelAppSwitching()
+            r.tap.appSwitchQueue.resume()
+            expect("E33 分项关闭作废排队中的应用步进", r, ["reset"], also: !r.tap.appSwitchSessionActive)
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: 5, phase: .began)
+            r.settings.optionScrollSwitchesApps = false
+            r.tap.cancelAppSwitching()
+            _ = r.trace
+            r.scroll(delta: 19, phase: .changed)
+            expect("E34 关闭应用切换保留已积累的桌面手势", r, ["reset", "left@50,10"])
+        }
+        do {
+            let r = Replay()
+            r.tap.switchQueue.suspend()
+            r.scroll()
+            r.settings.enableSpaceSwitching = false
+            r.tap.cancelSpaceSwitching()
+            r.settings.enableSpaceSwitching = true
+            r.tap.switchQueue.resume()
+            expect("E35 分项关闭作废排队中的桌面切换", r, [])
+        }
+        do {
+            // 与系统的 NSEvent 桥接结果比对，使前端与识别器的两套相位定义不会混用。
+            func matchesSystem(_ field: CGEventField, _ raw: Int64) -> Bool {
+                let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
+                                    wheel1: 1, wheel2: 0, wheel3: 0)!
+                event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+                event.setIntegerValueField(field, value: raw)
+                guard let ns = NSEvent(cgEvent: event) else { return false }
+                return field == .scrollWheelEventScrollPhase
+                    ? ns.phase == scrollPhase(raw) : ns.momentumPhase == momentumPhase(raw)
+            }
+            check("E36 原始滚动、惯性字段与 AppKit 桥接结果一致",
+                  [0, 1, 2, 4, 8, 128].allSatisfy { matchesSystem(.scrollWheelEventScrollPhase, $0) }
+                  && [0, 1, 2, 3].allSatisfy { matchesSystem(.scrollWheelEventMomentumPhase, $0) })
+        }
+        do {
+            let r = Replay()
+            r.scroll(option, delta: 1, phase: .began)
+            r.scroll(option, delta: 21, phase: .changed)
+            r.scroll(option, delta: 0, phase: .ended)
+            r.interact(.flagsChanged)
+            for phase: Int64 in [1, 2, 3] { r.scroll(momentum: phase) }
+            expect("E37 抬手后的惯性不切桌面，结束时释放追踪", r, ["prev", "commit"],
+                   also: !r.tap.recognizer.hasActiveMenuBarTracking)
+        }
+        do {
+            let r = Replay()
+            r.tap.stop()
+            let pass = r.scroll(option)
+            expect("E38 停止后迟到的回调不能再开启会话", r, ["reset"], also: pass && !r.tap.appSwitchSessionActive)
+        }
+        do {
+            let r = Replay()
+            r.scroll(option, phase: .began)
+            _ = r.trace
+            r.tap.teardownTaps(on: CFRunLoopGetCurrent())
+            _ = r.trace
+            r.scroll(phase: .changed)
+            r.scroll(phase: .ended)
+            r.scroll(phase: .began)
+            expect("E39 重装后放行旧手势，下一次起手可切桌面", r, ["prev", "reset", "left@50,10"])
+        }
+        do {
+            let r = Replay(direct: true)
+            r.scroll(phase: .began)
+            let (first, deadline) = r.tap.stateLock.withLock { (r.tap.appSwitchIdleCommitWorkItem, r.tap.idleCommitDeadline) }
+            for _ in 0..<10 { r.scroll(delta: 1, phase: .changed) }
+            let extended = r.tap.stateLock.withLock {
+                first != nil && first === r.tap.appSwitchIdleCommitWorkItem && r.tap.idleCommitDeadline > deadline
+            }
+            r.interact(.keyDown, code: 53)
+            expect("E40 高频滑动只延长同一计时，取消后清除", r, ["prev", "cancel"],
+                   also: extended && r.tap.appSwitchIdleCommitWorkItem == nil)
+        }
+        do {
+            let r = Replay(direct: true)
+            r.failNextStep()
+            r.scroll(phase: .began)
+            _ = r.trace
+            let keyboard = r.interact(.keyDown, code: 0)
+            r.scroll(phase: .changed)
+            expect("E41 首次步进失败后放行普通键且余滑不重试", r, ["failed"],
+                   also: keyboard == [] && !r.tap.appSwitchSessionActive && r.tap.appSwitchIdleCommitWorkItem == nil)
+        }
+        do {
+            let r = Replay(direct: true)
+            r.failNextStep()
+            r.tap.appSwitchQueue.suspend()
+            r.scroll(phase: .began)
+            r.scroll(phase: .changed)
+            r.interact(.leftMouseUp)
+            r.scroll(phase: .began)
+            r.tap.appSwitchQueue.resume()
+            _ = r.trace
+            r.interact(.keyDown, code: 36)
+            expect("E42 旧选择失败只作废本轮，下一轮仍可确认", r, ["failed", "prev", "commit"])
+        }
+        do {
+            let r = Replay()
+            r.scroll(option, phase: .began)
+            _ = r.trace
+            r.tap.setPaused(true)
+            r.tap.setPaused(true)
+            let pass = r.scroll(option, phase: .changed)
+            expect("E43 重复暂停幂等，例外期间滚动透传", r, ["prev", "reset"], also: pass)
+        }
+        do {
+            let r = Replay(direct: true)
+            r.scroll()
+            _ = r.trace
+            r.interact(.tapDisabledByTimeout)
+            let input = r.interact(.keyDown, code: 13)
+            expect("E44 交互监听超时，撤销选择并放行后续输入", r, ["prev", "reset"],
+                   also: input == [] && !r.tap.appSwitchSessionActive && r.tap.appSwitchIdleCommitWorkItem == nil)
+        }
+        do {
+            let r = Replay()
+            r.scroll(option)
+            _ = r.trace
+            _ = r.tap.handlePrimaryScrollTapEvent(type: .tapDisabledByUserInput, event: CGEvent(source: nil)!)
+            r.interact(.flagsChanged)
+            expect("E45 主监听意外中断，松键不误确认", r, ["prev", "reset"])
+        }
+        do {
+            let r = Replay(direct: true)
+            r.scroll()
+            let down = r.interact(.keyDown, code: 13)
+            let up = r.interact(.keyUp, code: 13)
+            expect("E46 选应用时输入 W 不合成关闭窗口命令", r, ["prev", "cancel"],
+                   also: down == [] && up == [] && !r.tap.appSwitchSessionActive)
+        }
+        do {
+            let r = Replay()
+            r.scroll(option)
+            let down = r.interact(.keyDown, code: 1, flags: [option, .maskShift])
+            expect("E47 普通键保留用户原有的 Option 和 Shift", r, ["prev", "cancel"],
+                   also: down == [option, .maskShift])
+        }
+    }
+}

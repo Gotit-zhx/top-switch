@@ -1,0 +1,32 @@
+#!/bin/bash
+# 在独立的 SwiftPM 包中运行，不启动 TopSwitch 主程序或全局监听。
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/macos_sdk.sh
+package=$(mktemp -d "${TMPDIR:-/tmp}/topswitch-qa.XXXXXXXX")
+trap 'rm -rf "$package"' EXIT
+cp Package.swift "$package/"
+cp -R Sources "$package/"
+app="$package/Sources/TopSwitch"
+tests=Tests/Experience
+# 同文件扩展仅用于测试私有回调。产品的源代码、可见性和构建目标均不变。
+cat "$tests/EventProbe.swift" >> "$package/Sources/TopSwitchCore/EventTapService.swift"
+cat "$tests/RecorderProbe.swift" >> "$app/ShortcutRecorderComponents.swift"
+echo 'extension SettingsWindowView { var qaSensitivitySection: some View { sensitivitySection } }' >> "$app/SettingsWindowView.swift"
+cp "$tests/"*Scenarios.swift "$tests/main.swift" "$app/"
+args=(--package-path "$package" "${sdk_args[@]}")
+if [[ "${TOPSWITCH_QA_UNIVERSAL:-0}" == "1" ]]; then
+    args+=(-c release --arch arm64 --arch x86_64)
+fi
+swift build "${args[@]}" --product TopSwitch
+bin="$(swift build "${args[@]}" --show-bin-path)"
+verify_linked_sdk "$bin/TopSwitch"
+swift scripts/generate_icon.swift "$bin/AppIcon.icns" --variants
+if [[ "${TOPSWITCH_QA_UNIVERSAL:-0}" == "1" ]]; then
+    for cpu in arm64 x86_64; do
+        echo "==> $cpu"
+        TOPSWITCH_QA_SCREENSHOTS="$PWD/.build/experience/screenshots-$cpu" arch "-$cpu" "$bin/TopSwitch"
+    done
+else
+    TOPSWITCH_QA_SCREENSHOTS="$PWD/.build/experience/screenshots" "$bin/TopSwitch"
+fi

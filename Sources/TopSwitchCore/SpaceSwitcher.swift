@@ -1,3 +1,4 @@
+import AppKit
 import ColorSync
 import CoreGraphics
 import Darwin
@@ -6,9 +7,16 @@ import Foundation
 /// 桌面切换抽象协议（便于测试替换）
 public protocol SpaceSwitching: Sendable {
     func switchSpace(_ direction: SpaceDirection, atPoint: CGPoint?)
+    /// 返回是否已发出请求。实际切换完成以系统通知为准。
+    func requestSwitch(_ direction: SpaceDirection, atPoint: CGPoint?) -> Bool
 }
 
 public extension SpaceSwitching {
+    func requestSwitch(_ direction: SpaceDirection, atPoint point: CGPoint?) -> Bool {
+        switchSpace(direction, atPoint: point)
+        return true
+    }
+
     func switchSpace(_ direction: SpaceDirection) {
         switchSpace(direction, atPoint: nil)
     }
@@ -16,12 +24,17 @@ public extension SpaceSwitching {
 
 /// 纯逻辑空间边界判断器（供单元测试与 SkyLight 边界守卫共用）
 public enum SpaceBoundaryChecker {
+    fileprivate static func currentIndex(_ current: Int64, in ids: [Int64]) -> Int? {
+        guard !ids.isEmpty, Set(ids).count == ids.count else { return nil }
+        return ids.firstIndex(of: current)
+    }
+
     public static func canMove(
         _ direction: SpaceDirection,
         currentSpaceID: Int64,
         spaceIDs: [Int64]
     ) -> Bool {
-        guard spaceIDs.count > 1, let currentIndex = spaceIDs.firstIndex(of: currentSpaceID) else {
+        guard spaceIDs.count > 1, let currentIndex = currentIndex(currentSpaceID, in: spaceIDs) else {
             return false
         }
         switch direction {
@@ -46,9 +59,64 @@ public struct SpaceHotKeyBinding: Equatable, Sendable {
         self.flags = flags
         self.isEnabled = isEnabled
     }
+
+    public var displayString: String {
+        KeyCombo(keyCode: UInt32(keyCode), modifiers: .from(cgEventFlags: flags)).displayString
+    }
+
+    fileprivate var eventFlags: CGEventFlags {
+        // macOS 方向键事件带有 Fn 标记，同一组合不能因标记缺失而被误认为两个绑定。
+        (0x7B...0x7E).contains(keyCode) ? flags.union(.maskSecondaryFn) : flags
+    }
+
+    fileprivate func isUsable(for direction: SpaceDirection) -> Bool {
+        let expected = direction == .left ? SkyLightHotKeyBridge.hotKeySpaceLeft : SkyLightHotKeyBridge.hotKeySpaceRight
+        let key = UInt32(keyCode)
+        // 损坏或不完整的绑定绝不能把裸字母、方向键或单独的修饰键发往前台应用。
+        return hotKeyID == expected && key <= 127 && !KeyCodeFormatter.isModifierKey(key)
+            && (!flags.intersection([.maskControl, .maskAlternate, .maskCommand]).isEmpty
+                || KeyCodeFormatter.isFunctionKey(key))
+    }
 }
 
-/// 通过 dlopen/dlsym 动态桥接 SkyLight 符号热键与空间列表 API
+/// 与执行路径共用的一次性只读快照。桌面序号从 1 开始，信息不可靠时保持未知。
+public struct SpaceDiagnostics: Equatable, Sendable {
+    public enum Availability: Equatable, Sendable {
+        case ready, singleSpace, atBoundary, spacesUnavailable, shortcutUnavailable, shortcutDisabled
+    }
+
+    public let position: Int?
+    public let count: Int?
+    public let left: SpaceHotKeyBinding?
+    public let right: SpaceHotKeyBinding?
+
+    public init(currentSpaceID: Int64?, spaceIDs: [Int64], left: SpaceHotKeyBinding?, right: SpaceHotKeyBinding?) {
+        let index = currentSpaceID.flatMap { SpaceBoundaryChecker.currentIndex($0, in: spaceIDs) }
+        self.position = index.map { $0 + 1 }
+        self.count = index == nil ? nil : spaceIDs.count
+        self.left = left
+        self.right = right
+    }
+
+    public func availability(_ direction: SpaceDirection) -> Availability {
+        guard let position, let count else { return .spacesUnavailable }
+        guard count > 1 else { return .singleSpace }
+        guard let binding = direction == .left ? left : right else { return .shortcutUnavailable }
+        guard binding.isEnabled else { return .shortcutDisabled }
+        guard binding.isUsable(for: direction) else { return .shortcutUnavailable }
+        if let left, let right, left.isEnabled && right.isEnabled,
+           left.keyCode == right.keyCode && left.eventFlags == right.eventFlags { return .shortcutUnavailable }
+        if direction == .left ? position == 1 : position == count { return .atBoundary }
+        return .ready
+    }
+
+    public func availableBinding(for direction: SpaceDirection) -> SpaceHotKeyBinding? {
+        guard availability(direction) == .ready else { return nil }
+        return direction == .left ? left : right
+    }
+}
+
+/// 只读访问 SkyLight 的系统符号热键与空间列表。
 public final class SkyLightHotKeyBridge: @unchecked Sendable {
     public static let shared = SkyLightHotKeyBridge()
 
@@ -63,14 +131,12 @@ public final class SkyLightHotKeyBridge: @unchecked Sendable {
         UnsafeMutablePointer<UInt32>
     ) -> Int32
     private typealias CGSIsSymbolicHotKeyEnabledFunc = @convention(c) (Int32) -> Bool
-    private typealias CGSSetSymbolicHotKeyEnabledFunc = @convention(c) (Int32, Bool) -> Int32
     private typealias SLSMainConnectionIDFunc = @convention(c) () -> Int32
     private typealias SLSCopyManagedDisplaySpacesFunc = @convention(c) (Int32) -> Unmanaged<CFArray>?
 
     private let handle: UnsafeMutableRawPointer?
     private let getValueFn: CGSGetSymbolicHotKeyValueFunc?
     private let isEnabledFn: CGSIsSymbolicHotKeyEnabledFunc?
-    private let setEnabledFn: CGSSetSymbolicHotKeyEnabledFunc?
     private let mainConnectionFn: SLSMainConnectionIDFunc?
     private let copyManagedDisplaySpacesFn: SLSCopyManagedDisplaySpacesFunc?
 
@@ -84,9 +150,6 @@ public final class SkyLightHotKeyBridge: @unchecked Sendable {
             self.isEnabledFn = dlsym(h, "CGSIsSymbolicHotKeyEnabled").map {
                 unsafeBitCast($0, to: CGSIsSymbolicHotKeyEnabledFunc.self)
             }
-            self.setEnabledFn = dlsym(h, "CGSSetSymbolicHotKeyEnabled").map {
-                unsafeBitCast($0, to: CGSSetSymbolicHotKeyEnabledFunc.self)
-            }
             self.mainConnectionFn = dlsym(h, "SLSMainConnectionID").map {
                 unsafeBitCast($0, to: SLSMainConnectionIDFunc.self)
             }
@@ -96,7 +159,6 @@ public final class SkyLightHotKeyBridge: @unchecked Sendable {
         } else {
             self.getValueFn = nil
             self.isEnabledFn = nil
-            self.setEnabledFn = nil
             self.mainConnectionFn = nil
             self.copyManagedDisplaySpacesFn = nil
         }
@@ -131,12 +193,12 @@ public final class SkyLightHotKeyBridge: @unchecked Sendable {
         )
     }
 
-    @discardableResult
-    public func setHotKeyEnabled(_ hotKeyID: Int32, enabled: Bool) -> Bool {
-        guard let setEnabledFn = setEnabledFn else {
-            return false
-        }
-        return setEnabledFn(hotKeyID, enabled) == 0
+    public func diagnostics(atQuartzPoint point: CGPoint? = nil) -> SpaceDiagnostics {
+        let spaces = readDisplaySpaces(atQuartzPoint: point)
+        return SpaceDiagnostics(
+            currentSpaceID: spaces?.currentSpaceID, spaceIDs: spaces?.spaceIDs ?? [],
+            left: readHotKeyBinding(for: .left), right: readHotKeyBinding(for: .right)
+        )
     }
 
     /// 查询指定 Quartz 坐标所在显示器当前的 (currentSpaceID, spaceIDs)
@@ -152,55 +214,59 @@ public final class SkyLightHotKeyBridge: @unchecked Sendable {
             return nil
         }
 
-        let targetUUID = point.flatMap { displayUUID(atQuartzPoint: $0) }
-        let matchedEntry: [String: Any]
-        if let targetUUID = targetUUID,
-           let exact = entries.first(where: { ($0["Display Identifier"] as? String) == targetUUID }) {
-            matchedEntry = exact
-        } else {
-            matchedEntry = entries[0]
-        }
-
-        guard let currentDict = matchedEntry["Current Space"] as? [String: Any],
-              let currentID = extractSpaceID(from: currentDict),
-              let spacesArray = matchedEntry["Spaces"] as? [[String: Any]] else {
-            return nil
-        }
-
-        let spaceIDs = spacesArray.compactMap { extractSpaceID(from: $0) }
-        guard !spaceIDs.isEmpty else { return nil }
-        return (currentID, spaceIDs)
+        guard let point = point ?? CGEvent(source: nil)?.location,
+              let targetDisplay = Self.displayID(atQuartzPoint: point),
+              let targetUUID = Self.displayUUID(targetDisplay) else { return nil }
+        return Self.parseDisplaySpaces(
+            entries, target: targetUUID, main: Self.displayUUID(CGMainDisplayID()),
+            separateSpaces: NSScreen.screensHaveSeparateSpaces
+        )
     }
 
-    private func extractSpaceID(from dict: [String: Any]) -> Int64? {
-        if let num = dict["ManagedSpaceID"] as? NSNumber {
-            return num.int64Value
+    /// 多屏模式必须匹配光标归属。共享空间时只接受唯一、可核实为主屏的共享记录。
+    package static func parseDisplaySpaces(
+        _ entries: [[String: Any]], target: UUID, main: UUID?, separateSpaces: Bool
+    ) -> (currentSpaceID: Int64, spaceIDs: [Int64])? {
+        let matches = entries.filter { entry in
+            guard let identifier = entry["Display Identifier"] as? String else { return false }
+            let uuid = identifier == "Main" ? main : UUID(uuidString: identifier)
+            if uuid == target { return true }
+            return !separateSpaces && entries.count == 1 && uuid != nil && uuid == main
         }
-        if let num = dict["id64"] as? NSNumber {
-            return num.int64Value
-        }
-        return nil
+        guard matches.count == 1, let entry = matches.first,
+              let current = entry["Current Space"] as? [String: Any],
+              let currentID = extractSpaceID(from: current),
+              let spaces = entry["Spaces"] as? [[String: Any]] else { return nil }
+
+        let ids = spaces.compactMap { extractSpaceID(from: $0) }
+        // 丢掉一条无法读取的记录会改变相邻关系，热插拔期间应等待下一份完整快照。
+        guard ids.count == spaces.count, SpaceBoundaryChecker.currentIndex(currentID, in: ids) != nil else { return nil }
+        return (currentID, ids)
     }
 
-    private func displayUUID(atQuartzPoint point: CGPoint) -> String? {
+    private static func extractSpaceID(from dict: [String: Any]) -> Int64? {
+        guard let number = (dict["ManagedSpaceID"] ?? dict["id64"]) as? NSNumber,
+              CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+        return number as? Int64
+    }
+
+    private static func displayUUID(_ displayID: CGDirectDisplayID) -> UUID? {
+        guard let uuid = CGDisplayCreateUUIDFromDisplayID(displayID)?.takeRetainedValue() else { return nil }
+        return UUID(uuidString: CFUUIDCreateString(nil, uuid) as String)
+    }
+
+    fileprivate static func displayID(atQuartzPoint point: CGPoint) -> CGDirectDisplayID? {
         var displayID: CGDirectDisplayID = 0
         var count: UInt32 = 0
-        let err = CGGetDisplaysWithPoint(point, 1, &displayID, &count)
-        guard err == .success, count > 0,
-              let uuid = CGDisplayCreateUUIDFromDisplayID(displayID)?.takeRetainedValue() else {
-            return nil
-        }
-        return CFUUIDCreateString(nil, uuid) as String?
+        guard point.x.isFinite, point.y.isFinite,
+              CGGetDisplaysWithPoint(point, 1, &displayID, &count) == .success, count > 0 else { return nil }
+        return displayID
     }
 }
 
-/// 原生 macOS 桌面切换实现：内置空间边界守卫，尊重系统符号热键配置，必要时临时启用后还原
-public final class SystemSpaceSwitcher: SpaceSwitching, @unchecked Sendable {
+/// 原生桌面切换只使用已启用的系统绑定，查询失败、热键禁用或当前位于边缘时不发键。
+public final class SystemSpaceSwitcher: SpaceSwitching, Sendable {
     private enum VirtualKey {
-        static let leftArrow: CGKeyCode = 0x7B
-        static let rightArrow: CGKeyCode = 0x7C
-        static let downArrow: CGKeyCode = 0x7D
-        static let upArrow: CGKeyCode = 0x7E
         static let command: CGKeyCode = 0x37
         static let shift: CGKeyCode = 0x38
         static let option: CGKeyCode = 0x3A
@@ -208,78 +274,45 @@ public final class SystemSpaceSwitcher: SpaceSwitching, @unchecked Sendable {
     }
 
     private let bridge: SkyLightHotKeyBridge
-    private let restoreLock = NSLock()
-    private var pendingRestoreTokens: [Int32: UInt64] = [:]
-    private let restoreQueue = DispatchQueue(label: "com.topswitch.hotkey-restore", qos: .utility)
 
     public init(bridge: SkyLightHotKeyBridge = .shared) {
         self.bridge = bridge
     }
 
-    public func resolveBinding(for direction: SpaceDirection) -> SpaceHotKeyBinding {
-        if let binding = bridge.readHotKeyBinding(for: direction) {
-            return binding
-        }
-        let defaultID = (direction == .left) ? SkyLightHotKeyBridge.hotKeySpaceLeft : SkyLightHotKeyBridge.hotKeySpaceRight
-        let defaultKey = (direction == .left) ? VirtualKey.leftArrow : VirtualKey.rightArrow
-        return SpaceHotKeyBinding(
-            hotKeyID: defaultID,
-            keyCode: defaultKey,
-            flags: [.maskControl, .maskSecondaryFn],
-            isEnabled: true
-        )
+    public func resolveBinding(for direction: SpaceDirection, atPoint point: CGPoint? = nil) -> SpaceHotKeyBinding? {
+        bridge.diagnostics(atQuartzPoint: point).availableBinding(for: direction)
     }
 
     public func switchSpace(_ direction: SpaceDirection, atPoint point: CGPoint?) {
-        // 空间边界硬守卫：若已在最左侧或最右侧桌面，不发送多余热键
-        if let displaySpaces = bridge.readDisplaySpaces(atQuartzPoint: point),
-           !SpaceBoundaryChecker.canMove(direction, currentSpaceID: displaySpaces.currentSpaceID, spaceIDs: displaySpaces.spaceIDs) {
-            return
-        }
-
-        let binding = resolveBinding(for: direction)
-        let needsTemporaryEnable = !binding.isEnabled
-
-        var restoreToken: UInt64 = 0
-        if needsTemporaryEnable {
-            _ = bridge.setHotKeyEnabled(binding.hotKeyID, enabled: true)
-            restoreLock.lock()
-            let nextToken = (pendingRestoreTokens[binding.hotKeyID] ?? 0) &+ 1
-            pendingRestoreTokens[binding.hotKeyID] = nextToken
-            restoreToken = nextToken
-            restoreLock.unlock()
-        }
-
-        postHotKeyEvent(keyCode: binding.keyCode, flags: binding.flags)
-
-        if needsTemporaryEnable {
-            let hotKeyID = binding.hotKeyID
-            let tokenToMatch = restoreToken
-            restoreQueue.asyncAfter(deadline: .now() + .milliseconds(80)) { [weak self] in
-                guard let self = self else { return }
-                self.restoreLock.lock()
-                let isLatest = self.pendingRestoreTokens[hotKeyID] == tokenToMatch
-                if isLatest {
-                    self.pendingRestoreTokens.removeValue(forKey: hotKeyID)
-                }
-                self.restoreLock.unlock()
-
-                if isLatest {
-                    _ = self.bridge.setHotKeyEnabled(hotKeyID, enabled: false)
-                }
-            }
-        }
+        _ = requestSwitch(direction, atPoint: point)
     }
 
-    private func postHotKeyEvent(keyCode: CGKeyCode, flags: CGEventFlags) {
-        // 使用独立 privateState 事件源，避免物理键盘正在按下的修饰键污染合成热键
-        guard let source = CGEventSource(stateID: .privateState) else {
-            return
+    public func requestSwitch(_ direction: SpaceDirection, atPoint point: CGPoint?) -> Bool {
+        guard let point = point ?? CGEvent(source: nil)?.location,
+              let binding = resolveBinding(for: direction, atPoint: point),
+              let events = Self.hotKeyEvents(for: binding) else { return false }
+        // 系统热键跟随实时光标。排队期间若指针移到了另一块独立屏幕，就丢弃原屏的请求。
+        if NSScreen.screensHaveSeparateSpaces {
+            guard let cursor = CGEvent(source: nil)?.location,
+                  let requested = SkyLightHotKeyBridge.displayID(atQuartzPoint: point),
+                  requested == SkyLightHotKeyBridge.displayID(atQuartzPoint: cursor) else { return false }
         }
+        for event in events { event.post(tap: .cghidEventTap) }
+        return true
+    }
 
-        var targetFlags = flags
-        if keyCode >= VirtualKey.leftArrow && keyCode <= VirtualKey.upArrow {
-            targetFlags.insert(.maskSecondaryFn)
+    /// 所有按下与释放事件成对构造完毕后才能发送，避免创建中途失败遗留修饰键。
+    package static func hotKeyEvents(for binding: SpaceHotKeyBinding) -> [CGEvent]? {
+        let keyCode = binding.keyCode
+        let targetFlags = binding.eventFlags
+        guard let source = CGEventSource(stateID: .privateState) else { return nil }
+        var events: [CGEvent] = []
+        func append(_ key: CGKeyCode, down: Bool, flags: CGEventFlags) -> Bool {
+            guard let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down) else { return false }
+            event.flags = flags
+            event.setIntegerValueField(.eventSourceUserData, value: NativeAppSwitcher.syntheticEventUserData)
+            events.append(event)
+            return true
         }
 
         let modifierSpecs: [(CGKeyCode, CGEventFlags)] = [
@@ -293,32 +326,15 @@ public final class SystemSpaceSwitcher: SpaceSwitching, @unchecked Sendable {
         var runningFlags = CGEventFlags()
         for (modKey, modMask) in activeModifiers {
             runningFlags.insert(modMask)
-            if let modDown = CGEvent(keyboardEventSource: source, virtualKey: modKey, keyDown: true) {
-                modDown.flags = runningFlags
-                modDown.setIntegerValueField(.eventSourceUserData, value: NativeAppSwitcher.syntheticEventUserData)
-                modDown.post(tap: .cghidEventTap)
-            }
+            guard append(modKey, down: true, flags: runningFlags) else { return nil }
         }
 
-        if let keyDown = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true) {
-            keyDown.flags = targetFlags
-            keyDown.setIntegerValueField(.eventSourceUserData, value: NativeAppSwitcher.syntheticEventUserData)
-            keyDown.post(tap: .cghidEventTap)
-        }
-
-        if let keyUp = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false) {
-            keyUp.flags = targetFlags
-            keyUp.setIntegerValueField(.eventSourceUserData, value: NativeAppSwitcher.syntheticEventUserData)
-            keyUp.post(tap: .cghidEventTap)
-        }
-
+        guard append(keyCode, down: true, flags: targetFlags),
+              append(keyCode, down: false, flags: targetFlags) else { return nil }
         for (modKey, modMask) in activeModifiers.reversed() {
             runningFlags.remove(modMask)
-            if let modUp = CGEvent(keyboardEventSource: source, virtualKey: modKey, keyDown: false) {
-                modUp.flags = runningFlags
-                modUp.setIntegerValueField(.eventSourceUserData, value: NativeAppSwitcher.syntheticEventUserData)
-                modUp.post(tap: .cghidEventTap)
-            }
+            guard append(modKey, down: false, flags: runningFlags) else { return nil }
         }
+        return events
     }
 }

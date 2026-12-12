@@ -1,4 +1,4 @@
-.PHONY: build test run install release clean
+.PHONY: build test test-experience test-endurance run install release clean
 
 SWIFT_MODULE_CACHE := $(CURDIR)/.build/swift-module-cache
 CLANG_MODULE_CACHE := $(CURDIR)/.build/clang-cache
@@ -13,6 +13,12 @@ test:
 	swift run --disable-sandbox --scratch-path .build \
 		-Xswiftc -module-cache-path -Xswiftc "$(SWIFT_MODULE_CACHE)" \
 		TopSwitchTests
+
+test-experience:
+	@./scripts/test_experience.sh
+
+test-endurance:
+	@./scripts/test_endurance.sh
 
 run: build
 	@open build/TopSwitch.app

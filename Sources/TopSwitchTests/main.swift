@@ -325,6 +325,48 @@ runTest("SpaceBoundaryChecker: blocks wraparound at leftmost and rightmost deskt
     try expectFalse(SpaceBoundaryChecker.canMove(.right, currentSpaceID: 143, spaceIDs: [143]))
 }
 
+runTest("SpaceDiagnostics: issue a request only for an enabled shortcut with a real neighbor") {
+    for count in 1...12 {
+        let ids = (1...count).map { Int64($0 * 17) }
+        for (index, id) in ids.enumerated() {
+            for mask in 0..<4 {
+                let left = SpaceHotKeyBinding(hotKeyID: 79, keyCode: 123, flags: .maskControl, isEnabled: mask & 1 != 0)
+                let right = SpaceHotKeyBinding(hotKeyID: 81, keyCode: 124, flags: .maskControl, isEnabled: mask & 2 != 0)
+                let snapshot = SpaceDiagnostics(currentSpaceID: id, spaceIDs: ids, left: left, right: right)
+                try expectEqual(snapshot.availableBinding(for: .left), index > 0 && left.isEnabled ? left : nil)
+                try expectEqual(snapshot.availableBinding(for: .right), index < count - 1 && right.isEnabled ? right : nil)
+            }
+        }
+    }
+}
+
+runTest("SpaceDiagnostics: ambiguous snapshots and duplicate shortcuts never allow a switch") {
+    let left = SpaceHotKeyBinding(hotKeyID: 79, keyCode: 123, flags: .maskControl, isEnabled: true)
+    let right = SpaceHotKeyBinding(hotKeyID: 81, keyCode: 123, flags: [.maskControl, .maskSecondaryFn], isEnabled: true)
+    for ids: [Int64] in [[1, 2, 2], [1, 3], [1, 2, 3]] {
+        let snapshot = SpaceDiagnostics(currentSpaceID: 2, spaceIDs: ids, left: left, right: right)
+        let expected: SpaceDiagnostics.Availability = ids == [1, 2, 3] ? .shortcutUnavailable : .spacesUnavailable
+        for side in [SpaceDirection.left, .right] {
+            try expectEqual(snapshot.availability(side), expected)
+            try expectEqual(snapshot.availableBinding(for: side), nil)
+        }
+    }
+}
+
+runTest("Swipe: clearing the preview discards partial movement at every supported threshold") {
+    let recognizer = ScrollGestureRecognizer()
+    for threshold in 8...60 {
+        let config = RecognizerConfig(swipeThresholdPt: Double(threshold))
+        let sample = ScrollSample(timestamp: Double(threshold), scrollingDeltaY: Double(threshold - 1),
+                                  isContinuous: true, isDirectionInvertedFromDevice: false, phaseRaw: 1, isInMenuBar: true)
+        try expectEqual(recognizer.process(sample, config: config), .consumeOnly)
+        try expectEqual(recognizer.pendingSwipeDistance, Double(threshold - 1))
+        recognizer.reset()
+        try expectEqual(recognizer.pendingSwipeDistance, 0)
+        try expectFalse(recognizer.hasActiveMenuBarTracking)
+    }
+}
+
 runTest("Behavior: Option bypass (when app switcher disabled), disabled toggle, and non-consume mode") {
     let recognizer = ScrollGestureRecognizer()
 

@@ -1,0 +1,33 @@
+PASS: MenuBarGeometry: single standard screen and corners
+PASS: MenuBarGeometry: notched MacBook screen and fullscreen space
+PASS: MenuBarGeometry: multi-monitor horizontal, above, and below
+PASS: Wheel: UP -> left and DOWN -> right (Natural Scrolling OFF)
+PASS: Wheel: consistent direction across discrete (isInverted=true) and smooth (isInverted=false) events
+PASS: Wheel: inverted direction setting, slow notch fixedPt fallback, and cooldown
+PASS: Swipe: trackpad two-finger LEFT -> left, RIGHT -> right (Natural ON & OFF)
+PASS: Swipe: vertical two-finger scroll and inverted swipe toggle
+PASS: Swipe: window-to-menubar drift does NOT accidentally switch spaces
+PASS: Swipe: phaseless continuous device (Magic Mouse) idle-gap reset
+PASS: Rebound: discrete wheel suppresses Mos phaseless echo and weak opposite detent bounce
+PASS: SpaceBoundaryChecker: blocks wraparound at leftmost and rightmost desktop
+PASS: SpaceDiagnostics: issue a request only for an enabled shortcut with a real neighbor
+PASS: SpaceDiagnostics: ambiguous snapshots and duplicate shortcuts never allow a switch
+PASS: Swipe: clearing the preview discards partial movement at every supported threshold
+PASS: Behavior: Option bypass (when app switcher disabled), disabled toggle, and non-consume mode
+PASS: AppSwitcher: Option + wheel shares unified wheel inversion with Space switching
+PASS: AppSwitcher: outside menu bar passes through unless session is already active
+PASS: AppSwitcher: continuous trackpad multi-step scrubbing, unified swipe inversion, and momentum filtering
+PASS: Settings: UserDefaults persistence, legacy migration, clamping, and reset
+PASS: Wheel: prevents wrong-direction switch from fixedPtX noise, burst detent bounce, and phaseless tail
+PASS: Wheel: synthetic phased smooth-scroll stream follows wheel inversion, NOT trackpad swipe inversion
+PASS: Wheel: synthetic smooth-scroll momentum fallback triggers ONCE when pre-momentum delta is small (Edge + LinearMouse)
+PASS: Direction: 4 independent inversion switches (Mouse V/H & Trackpad V/H) isolate each device+axis
+PASS: EventTapOrderInspector: detects healthy, shadowed by LinearMouse, and missing/disabled states
+PASS: SkyLight: bridge loads and resolves Space hotkeys safely
+PASS: Settings: showInDock defaults to false, persists, and resets cleanly
+PASS: Direction: Space switching and App switching directions are fully independent
+PASS: Shortcuts: symmetric space/app modifiers, swap, bypass, and persistence
+PASS: ShortcutConflictDetector: catches internal, dual-trigger, native Cmd+Tab, reserved macOS, and dynamic system conflicts
+PASS: Localization: resolves system languages, supports future .lproj bundles, and verifies 100% key/placeholder parity
+PASS: Localization: manual language switching, canonicalization, native names, and persistence
+Summary: 32 passed, 0 failed

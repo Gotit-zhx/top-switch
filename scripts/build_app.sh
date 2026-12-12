@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT_DIR/scripts/macos_sdk.sh"
 APP_NAME="TopSwitch"
 BUNDLE_ID="com.topswitch.app"
 BUILD_DIR="$ROOT_DIR/build"
@@ -9,7 +10,6 @@ APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 CONTENTS_DIR="$APP_BUNDLE/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
 RESOURCES_DIR="$CONTENTS_DIR/Resources"
-TMP_ICNS="$BUILD_DIR/AppIcon.icns"
 SWIFT_MODULE_CACHE="$ROOT_DIR/.build/swift-module-cache"
 CLANG_MODULE_CACHE="$ROOT_DIR/.build/clang-cache"
 UNIVERSAL="${TOPSWITCH_UNIVERSAL:-0}"
@@ -23,7 +23,6 @@ LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchS
 mkdir -p "$BUILD_DIR" "$SWIFT_MODULE_CACHE" "$CLANG_MODULE_CACHE"
 # 阻止 Spotlight 索引本地构建产物目录，避免系统 App 列表出现重复的 TopSwitch 图标
 touch "$BUILD_DIR/.metadata_never_index"
-rm -rf "$BUILD_DIR/AppIcon.iconset"
 
 ARCH_ARGS=()
 if [[ "$UNIVERSAL" == "1" ]]; then
@@ -34,7 +33,7 @@ else
 fi
 
 CLANG_MODULE_CACHE_PATH="$CLANG_MODULE_CACHE" \
-swift build -c release \
+swift build -c release "${sdk_args[@]}" \
     ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} \
     --package-path "$ROOT_DIR" \
     --disable-sandbox \
@@ -44,7 +43,7 @@ swift build -c release \
 
 BIN_DIR="$(
     CLANG_MODULE_CACHE_PATH="$CLANG_MODULE_CACHE" \
-    swift build -c release \
+    swift build -c release "${sdk_args[@]}" \
         ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} \
         --package-path "$ROOT_DIR" \
         --disable-sandbox \
@@ -58,11 +57,14 @@ if [[ ! -f "$BINARY_PATH" ]]; then
     exit 1
 fi
 
-echo "==> [2/4] 使用 ImageIO 生成多分辨率应用图标 AppIcon.icns..."
-rm -f "$TMP_ICNS"
+verify_linked_sdk "$BINARY_PATH"
+
+echo "==> [2/4] 生成标准、深色与单色模板图标（1x 和 2x）..."
+ICON_DIR="$(mktemp -d "${TMPDIR:-/tmp}/topswitch-icons.XXXXXXXX")"
+trap 'rm -rf "$ICON_DIR"' EXIT
 CLANG_MODULE_CACHE_PATH="$CLANG_MODULE_CACHE" \
 swift -module-cache-path "$SWIFT_MODULE_CACHE" \
-    "$ROOT_DIR/scripts/generate_icon.swift" "$TMP_ICNS"
+    "$ROOT_DIR/scripts/generate_icon.swift" "$ICON_DIR/AppIcon.icns" --variants
 
 echo "==> [3/4] 组装 $APP_BUNDLE..."
 rm -rf "$APP_BUNDLE"
@@ -75,8 +77,23 @@ cp "$ROOT_DIR/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
 if [[ -n "$VERSION_OVERRIDE" ]]; then
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION_OVERRIDE" "$CONTENTS_DIR/Info.plist"
 fi
-cp "$TMP_ICNS" "$RESOURCES_DIR/AppIcon.icns"
-rm -f "$TMP_ICNS"
+cp "$ICON_DIR"/AppIcon{,Dark,Mono}.icns "$RESOURCES_DIR/"
+# Keep the hand-tuned ICNS family for legacy Macs and in-app branding.
+# On Xcode 26+, let the system render the layered icon for Dock and Finder.
+if [[ "${sdk_version%%.*}" -ge 26 ]] && xcrun -f actool >/dev/null 2>&1; then
+    mkdir -p "$ICON_DIR/assets"
+    xcrun actool "$ROOT_DIR/Resources/AppIcon.icon" --compile "$ICON_DIR/assets" \
+        --app-icon AppIcon --target-device mac --platform macosx --minimum-deployment-target 13.0 \
+        --output-partial-info-plist "$ICON_DIR/partial.plist" --warnings --errors
+    test -s "$ICON_DIR/assets/Assets.car"
+    cp "$ICON_DIR/assets/Assets.car" "$RESOURCES_DIR/"
+    /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string AppIcon" "$CONTENTS_DIR/Info.plist"
+elif [[ "${TOPSWITCH_REQUIRE_GLASS:-0}" == 1 ]]; then
+    echo "Release requires Xcode 26+ with actool for the layered app icon." >&2
+    exit 1
+else
+    echo "Full Xcode unavailable. Using the standalone ICNS resources."
+fi
 # 复制 SwiftPM 多语言资源 Bundle（供 Bundle.module 加载各语种 .lproj/Localizable.strings）
 CORE_RESOURCE_BUNDLE="$BIN_DIR/TopSwitch_TopSwitchCore.bundle"
 if [[ ! -d "$CORE_RESOURCE_BUNDLE" ]]; then

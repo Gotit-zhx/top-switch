@@ -56,9 +56,9 @@ git push origin vX.Y.Z
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) 会自动完成：
 
-1. 在 `macos-15` 运行 `make test`；
-2. 用持久化证书签名打包 Universal Binary（`arm64` + `x86_64`）并生成 `TopSwitch-X.Y.Z.dmg` 及 `.sha256`；
-3. 创建 GitHub Release 并上传产物；
+1. 在 `macos-26` 运行 `make test`。
+2. 编译分层图标，用持久化证书签名打包 Universal Binary（`arm64` + `x86_64`）并生成 `TopSwitch-X.Y.Z.dmg` 及 `.sha256`。
+3. 在隔离目录安装并验证签名、SDK、首次启动和重开。全部通过后创建 GitHub Release 并上传产物。
 4. 回写 `Casks/topswitch.rb` 的 `version` / `sha256` 并推送到 `main`。
 
 ### 方式 B：本地打包与更新 Cask

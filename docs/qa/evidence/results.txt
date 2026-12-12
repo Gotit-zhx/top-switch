@@ -1,0 +1,87 @@
+PASS C01 首次启动默认值
+DIFF C02 只反转桌面，重读后应用方向保持独立 0/4
+PASS C03 只反转应用，重读后桌面方向保持独立
+PASS C04 旧版合并方向和单轴偏好混合迁移
+DIFF C05 升级后再次修改桌面，保留应用原方向
+PASS C06 仅重置快捷键保留其余偏好
+PASS C07 全部重置后旧方向不复活
+PASS C08 两次互换触发键不影响其余配置
+PASS C09 清空键位并重读
+PASS C10 灵敏度端点和越界偏好
+DIFF C11 异常偏好应可显示，实际 nan pt、nan s
+PASS C12 16 种修饰键组合及双触发冲突
+DIFF C13 触发键与跳过键在两种录入顺序下可用，50/225 对判定不符
+DIFF C14 重新启用时避免同键，实际桌面 ⌥ Option、应用 ⌥ Option
+PASS C15 取消键保护 Tab、Q、H 和纯修饰键
+PASS C16 全局热键保护常规输入和保留组合，允许空闲功能键
+PASS C17 系统占用提示包含具体操作
+PASS C18 语言即时切换、重读和返回跟随系统
+PASS C19 系统地区变体及无资源回退
+PASS C20 缺失语言恢复系统选项且可按自称找回
+PASS C21 两种语言的确认时间、冲突名和设置热键插值
+PASS C22 功能开关即时同步并保留
+PASS C23 四种录制下 Esc 退出并恢复热键回调
+DIFF C24 录制取消键时 Esc 保留原键码 51，实际 53
+PASS C25 组合录制后冲突不覆盖旧值
+PASS D01 无屏幕时透传
+PASS D02 左侧高屏负坐标
+DIFF D03 竖排上屏末行命中=true
+DIFF D04 错位横排右屏正文命中=true
+PASS D05 刘海与全屏
+PASS D06 Dock 不扩大顶部区域
+PASS D07 桌面边界 156 组，偏差 0
+PASS D08 空列表和未知桌面
+PASS D09 本机只读查询 1/1 块屏幕返回自洽列表
+PASS E01 栏外 16 种组合 []
+PASS E02 栏内 16 种组合，偏差 0
+PASS E03 副屏保留原事件 ["left@-50,10"]
+PASS E04 关闭总开关 []
+PASS E05 两路去重 ["left@50,10"]
+PASS E06 仅 Session 收到滚动 ["left@50,10"]
+PASS E07 松键只确认一次 ["prev", "commit"]
+PASS E08 Esc 后松键 ["prev", "cancel"]
+PASS E09 组合键逐次释放 ["prev", "commit"]
+PASS E10 原生 Q、H、Tab 转交 ["prev"]
+PASS E11 自身合成事件 ["prev"]
+PASS E12 Return 与 Enter 立即确认
+PASS E13 停滚确认 ["prev", "commit"]
+PASS E14 最后一步重新计时 ["prev", "prev", "commit"]
+PASS E15 取消后不自动确认 ["prev", "cancel"]
+DIFF E16 仍在小幅滑动时 ["prev", "commit"]
+DIFF E17 快速开始下一次选择 ["prev", "prev", "commit"]
+PASS E18 暂停清理 ["prev", "reset"]
+DIFF E19 拆卸监听 ["prev", "commit"]
+DIFF E20 跳过键与组合键重叠，实际触发=false
+DIFF E21 Return 同时作为取消键 ["prev", "cancel"]
+DIFF E22 首步排队期间暂停 ["reset", "prev"]
+PASS E23 自定义取消键 ["prev", "cancel"]
+PASS E24 普通单击 ["prev", "commit"]
+DIFF E25 恢复时同步读快照=false，写入后=true
+DIFF E26 窗口内按 Option 起滑再进菜单栏 ["prev"]
+DIFF E27 松开后同一手势余滑 ["prev", "commit", "left@50,10"]
+DIFF E28 Esc 后同一手势余滑 ["prev", "cancel", "prev"]
+PASS G01 方向矩阵 12288 组，偏差 0 组
+PASS G02 横向抖动边界
+PASS G03 冷却边界与主动反向
+PASS G04 持续滑动与惯性 362 帧
+PASS G05 桌面切换阈值
+DIFF G06 应用切换阈值 设为 8 pt，14 pt 时上一个应用
+PASS G07 网页滑动移入菜单栏
+DIFF G08 Option 缩放移入菜单栏 实际 透传 → 上一个应用，预期 透传 → 透传
+DIFF G09 无相位缩放移入菜单栏 实际 透传 → 上一个应用，预期 透传 → 透传
+DIFF G10 合成缩放惯性移入菜单栏 实际 透传 → 透传 → 上一个应用，预期 透传 → 透传 → 透传
+DIFF G11 直接滚动切应用时网页滑动移入菜单栏 实际 透传 → 上一个应用，预期 透传 → 透传
+DIFF G12 网页滑动中途按下 Option 并移入菜单栏 实际 透传 → 上一个应用，预期 透传 → 透传
+DIFF G13 松键确认后继续原手势 余帧左切
+DIFF G14 Esc 取消后继续原手势 余帧上一个应用
+PASS G15 取消后重新起滑
+PASS G16 已打开切换栏，移出菜单栏并反向
+PASS G17 关闭、跳过与不匹配
+PASS G18 应用切换去抖边界
+PASS G19 关闭拦截
+DIFF G20 已取消合成手势的惯性左切
+PASS G21 合成惯性补切桌面一次
+PASS G22 合成惯性补选应用一次
+DIFF G23 应用切换的静止帧 实际 上一个应用 → 上一个应用 → 拦截，预期 上一个应用 → 拦截 → 拦截
+PASS G24 暂停后重新启用不累加旧位移
+体验断言共 86 项，符合 58 项，偏差 28 项

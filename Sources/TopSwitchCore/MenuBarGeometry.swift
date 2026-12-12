@@ -25,9 +25,11 @@ public struct ScreenDescriptor: Equatable, Sendable {
 /// 单块显示器顶部菜单栏在 Quartz 全局坐标系（主屏左上角为原点，+Y 向下）中的矩形区域
 public struct ScreenMenuBarRegion: Equatable, Sendable {
     public let menuBarQuartzRect: CGRect
+    fileprivate let screenQuartzRect: CGRect?
 
-    public init(menuBarQuartzRect: CGRect) {
+    public init(menuBarQuartzRect: CGRect, screenQuartzRect: CGRect? = nil) {
         self.menuBarQuartzRect = menuBarQuartzRect
+        self.screenQuartzRect = screenQuartzRect
     }
 
     /// 含边角像素容差的命中判断，确保主/副屏最左上角与最右上角边缘均可触发
@@ -67,13 +69,18 @@ public enum MenuBarHitTester {
                 width: screen.cocoaFrame.width,
                 height: menuBarHeight
             )
-            return ScreenMenuBarRegion(menuBarQuartzRect: rect)
+            let bounds = CGRect(origin: rect.origin, size: screen.cocoaFrame.size)
+            return ScreenMenuBarRegion(menuBarQuartzRect: rect, screenQuartzRect: bounds)
         }
     }
 
     /// 判断 Quartz 全局坐标点是否位于任意显示器的顶部菜单栏内
     public static func isPointInMenuBar(_ point: CGPoint, regions: [ScreenMenuBarRegion]) -> Bool {
-        regions.contains { $0.contains(quartzPoint: point) }
+        // 相邻屏以半开区间确定光标归属，不能让另一块屏的边角容差覆盖当前屏正文。
+        if regions.count > 1, let owner = regions.first(where: { $0.screenQuartzRect?.contains(point) == true }) {
+            return owner.contains(quartzPoint: point)
+        }
+        return regions.contains { $0.contains(quartzPoint: point) }
     }
 
     /// 在主线程读取当前系统所有显示器的菜单栏区域

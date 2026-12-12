@@ -8,29 +8,73 @@ import TopSwitchCore
 final class AppState: ObservableObject {
     let settings: TopSwitchSettings
     let launchAtLogin: LaunchAtLoginManager
-    let navigation = SettingsNavigationState()
+    let session: SwitchingSession
+    let navigation: SettingsNavigationState
+    @Published var displays: [DisplayCheck] = []
+    private(set) var hasReadDisplays = false
+    var checkingDisplays: Bool { !hasReadDisplays && diagnosticsTask != nil }
+    var displayIssue: DisplayCheck.Issue? {
+        displays.isEmpty && hasReadDisplays ? .unknown : displays.first?.issue
+    }
+    var checksSourceID: UInt32?
+    var pauseLabels: (deadline: String, action: String)? {
+        session.pauseLabels(trusted: isAccessibilityTrusted, config: settings.configSnapshot())
+    }
+    private var diagnosticsTask: Task<Void, Never>?
+    private var sessionObservation: AnyCancellable?
     let shortcutRecorder = ShortcutRecorderController()
 
     @Published var isAccessibilityTrusted: Bool = false
     @Published var isEventTapRunning: Bool = false
     @Published var hotKeyRegistrationError: String? = nil
 
-    var onOpenSettingsWindow: (() -> Void)?
+    var onOpenSettingsWindow: ((SettingsTab?) -> Void)?
     var onOpenPermissionOnboarding: (() -> Void)?
     var onSuspendGlobalHotKey: ((Bool) -> Void)?
+    var onRetryService: (() -> Void)?
     var onQuit: (() -> Void)?
 
-    init(settings: TopSwitchSettings, launchAtLogin: LaunchAtLoginManager) {
+    init(settings: TopSwitchSettings, launchAtLogin: LaunchAtLoginManager, session: SwitchingSession,
+         navigationDefaults: UserDefaults? = nil) {
+        navigation = SettingsNavigationState(defaults: navigationDefaults)
         self.settings = settings
         self.launchAtLogin = launchAtLogin
+        self.session = session
+        sessionObservation = session.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
     }
 
-    func openSettingsWindow() {
-        onOpenSettingsWindow?()
+    func openSettingsWindow(tab: SettingsTab? = nil) {
+        onOpenSettingsWindow?(tab)
+    }
+
+    func refreshDisplays(preferred: NSScreen? = nil) {
+        var inputs = DisplayCheck.inputs(preferred: preferred)
+        if navigation.selectedTab == .checks, let id = checksSourceID,
+           let index = inputs.firstIndex(where: { $0.id == id }) {
+            let source = inputs.remove(at: index)
+            inputs.insert(source, at: 0)
+        }
+        diagnosticsTask?.cancel()
+        diagnosticsTask = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            let results = await DisplayCheck.read(inputs)
+            guard !Task.isCancelled else { return }
+            self?.finishDisplayCheck(results)
+        }
+    }
+
+    func finishDisplayCheck(_ results: [DisplayCheck]) {
+        diagnosticsTask = nil
+        hasReadDisplays = true
+        displays = results
     }
 
     func openPermissionOnboarding() {
         onOpenPermissionOnboarding?()
+    }
+
+    func retryService() {
+        onRetryService?()
     }
 
     func quitApp() {
@@ -42,7 +86,8 @@ final class AppState: ObservableObject {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPopoverDelegate {
     private static let reopenExistingInstanceNotification = Notification.Name("com.topswitch.app.reopenExistingInstance")
 
-    private let settings = TopSwitchSettings()
+    private lazy var settings = TopSwitchSettings()
+    private lazy var session = SwitchingSession()
     private lazy var eventTapService = EventTapService(settings: settings)
 
     // 全部 UI 相关对象按需懒创建并在关闭后立即释放，后台常驻时零 SwiftUI / CoreAnimation / GPU 显存占用
@@ -54,6 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var popoverOutsideClickMonitor: Any?
     private var lastPopoverCloseTime: TimeInterval = 0
     private var settingsWindow: NSWindow?
+    private var settingsToolbar: SettingsToolbar?
 
     private var isAccessibilityTrusted: Bool = false
     private var isEventTapRunning: Bool = false
@@ -64,6 +110,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var wakeRecoveryWorkItems: [DispatchWorkItem] = []
     private var cancellables = Set<AnyCancellable>()
     private var screenObserver: NSObjectProtocol?
+    private var clockObserver: NSObjectProtocol?
     private var workspaceObservers: [NSObjectProtocol] = []
     private var reopenDistributedObserver: NSObjectProtocol?
     private var terminatedAsDuplicate: Bool = false
@@ -89,14 +136,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         syncDockIconVisibility(showInDock: settings.showInDock)
 
         setupMainMenu()
+        session.exclusions.updateFrontmost(NSWorkspace.shared.frontmostApplication)
         configureCallbacks()
         syncStatusItemVisibility(hide: settings.hideStatusBarIcon)
         syncGlobalHotKey(enabled: settings.enableSettingsHotKey, hotKey: settings.settingsHotKey)
         observeSystemChanges()
 
-        refreshMenuBarRegions()
-        let trusted = startEventTapOrPollPermissions()
-        updateStatusIconAppearance()
+        pollAccessibilityStatus()
+        let trusted = isAccessibilityTrusted
 
         let requestedSettings = CommandLine.arguments.contains("--open-settings")
         if !trusted {
@@ -113,10 +160,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     private func handleReopenRequest() {
-        if !EventTapService.isAccessibilityTrusted() {
-            showPermissionOnboarding()
-        } else {
-            showSettingsWindow()
+        // 隐藏图标或暂未授权时，重新打开应用仍能进入设置、授权或退出。
+        showSettingsWindow()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        launchAtLogin?.refreshStatus()
+        if permissionTimer != nil || settingsWindow != nil { pollAccessibilityStatus() }
+        if let settingsWindow { appState?.refreshDisplays(preferred: settingsWindow.screen) }
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        if let window = notification.object as? NSWindow, window === settingsWindow {
+            appState?.shortcutRecorder.stopRecording()
         }
     }
 
@@ -135,6 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         hotKeyMonitor = nil
         eventTapService.stop()
 
+        if let clockObserver { NotificationCenter.default.removeObserver(clockObserver) }
         if let screenObserver = screenObserver {
             NotificationCenter.default.removeObserver(screenObserver)
         }
@@ -152,22 +209,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         let mainMenu = NSMenu()
 
         let appMenuItem = NSMenuItem()
-        let appMenu = NSMenu()
-        appMenu.addItem(
-            NSMenuItem(
-                title: L10n.string("menu.settings"),
-                action: #selector(menuOpenSettingsWindow),
-                keyEquivalent: ","
-            )
-        )
+        let appMenu = NSMenu(title: L10n.string("app.name"))
+        appMenu.addItem(withTitle: L10n.string("menu.about"),
+                        action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(
-            NSMenuItem(
-                title: L10n.string("action.quit_app"),
-                action: #selector(NSApplication.terminate(_:)),
-                keyEquivalent: "q"
-            )
-        )
+        appMenu.addItem(withTitle: L10n.string("menu.settings"),
+                        action: #selector(menuOpenSettingsWindow), keyEquivalent: ",").target = self
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: L10n.string("menu.hide"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: L10n.string("menu.hide_others"),
+                        action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
+            .keyEquivalentModifierMask = [.command, .option]
+        appMenu.addItem(withTitle: L10n.string("menu.show_all"),
+                        action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: L10n.string("action.quit_app"),
+                        action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
 
@@ -180,17 +237,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                 keyEquivalent: "w"
             )
         )
-        windowMenu.addItem(
-            NSMenuItem(
-                title: L10n.string("menu.minimize"),
-                action: #selector(NSWindow.performMiniaturize(_:)),
-                keyEquivalent: "m"
-            )
-        )
         windowMenuItem.submenu = windowMenu
         mainMenu.addItem(windowMenuItem)
 
         NSApp.mainMenu = mainMenu
+        NSApp.windowsMenu = windowMenu
     }
 
     private func ensureUIContext() -> (AppState, LaunchAtLoginManager) {
@@ -200,12 +251,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             return created
         }()
         let state = appState ?? {
-            let created = AppState(settings: settings, launchAtLogin: loginManager)
+            let created = AppState(settings: settings, launchAtLogin: loginManager, session: session, navigationDefaults: .standard)
             created.isAccessibilityTrusted = isAccessibilityTrusted
             created.isEventTapRunning = isEventTapRunning
             created.hotKeyRegistrationError = hotKeyRegistrationError
-            created.onOpenSettingsWindow = { [weak self] in
-                self?.showSettingsWindow()
+            created.onOpenSettingsWindow = { [weak self] tab in
+                self?.showSettingsWindow(tab: tab)
             }
             created.onOpenPermissionOnboarding = { [weak self] in
                 guard let self = self else { return }
@@ -219,6 +270,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                 } else {
                     self.syncGlobalHotKey(enabled: self.settings.enableSettingsHotKey, hotKey: self.settings.settingsHotKey)
                 }
+            }
+            created.onRetryService = { [weak self] in
+                self?.pollAccessibilityStatus()
+                self?.eventTapService.ensureHealthyAndPrioritized(forceReinstall: true)
+            }
+            created.shortcutRecorder.tryRegisterSettingsHotKey = { [weak self] combo in
+                self?.ensureHotKeyMonitor().start(hotKey: combo) ?? false
             }
             created.onQuit = {
                 NSApp.terminate(nil)
@@ -242,6 +300,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private func showPermissionOnboarding() {
         let controller = permissionOnboarding ?? {
             let created = PermissionOnboardingController()
+            created.onTryGestures = { [weak self] in self?.showSettingsWindow(tab: .sensitivity) }
             created.onCompletedAuthorization = { [weak self] in
                 guard let self = self else { return }
                 if self.pendingOpenSettingsAfterAuth {
@@ -251,34 +310,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             }
             created.onDidClose = { [weak self] in
                 self?.permissionOnboarding = nil
+                self?.pendingOpenSettingsAfterAuth = false
+                self?.updatePermissionPolling()
             }
             permissionOnboarding = created
             return created
         }()
         controller.showWelcome()
+        updatePermissionPolling()
     }
 
     private func configureCallbacks() {
-        eventTapService.onAccessibilityRevoked = { [weak self] in
+        let recover: () -> Void = { [weak self] in
             Task { @MainActor in
-                guard let self = self else { return }
-                self.setStatusFlags(trusted: false, running: false)
-                self.ensurePermissionPollingTimer()
+                guard let self else { return }
+                self.setStatusFlags(trusted: EventTapService.isAccessibilityTrusted(), running: false)
                 self.updateStatusIconAppearance()
+                self.updatePermissionPolling()
             }
         }
+        eventTapService.onAccessibilityRevoked = recover
+        eventTapService.onServiceInterrupted = recover
+
+        session.onChange = { [weak self] in self?.pollAccessibilityStatus() }
 
         settings.$isEnabled
+            .removeDuplicates()
             .dropFirst()
             .sink { [weak self] enabled in
-                guard let self = self else { return }
-                self.eventTapService.setPaused(!enabled)
-                self.setStatusFlags(
-                    trusted: self.isAccessibilityTrusted,
-                    running: enabled && self.eventTapService.isRunning
-                )
-                self.updateStatusIconAppearance()
+                guard let self else { return }
+                if !enabled { self.session.resume() }
+                self.pollAccessibilityStatus()
             }
+            .store(in: &cancellables)
+
+        settings.$enableSpaceSwitching.removeDuplicates().dropFirst()
+            .sink { [weak self] enabled in
+                guard let self else { return }
+                if !enabled { self.eventTapService.cancelSpaceSwitching() }
+                // 分项订阅早于 didSet，待冲突校验与快照发布后再综合启停。
+                Task { @MainActor [weak self] in self?.pollAccessibilityStatus() }
+            }
+            .store(in: &cancellables)
+
+        settings.$optionScrollSwitchesApps.removeDuplicates().dropFirst()
+            .sink { [weak self] enabled in
+                guard let self else { return }
+                if !enabled { self.eventTapService.cancelAppSwitching() }
+                Task { @MainActor [weak self] in self?.pollAccessibilityStatus() }
+            }
+            .store(in: &cancellables)
+
+        Publishers.CombineLatest3(settings.$spaceSwitchModifier, settings.$appSwitchModifier, settings.$scrollBypassModifier)
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.updateStatusIconAppearance() }
             .store(in: &cancellables)
 
         settings.$hideStatusBarIcon
@@ -299,6 +385,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             .dropFirst()
             .sink { [weak self] enabled in
                 guard let self = self else { return }
+                if !enabled { self.appState?.shortcutRecorder.stopRecording() }
                 self.syncGlobalHotKey(enabled: enabled, hotKey: self.settings.settingsHotKey)
             }
             .store(in: &cancellables)
@@ -321,8 +408,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
     private func refreshLocalizedChrome() {
         setupMainMenu()
-        settingsWindow?.title = L10n.string("window.settings.title")
-        statusItem?.button?.toolTip = L10n.string("status_item.tooltip")
+        settingsToolbar?.refreshLanguage()
+        updateStatusIconAppearance()
         appState?.shortcutRecorder.clearFeedback()
         if hotKeyRegistrationError != nil, let hotKey = settings.settingsHotKey {
             let errorMessage = L10n.format("conflict.global_occupied", hotKey.displayString)
@@ -344,9 +431,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
         let settingsWasVisible = settingsWindow?.isVisible ?? false
         NSApp.setActivationPolicy(targetPolicy)
-        if showInDock, let appIcon = NSImage(named: NSImage.applicationIconName) {
-            NSApp.applicationIconImage = appIcon
-        }
         if settingsWasVisible, let window = settingsWindow {
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
@@ -368,16 +452,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         }
     }
 
+    private func ensureHotKeyMonitor() -> GlobalHotKeyMonitor {
+        if let hotKeyMonitor { return hotKeyMonitor }
+        let monitor = GlobalHotKeyMonitor { [weak self] in
+            Task { @MainActor in self?.showSettingsWindow() }
+        }
+        hotKeyMonitor = monitor
+        return monitor
+    }
+
     private func syncGlobalHotKey(enabled: Bool, hotKey: KeyCombo?) {
-        if enabled, let hotKey = hotKey {
-            if hotKeyMonitor == nil {
-                hotKeyMonitor = GlobalHotKeyMonitor { [weak self] in
-                    Task { @MainActor in
-                        self?.showSettingsWindow()
-                    }
-                }
-            }
-            let registered = hotKeyMonitor?.start(hotKey: hotKey) ?? false
+        if enabled, let hotKey {
+            let registered = ensureHotKeyMonitor().start(hotKey: hotKey)
+            // 这里同步的是已保存的组合（如恢复默认）。不让另一组旧键在后台继续工作。
+            if !registered { hotKeyMonitor?.stop() }
             let errorMessage = registered ? nil : L10n.format("conflict.global_occupied", hotKey.displayString)
             hotKeyRegistrationError = errorMessage
             appState?.hotKeyRegistrationError = errorMessage
@@ -391,7 +479,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = item.button {
-            button.image = makeStatusBarTemplateIcon()
+            button.image = StatusItemIcon.active.image
+            button.setAccessibilityLabel(L10n.string("app.name"))
             button.imagePosition = .imageOnly
             button.toolTip = L10n.string("status_item.tooltip")
             button.target = self
@@ -401,117 +490,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         self.statusItem = item
     }
 
-    /// 矢量绘制 macOS 标准模板状态栏图标（饱满线条与视觉配重：顶部横条 + 宽体镂空滚轮胶囊 + 左右圆点与尖角）
-    private func makeStatusBarTemplateIcon() -> NSImage {
-        let size = NSSize(width: 24, height: 19)
-        let image = NSImage(size: size, flipped: false) { _ in
-            guard let ctx = NSGraphicsContext.current?.cgContext else {
-                return false
-            }
-
-            let centerX: CGFloat = 12.0
-            let wheelCenterY: CGFloat = 7.7
-
-            ctx.setFillColor(NSColor.black.cgColor)
-            ctx.setStrokeColor(NSColor.black.cgColor)
-
-            // 1. 顶部菜单栏圆角横条（加宽加厚提升视觉分量）
-            let topBarWidth: CGFloat = 8.4
-            let topBarHeight: CGFloat = 2.0
-            let topBarRect = CGRect(
-                x: centerX - topBarWidth / 2.0,
-                y: 16.0,
-                width: topBarWidth,
-                height: topBarHeight
-            )
-            let topBarPath = CGPath(
-                roundedRect: topBarRect,
-                cornerWidth: topBarHeight / 2.0,
-                cornerHeight: topBarHeight / 2.0,
-                transform: nil
-            )
-            ctx.addPath(topBarPath)
-            ctx.fillPath()
-
-            // 2. 中央宽体竖向滚轮胶囊（Even-Odd 精确镂空 4 条清晰防滑凹槽）
-            let wheelWidth: CGFloat = 6.2
-            let wheelHeight: CGFloat = 13.4
-            let wheelRect = CGRect(
-                x: centerX - wheelWidth / 2.0,
-                y: wheelCenterY - wheelHeight / 2.0,
-                width: wheelWidth,
-                height: wheelHeight
-            )
-            let wheelCompound = CGMutablePath()
-            wheelCompound.addPath(
-                CGPath(
-                    roundedRect: wheelRect,
-                    cornerWidth: wheelWidth / 2.0,
-                    cornerHeight: wheelWidth / 2.0,
-                    transform: nil
-                )
-            )
-
-            let grooveCount = 4
-            let grooveWidth: CGFloat = 3.8
-            let grooveHeight: CGFloat = 1.05
-            let grooveSpan: CGFloat = 7.2
-            let grooveTopY = wheelCenterY + grooveSpan / 2.0
-            let grooveStep = grooveSpan / CGFloat(grooveCount - 1)
-            for i in 0..<grooveCount {
-                let gy = grooveTopY - CGFloat(i) * grooveStep
-                let grooveRect = CGRect(
-                    x: centerX - grooveWidth / 2.0,
-                    y: gy - grooveHeight / 2.0,
-                    width: grooveWidth,
-                    height: grooveHeight
-                )
-                wheelCompound.addPath(
-                    CGPath(
-                        roundedRect: grooveRect,
-                        cornerWidth: grooveHeight / 2.0,
-                        cornerHeight: grooveHeight / 2.0,
-                        transform: nil
-                    )
-                )
-            }
-            ctx.addPath(wheelCompound)
-            ctx.fillPath(using: .evenOdd)
-
-            // 3. 左右对称圆点 •（饱满圆润）
-            let dotRadius: CGFloat = 1.15
-            let dotOffsetX: CGFloat = 5.5
-            ctx.fillEllipse(in: CGRect(x: centerX - dotOffsetX - dotRadius, y: wheelCenterY - dotRadius, width: dotRadius * 2, height: dotRadius * 2))
-            ctx.fillEllipse(in: CGRect(x: centerX + dotOffsetX - dotRadius, y: wheelCenterY - dotRadius, width: dotRadius * 2, height: dotRadius * 2))
-
-            // 4. 左右对称饱满尖角 <  >
-            ctx.setLineWidth(1.95)
-            ctx.setLineCap(.round)
-            ctx.setLineJoin(.round)
-
-            let chevronHalfH: CGFloat = 2.85
-            // 左尖角 <
-            ctx.beginPath()
-            ctx.move(to: CGPoint(x: 4.5, y: wheelCenterY + chevronHalfH))
-            ctx.addLine(to: CGPoint(x: 1.7, y: wheelCenterY))
-            ctx.addLine(to: CGPoint(x: 4.5, y: wheelCenterY - chevronHalfH))
-            // 右尖角 >
-            ctx.move(to: CGPoint(x: 19.5, y: wheelCenterY + chevronHalfH))
-            ctx.addLine(to: CGPoint(x: 22.3, y: wheelCenterY))
-            ctx.addLine(to: CGPoint(x: 19.5, y: wheelCenterY - chevronHalfH))
-            ctx.strokePath()
-
-            return true
-        }
-        image.isTemplate = true
-        return image
-    }
-
     private func makePopover() -> NSPopover {
         let (state, loginManager) = ensureUIContext()
         let pop = NSPopover()
         pop.behavior = .transient
-        pop.animates = true
+        pop.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         pop.delegate = self
         pop.contentViewController = NSHostingController(
             rootView: SettingsPopoverView(
@@ -559,6 +542,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         window.orderOut(nil)
         window.contentViewController = nil
         window.close()
+        settingsToolbar = nil
         settingsWindow = nil
         releaseUIContextIfIdle()
     }
@@ -579,17 +563,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         appState?.shortcutRecorder.stopRecording()
         settingsWindow?.contentViewController = nil
         settingsWindow?.delegate = nil
+        settingsToolbar = nil
         settingsWindow = nil
         releaseUIContextIfIdle()
     }
 
-    func showSettingsWindow() {
+    func showSettingsWindow(tab: SettingsTab? = nil) {
+        let sourceID = tab == .checks && popover != nil ? appState?.displays.first?.id : nil
         closeAndReleasePopover()
 
-        refreshMenuBarRegions()
         pollAccessibilityStatus()
         let (state, loginManager) = ensureUIContext()
         loginManager.refreshStatus()
+        if let tab {
+            state.checksSourceID = sourceID
+            state.shortcutRecorder.stopRecording()
+            state.navigation.selectedTab = tab
+        }
 
         if settingsWindow == nil {
             let hostingController = NSHostingController(
@@ -602,31 +592,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                 )
             )
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 680, height: 620),
-                styleMask: [.titled, .closable, .miniaturizable],
+                contentRect: NSRect(origin: .zero, size: SettingsWindowView.preferredSize(for: state.navigation.selectedTab)),
+                styleMask: [.titled, .closable, .resizable],
                 backing: .buffered,
                 defer: false
             )
-            window.title = L10n.string("window.settings.title")
             window.titlebarSeparatorStyle = .automatic
             window.isMovableByWindowBackground = false
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.contentViewController = hostingController
+            window.contentMinSize = SettingsWindowView.minimumSize
+            window.setContentSize(SettingsWindowView.preferredSize(for: state.navigation.selectedTab))
+            settingsToolbar = SettingsToolbar(window: window, navigation: state.navigation, recorder: state.shortcutRecorder)
             window.center()
             self.settingsWindow = window
         }
 
         guard let window = settingsWindow else { return }
-        if window.isMiniaturized {
-            window.deminiaturize(nil)
-        }
+        state.refreshDisplays(preferred: window.screen)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
     }
 
+    func windowDidEndLiveResize(_ notification: Notification) {
+        if let window = notification.object as? NSWindow, window === settingsWindow {
+            settingsToolbar?.userResizedWindow = true
+        }
+    }
+
+    func windowDidChangeScreen(_ notification: Notification) {
+        if let window = notification.object as? NSWindow, window === settingsWindow {
+            appState?.refreshDisplays(preferred: window.screen)
+        }
+    }
+
     private func observeSystemChanges() {
+        clockObserver = NotificationCenter.default.addObserver(forName: .NSSystemClockDidChange, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.session.recheckDeadline() }
+        }
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil,
@@ -634,6 +639,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         ) { [weak self] _ in
             Task { @MainActor in
                 self?.refreshMenuBarRegions()
+                self?.appState?.refreshDisplays()
             }
         }
 
@@ -647,6 +653,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             ) { [weak self] _ in
                 Task { @MainActor in
                     self?.refreshMenuBarRegions()
+                    self?.appState?.refreshDisplays()
                 }
             }
         )
@@ -657,9 +664,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                 forName: NSWorkspace.didActivateApplicationNotification,
                 object: nil,
                 queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor in
-                    self?.eventTapService.ensureHealthyAndPrioritized()
+            ) { [weak self] notification in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    let wasRunning = self.isEventTapRunning
+                    if let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                       app.bundleIdentifier != nil {
+                        self.session.exclusions.updateFrontmost(app)
+                    } else {
+                        self.refreshForeground()
+                    }
+                    if wasRunning && self.isEventTapRunning { self.eventTapService.ensureHealthyAndPrioritized() }
                 }
             }
         )
@@ -675,21 +690,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             }
         }
 
-        // 系统睡眠唤醒、亮屏、锁屏解锁后，延迟 2 秒待 WindowServer / loginwindow 会话切换彻底稳定再温和检查，
-        // 绝不在解锁瞬间同步重建 Tap，避免与会话切换或 TCC 争抢。
-        let wakeNotifications: [Notification.Name] = [
-            NSWorkspace.didWakeNotification,
-            NSWorkspace.screensDidWakeNotification,
-            NSWorkspace.sessionDidBecomeActiveNotification
+        // 睡眠和快速用户切换可同时发生。两种状态分别解除，避免回到登录窗口时恢复操作。
+        let transitions: [(Notification.Name, SwitchingSession.Suspension, Bool)] = [
+            (NSWorkspace.willSleepNotification, .sleep, true),
+            (NSWorkspace.didWakeNotification, .sleep, false),
+            (NSWorkspace.sessionDidResignActiveNotification, .inactiveUser, true),
+            (NSWorkspace.sessionDidBecomeActiveNotification, .inactiveUser, false)
         ]
-        for name in wakeNotifications {
-            workspaceObservers.append(
-                wsCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                    Task { @MainActor in
-                        self?.handleSystemWakeOrSessionActive()
+        for (name, reason, entering) in transitions {
+            workspaceObservers.append(wsCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in
+                    guard let self else { return }
+                    if entering {
+                        self.cancelWakeRecoveryWorkItems()
+                        self.appState?.shortcutRecorder.stopRecording()
+                    } else {
+                        self.refreshForeground()
+                        self.session.recheckDeadline()
                     }
+                    self.session.setSuspended(reason, entering)
+                    if !entering && !self.session.systemSuspended { self.handleSystemWakeOrSessionActive() }
                 }
-            )
+            })
+        }
+        workspaceObservers.append(wsCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification,
+                                                       object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, !self.session.systemSuspended else { return }
+                self.handleSystemWakeOrSessionActive()
+            }
+        })
+    }
+
+    private func refreshForeground() {
+        // 系统唤醒时前台进程可能暂时未知，此时保留原来的例外，等待可靠的前台通知。
+        if let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier != nil {
+            session.exclusions.updateFrontmost(app)
         }
     }
 
@@ -706,18 +742,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
         let firstCheck = DispatchWorkItem { [weak self] in
             Task { @MainActor in
-                self?.refreshMenuBarRegions()
-                self?.eventTapService.ensureHealthyAndPrioritized(forceReinstall: true)
+                guard let self, !self.session.systemSuspended else { return }
+                let wasRunning = self.isEventTapRunning
+                self.refreshForeground()
+                self.pollAccessibilityStatus()
+                self.appState?.refreshDisplays()
+                if wasRunning && self.isEventTapRunning { self.eventTapService.ensureHealthyAndPrioritized(forceReinstall: true) }
             }
         }
         let secondCheck = DispatchWorkItem { [weak self] in
             Task { @MainActor in
-                self?.eventTapService.ensureHealthyAndPrioritized(forceReinstall: false)
+                guard let self, !self.session.systemSuspended else { return }
+                self.refreshForeground()
+                if self.isEventTapRunning { self.eventTapService.ensureHealthyAndPrioritized() }
             }
         }
         wakeRecoveryWorkItems = [firstCheck, secondCheck]
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: firstCheck)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0, execute: secondCheck)
+        // 两次巡检至少相隔 10 秒，避免第二次被内部频率保护跳过。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12.5, execute: secondCheck)
     }
 
     private func refreshMenuBarRegions() {
@@ -725,74 +768,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         eventTapService.updateMenuBarRegions(regions)
     }
 
-    @discardableResult
-    private func startEventTapOrPollPermissions() -> Bool {
-        let trusted = EventTapService.isAccessibilityTrusted()
-
-        if trusted {
-            if settings.isEnabled {
-                let started = eventTapService.start()
-                setStatusFlags(trusted: true, running: started)
-                if started {
-                    permissionTimer?.invalidate()
-                    permissionTimer = nil
-                } else {
-                    ensurePermissionPollingTimer()
-                }
-            } else {
-                eventTapService.setPaused(true)
-                setStatusFlags(trusted: true, running: false)
-                permissionTimer?.invalidate()
-                permissionTimer = nil
-            }
-        } else {
-            setStatusFlags(trusted: false, running: false)
-            ensurePermissionPollingTimer()
+    private func updatePermissionPolling() {
+        let needsRecovery = !session.systemSuspended && (!isAccessibilityTrusted ||
+            (session.shouldListen(trusted: true, config: settings.configSnapshot()) && !isEventTapRunning))
+        guard needsRecovery else {
+            permissionTimer?.invalidate()
+            permissionTimer = nil
+            return
         }
 
-        updateStatusIconAppearance()
-        return trusted
-    }
-
-    private func ensurePermissionPollingTimer() {
-        guard permissionTimer == nil else { return }
-        permissionTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.pollAccessibilityStatus()
-            }
+        // 授权窗口可见时及时确认。选择稍后处理后降低轮询频率，启动失败也避免紧密重试。
+        let interval: TimeInterval = !isAccessibilityTrusted && permissionOnboarding?.isShowingAnyUI == true ? 0.5 : 5
+        if permissionTimer?.timeInterval == interval { return }
+        permissionTimer?.invalidate()
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.pollAccessibilityStatus() }
         }
+        permissionTimer?.tolerance = interval / 10
     }
 
     private func pollAccessibilityStatus() {
-        let trusted = EventTapService.isAccessibilityTrusted()
-        if trusted {
-            refreshMenuBarRegions()
-            let running: Bool
-            if settings.isEnabled {
-                running = eventTapService.start()
-            } else {
-                eventTapService.setPaused(true)
-                running = false
-            }
-            setStatusFlags(trusted: true, running: running)
-            if running || !settings.isEnabled {
-                permissionTimer?.invalidate()
-                permissionTimer = nil
-            }
-            permissionOnboarding?.handleAuthorizationGranted()
-        } else {
-            setStatusFlags(trusted: false, running: false)
-        }
+        let trusted = session.systemSuspended ? isAccessibilityTrusted : EventTapService.isAccessibilityTrusted()
+        let shouldRun = session.shouldListen(trusted: trusted, config: settings.configSnapshot())
+        if shouldRun { refreshMenuBarRegions() }
+        eventTapService.setPaused(!shouldRun)
+        if !trusted && eventTapService.isRunning { eventTapService.stop() }
+        if trusted { permissionOnboarding?.handleAuthorizationGranted() }
+        setStatusFlags(trusted: trusted, running: shouldRun && eventTapService.isRunning)
+        updatePermissionPolling()
         updateStatusIconAppearance()
     }
 
     private func updateStatusIconAppearance() {
         guard let button = statusItem?.button else { return }
-        let active = isAccessibilityTrusted && settings.isEnabled && isEventTapRunning
-        button.appearsDisabled = !active
+        let config = settings.configSnapshot()
+        let status = SwitchingStatus(config: config, trusted: isAccessibilityTrusted, running: isEventTapRunning, session: session)
+        let label: String
+        if status == .timedPause, let pause = session.pauseLabels(trusted: true, config: config) {
+            label = pause.deadline
+        } else if status == .excluded, let name = session.excludedAppName {
+            label = L10n.format("pause.excluded", name)
+        } else {
+            label = status.text
+        }
+        let image = status.menuBarIcon.image
+        if button.image !== image { button.image = image }
+        button.toolTip = status == .active ? L10n.string("status_item.tooltip") : "TopSwitch — " + label
+        button.setAccessibilityValue(label)
     }
 
     @objc private func handleStatusItemClick(_ sender: AnyObject?) {
+        refreshForeground()
         guard let event = NSApp.currentEvent else {
             togglePopover()
             return
@@ -816,9 +842,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             return
         }
 
-        refreshMenuBarRegions()
         pollAccessibilityStatus()
-        let (_, loginManager) = ensureUIContext()
+        let (state, loginManager) = ensureUIContext()
+        state.checksSourceID = nil
+        state.refreshDisplays(preferred: button.window?.screen)
         loginManager.refreshStatus()
         let pop = makePopover()
         self.popover = pop
@@ -835,17 +862,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
     private func showContextMenu() {
         guard let item = statusItem, let button = item.button else { return }
+        pollAccessibilityStatus()
         let menu = NSMenu()
 
         let settingsItem = NSMenuItem(title: L10n.string("menu.open_settings"), action: #selector(menuOpenSettingsWindow), keyEquivalent: ",")
         settingsItem.target = self
+        settingsItem.image = NSImage(systemSymbolName: SettingsTab.general.symbol, accessibilityDescription: nil)
         menu.addItem(settingsItem)
+        menu.addItem(.separator())
+
+        if let pause = session.pauseLabels(trusted: isAccessibilityTrusted, config: settings.configSnapshot()) {
+            let resume = NSMenuItem(title: pause.action, action: #selector(resumeTemporaryPause), keyEquivalent: "")
+            resume.target = self
+            resume.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
+            menu.addItem(resume)
+        } else if settings.isEnabled {
+            let pauseMenu = NSMenu()
+            for duration in SwitchingSession.durations {
+                let item = NSMenuItem(title: L10n.format("pause.minutes", String(duration)),
+                                      action: #selector(menuPause(_:)), keyEquivalent: "")
+                item.tag = duration
+                item.target = self
+                pauseMenu.addItem(item)
+            }
+            let item = menu.addItem(withTitle: L10n.string("pause.title"), action: nil, keyEquivalent: "")
+            item.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
+            item.submenu = pauseMenu
+        }
+
+        if let action = session.exclusions.menuAction {
+            let item = NSMenuItem(title: action.title, action: #selector(menuChangeException(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = action
+            item.image = NSImage(systemSymbolName: action.remove ? SettingsTab.exclusions.symbol : "plus.circle",
+                                 accessibilityDescription: nil)
+            menu.addItem(item)
+        }
 
         let toggleTitle = settings.isEnabled
             ? L10n.string("menu.pause_switching")
             : L10n.string("menu.resume_switching")
         let toggleItem = NSMenuItem(title: toggleTitle, action: #selector(menuToggleEnabled), keyEquivalent: "")
         toggleItem.target = self
+        toggleItem.image = NSImage(systemSymbolName: settings.isEnabled ? "pause.circle" : "play.circle",
+                                   accessibilityDescription: nil)
         menu.addItem(toggleItem)
 
         menu.addItem(.separator())
@@ -853,12 +913,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         if !isAccessibilityTrusted {
             let permItem = NSMenuItem(title: L10n.string("menu.grant_accessibility"), action: #selector(menuOpenAccessibility), keyEquivalent: "")
             permItem.target = self
+            permItem.image = NSImage(systemSymbolName: "lock.open", accessibilityDescription: nil)
             menu.addItem(permItem)
             menu.addItem(.separator())
         }
 
         let quitItem = NSMenuItem(title: L10n.string("action.quit_app"), action: #selector(menuQuit), keyEquivalent: "q")
         quitItem.target = self
+        quitItem.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
         menu.addItem(quitItem)
 
         item.menu = menu
@@ -869,6 +931,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     @objc private func menuOpenSettingsWindow() {
         showSettingsWindow()
     }
+
+    @objc private func menuPause(_ item: NSMenuItem) { session.pause(minutes: item.tag) }
+    @objc private func menuChangeException(_ item: NSMenuItem) {
+        if let action = item.representedObject as? AppExclusions.MenuAction { session.exclusions.apply(action) }
+    }
+    @objc private func resumeTemporaryPause() { session.resume() }
 
     @objc private func menuToggleEnabled() {
         settings.isEnabled.toggle()

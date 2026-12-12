@@ -1,0 +1,137 @@
+PASS C01 首次启动默认值
+PASS C02 只反转桌面，重读后应用方向保持独立 4/4
+PASS C03 只反转应用，重读后桌面方向保持独立
+PASS C04 旧版合并方向和单轴偏好混合迁移
+PASS C05 升级后再次修改桌面，保留应用原方向
+PASS C06 仅重置快捷键保留其余偏好
+PASS C07 全部重置后旧方向不复活
+PASS C08 两次互换触发键不影响其余配置
+PASS C09 清空键位并重读
+PASS C10 灵敏度端点和越界偏好
+PASS C11 异常偏好应可显示，实际 22.0 pt、0.25 s
+PASS C12 16 种修饰键组合及双触发冲突
+PASS C13 触发键与跳过键在两种录入顺序下可用，0/225 对判定不符
+PASS C14 重新启用时避免同键，实际桌面 ⌥ Option、应用 ⌥ Option
+PASS C15 取消键保护 Tab、Q、H 和纯修饰键
+PASS C16 全局热键保护常规输入和保留组合，允许空闲功能键
+PASS C17 系统占用提示包含具体操作
+PASS C18 语言即时切换、重读和返回跟随系统
+PASS C19 系统地区变体及无资源回退
+PASS C20 缺失语言恢复系统选项且可按自称找回
+PASS C21 两种语言的确认时间、冲突名和设置热键插值
+PASS C22 功能开关即时同步并保留
+PASS C23 四种录制下 Esc 退出并恢复热键回调
+PASS C24 录制取消键时 Esc 保留原键码 51，实际 51
+PASS C25 组合录制后冲突不覆盖旧值
+PASS D01 无屏幕时透传
+PASS D02 左侧高屏负坐标
+PASS D03 竖排上屏末行命中=false
+PASS D04 错位横排右屏正文命中=false
+PASS D05 刘海与全屏
+PASS D06 Dock 不扩大顶部区域
+PASS D07 桌面边界 156 组，偏差 0
+PASS D08 空列表和未知桌面
+PASS D09 本机只读查询 1/1 块屏幕返回自洽列表
+PASS E01 栏外 16 种组合 []
+PASS E02 栏内 16 种组合，偏差 0
+PASS E03 副屏保留原事件 ["left@-50,10"]
+PASS E04 关闭总开关 []
+PASS E05 两路去重 ["left@50,10"]
+PASS E06 仅 Session 收到滚动 ["left@50,10"]
+PASS E07 松键只确认一次 ["prev", "commit"]
+PASS E08 Esc 后松键 ["prev", "cancel"]
+PASS E09 组合键逐次释放 ["prev", "commit"]
+PASS E10 原生 Q、H、Tab 转交 ["prev"]
+PASS E11 自身合成事件 ["prev"]
+PASS E12 Return 与 Enter 立即确认
+PASS E13 停滚确认 ["prev", "commit"]
+PASS E14 最后一步重新计时 ["prev", "prev", "commit"]
+PASS E15 取消后不自动确认 ["prev", "cancel"]
+PASS E16 仍在小幅滑动时 ["prev"]
+PASS E17 快速开始下一次选择 ["prev", "commit", "prev"]
+PASS E18 暂停清理 ["prev", "reset"]
+PASS E19 拆卸监听 ["prev", "reset"]
+PASS E20 跳过键与组合键重叠，实际触发=false
+PASS E21 Return 同时作为取消键 ["prev", "commit"]
+PASS E22 首步排队期间暂停 ["reset"]
+PASS E23 自定义取消键 ["prev", "cancel"]
+PASS E24 普通单击 ["prev", "commit"]
+PASS E25 恢复时同步读快照=true，写入后=true
+PASS E26 窗口内按 Option 起滑再进菜单栏 []
+PASS E27 松开后同一手势余滑 ["prev", "commit"]
+PASS E28 Esc 后同一手势余滑 ["prev", "cancel"]
+PASS E29 点击延迟确认期间暂停 ["prev", "reset"]
+PASS E30 桌面切换排队期间暂停 ["reset"]
+PASS E31 过期的停滚回调不能提交新会话 ["prev", "cancel", "prev"]
+PASS E32 静止与结束帧不延后确认 ["prev"]
+PASS E33 分项关闭作废排队中的应用步进 ["reset"]
+PASS E34 关闭应用切换保留已积累的桌面手势 ["reset", "left@50,10"]
+PASS E35 分项关闭作废排队中的桌面切换 []
+PASS E36 原始滚动、惯性字段与 AppKit 桥接结果一致
+PASS E37 抬手后的惯性不切桌面，结束时释放追踪 ["prev", "commit"]
+PASS E38 停止后迟到的回调不能再开启会话 ["reset"]
+PASS E39 重装后放行旧手势，下一次起手可切桌面 ["prev", "reset", "left@50,10"]
+PASS E40 高频滑动只延长同一计时，取消后清除 ["prev", "cancel"]
+PASS F01 中途切换目标再改回，不产生额外动作
+PASS F02 无相位手势取消后区分余滑与新滑动
+PASS F03 抬手后取消，再收到合成惯性
+PASS F04 窗口滚动放行，新手势可在菜单栏起滑后移出连续选应用
+PASS F05 已取消的平滑滚轮不借惯性切应用
+PASS F06 孤立结束帧与惯性不触发，缺少起始帧的有效滑动可用
+PASS F07 大位移后停住不跳选，反向一格立即响应
+PASS F08 切应用后平滑滚轮回声不切桌面，真实新手势可用
+PASS F09 松开跳过键不接管同一手势，新起手即恢复
+PASS F10 横排错位屏幕半点接缝及外侧顶角
+PASS F11 合成惯性结束不能解除新触控板手势的单次切换限制
+PASS F12 合成惯性不代替触控板选应用，也不清空真实位移
+PASS F13 硬件惯性结束不能截断平滑滚轮的有效惯性补选
+PASS F14 暂停时松开 Option，恢复后余滑不切桌面，新起手可切换
+PASS F15 暂停时换键不切应用，抬手后允许缺少起始帧的新手势且不继承旧位移
+PASS F16 无相位滚动暂停后不接管余滑，空闲后恢复
+PASS F17 显式重置清除中断手势边界
+PASS G01 方向矩阵 12288 组，偏差 0 组
+PASS G02 横向抖动边界
+PASS G03 冷却边界与主动反向
+PASS G04 持续滑动与惯性 362 帧
+PASS G05 桌面切换阈值
+PASS G06 应用切换阈值
+PASS G07 网页滑动移入菜单栏
+PASS G08 Option 缩放移入菜单栏
+PASS G09 无相位缩放移入菜单栏
+PASS G10 合成缩放惯性移入菜单栏
+PASS G11 直接滚动切应用时网页滑动移入菜单栏
+PASS G12 网页滑动中途按下 Option 并移入菜单栏
+PASS G13 松键确认后继续原手势 余帧拦截
+PASS G14 Esc 取消后继续原手势 余帧拦截
+PASS G15 取消后重新起滑
+PASS G16 已打开切换栏，移出菜单栏并反向
+PASS G17 关闭、跳过与不匹配
+PASS G18 应用切换去抖边界
+PASS G19 关闭拦截
+PASS G20 已取消合成手势的惯性透传
+PASS G21 合成惯性补切桌面一次
+PASS G22 合成惯性补选应用一次
+PASS G23 应用切换的静止帧
+PASS G24 暂停后重新启用不累加旧位移
+PASS K01 两项都设为直接滚动时拒绝重启桌面，全部重置仍可恢复
+PASS K02 跳过键不会通过互换或重新开启使触发键失效
+PASS K03 拒绝普通回车、小键盘回车和组合取消键，支持恢复 Esc
+PASS K04 误输入普通字母时不保存残缺的触发键
+PASS K05 交替按键不拼出从未同时按住的三键组合
+PASS K06 全局热键注册失败后，保留当前键与重读偏好并显示冲突
+PASS K07 交换期间监听器不读取两个相同的触发键
+PASS K08 非有限数值立即恢复默认并可安全重读
+PASS K09 超出键码范围的偏好安全回退
+PASS K10 旧偏好不能注册裸字母或系统保留组合
+PASS S01 缺权限时忽略旧的运行标记
+PASS S02 两个功能可用
+PASS S03 仅应用切换开启
+PASS S04 双功能关闭时不显示运行中
+PASS S05 仅桌面切换开启
+PASS S06 监听失败需要恢复
+PASS S07 主动暂停和监听失败分开显示
+PASS S08 重试回调一次且未假定恢复成功
+PASS S09 旧版同键时标明桌面受阻，保留用户键位
+PASS S10 旧版跳过键冲突时仅应用不可用
+PASS S11 监听失效时优先提供重试
+体验断言共 136 项，符合 136 项，偏差 0 项

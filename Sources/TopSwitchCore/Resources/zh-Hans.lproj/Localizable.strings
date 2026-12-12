@@ -6,7 +6,7 @@
 "status.permission_needed" = "需辅助功能权限";
 "status.paused" = "已暂停";
 "status.active" = "运行中";
-"status.stopped" = "未启动";
+"status.stopped" = "监听未启动";
 "status.off" = "未开启";
 "status.enabled_short" = "切屏已启用";
 "status.paused_short" = "切屏已暂停";
@@ -18,13 +18,17 @@
 "action.quit_app" = "退出 TopSwitch";
 
 /* MARK: - Main & Context Menus */
-"menu.settings" = "偏好设置…";
-"menu.open_settings" = "打开设置窗口…";
+"menu.about" = "关于 TopSwitch";
+"menu.hide" = "隐藏 TopSwitch";
+"menu.hide_others" = "隐藏其他";
+"menu.show_all" = "全部显示";
+"menu.settings" = "设置…";
+"menu.open_settings" = "打开设置…";
 "menu.window" = "窗口";
 "menu.close_window" = "关闭窗口";
 "menu.minimize" = "最小化";
-"menu.pause_switching" = "暂停状态栏切屏";
-"menu.resume_switching" = "启用状态栏切屏";
+"menu.pause_switching" = "暂停菜单栏切换";
+"menu.resume_switching" = "恢复菜单栏切换";
 "menu.grant_accessibility" = "完成辅助功能授权…";
 "status_item.tooltip" = "TopSwitch — 顶部菜单栏滚轮/手势切换桌面与应用";
 
@@ -63,7 +67,7 @@
 "spaces.invert.swipe.vertical.subtitle" = "调换触控板双指上下滑动切换桌面的方向";
 "spaces.invert.swipe.horizontal.title" = "触控板左右滑动反转";
 "spaces.invert.swipe.horizontal.subtitle" = "调换触控板双指左右滑动切换桌面的方向";
-"spaces.direction.footer" = "独立于应用切换方向；可在「快捷键」页自定义触发方式。";
+"spaces.direction.footer" = "这里的方向设置只影响桌面切换。";
 
 /* MARK: - Apps Page */
 "apps.section.enable" = "应用切换";
@@ -77,7 +81,7 @@
 "apps.invert.swipe.vertical.subtitle" = "调换应用切换时触控板上下滑动的步进方向";
 "apps.invert.swipe.horizontal.title" = "触控板左右滑动反转";
 "apps.invert.swipe.horizontal.subtitle" = "调换应用切换时触控板左右滑动的步进方向";
-"apps.direction.footer" = "独立于桌面切换方向；可在「快捷键」页自定义触发和取消按键。";
+"apps.direction.footer" = "这里的方向设置只影响应用切换。";
 
 /* MARK: - Sensitivity Page */
 "sensitivity.section" = "灵敏度与交互";
@@ -89,18 +93,18 @@
 "sensitivity.cooldown.subtitle" = "防止快速拨动鼠标滚轮时一次跳过多个桌面";
 "sensitivity.cooldown.min" = "快速";
 "sensitivity.cooldown.max" = "稳健";
-"sensitivity.consume.title" = "拦截菜单栏滚轮事件";
-"sensitivity.consume.subtitle" = "切屏时阻止下方背景窗口跟随滚动";
+"sensitivity.consume.title" = "拦截切桌面时的滚动";
+"sensitivity.consume.subtitle" = "防止下方窗口跟随滚动。切应用时始终拦截滚动。";
 
 /* MARK: - Shortcuts Page */
-"shortcuts.status.ok.title" = "冲突检测正常";
-"shortcuts.status.ok.subtitle" = "当前所有快捷键与系统及应用内操作均无冲突";
+"shortcuts.status.ok.title" = "快捷键无冲突";
+"shortcuts.status.ok.subtitle" = "已检查应用内和系统快捷键。";
 "shortcuts.status.blocking.title" = "检测到快捷键冲突";
 "shortcuts.status.warning.title" = "快捷键提示";
 "shortcuts.section.menubar" = "菜单栏操作按键";
-"shortcuts.swap_triggers" = "互换桌面/应用触发键";
+"shortcuts.swap_triggers" = "互换触发键";
 "shortcuts.section.global" = "全局快捷键";
-"shortcuts.footer" = "自动检测应用内、macOS 系统及全局热键冲突；录制期间按 Esc 取消。";
+"shortcuts.footer" = "自动检查快捷键冲突。录制时按 Esc 取消。";
 "shortcuts.modifier.none_compact" = "无需按键";
 "shortcuts.modifier.none_display" = "无需快捷键";
 "shortcuts.placeholder.none" = "无需快捷键";
@@ -109,15 +113,15 @@
 "shortcuts.recording.key" = "请按下按键…";
 "shortcuts.recording.combo" = "按下组合键…";
 "shortcuts.space_trigger.title" = "桌面切换触发方式";
-"shortcuts.space_trigger.subtitle.direct" = "在顶部菜单栏直接滚动即可切换桌面";
-"shortcuts.space_trigger.subtitle.modifier" = "在顶部菜单栏按住 %@ 并滚动即可切换桌面";
+"shortcuts.space_trigger.subtitle.direct" = "在菜单栏滚动即可切换桌面。";
+"shortcuts.space_trigger.subtitle.modifier" = "按住 %@ 在菜单栏滚动即可切换桌面。";
 "shortcuts.app_trigger.title" = "应用切换触发方式";
-"shortcuts.app_trigger.subtitle.direct" = "在顶部菜单栏直接滚动即可切换应用（停滚 0.85s 自动确认）";
-"shortcuts.app_trigger.subtitle.modifier" = "在顶部菜单栏按住 %@ 并滚动即可切换应用";
+"shortcuts.app_trigger.subtitle.direct" = "在菜单栏滚动选择应用，停止滚动 0.85 秒后确认。";
+"shortcuts.app_trigger.subtitle.modifier" = "按住 %@ 在菜单栏滚动选择应用，松键确认。";
 "shortcuts.bypass.title" = "临时跳过菜单栏切屏";
-"shortcuts.bypass.subtitle" = "按住此修饰键在菜单栏滚动时直接透传，不触发任何切换";
+"shortcuts.bypass.subtitle" = "按住此键滚动时，TopSwitch 会跳过本次切换。";
 "shortcuts.cancel.title" = "取消应用切换按键";
-"shortcuts.cancel.subtitle" = "原生 ⌘+Tab 切换栏显示期间按下此键取消（默认 Esc）";
+"shortcuts.cancel.subtitle" = "在应用切换器中按此键取消选择。";
 "shortcuts.global_settings.title" = "全局打开设置窗口";
 "shortcuts.global_settings.subtitle" = "任意界面按下组合键即可打开设置（隐藏状态栏图标后依然有效）";
 "shortcuts.clear.modifier_to_direct" = "清空修饰键（改为无需快捷键）";
@@ -128,11 +132,14 @@
 /* MARK: - Shortcut Conflict Messages */
 "conflict.space_same_as_app" = "与「应用切换触发方式」（%@）冲突，两者不能相同";
 "conflict.app_same_as_space" = "与「桌面切换触发方式」（%@）冲突，两者不能相同";
-"conflict.same_as_bypass" = "与「临时跳过菜单栏切屏」修饰键（%@）冲突";
-"conflict.bypass_same_as_space" = "与「桌面切换触发方式」（%@）冲突";
-"conflict.bypass_same_as_app" = "与「应用切换触发方式」（%@）冲突";
+"conflict.same_as_bypass" = "这个组合也会触发临时跳过（%@），请选择其他组合";
+"conflict.bypass_same_as_space" = "此跳过键会阻止桌面切换（%@）";
+"conflict.bypass_same_as_app" = "此跳过键会阻止应用切换（%@）";
 "conflict.command_warning" = "已设为 ⌘ Command；仅在光标位于顶部菜单栏时接管，普通窗口内不受影响";
 "conflict.app_direct_info" = "已设为无需快捷键：在菜单栏直接滚动即可呼出原生 ⌘+Tab，停滚约 0.85 秒或点击即可确认";
+"conflict.cancel_return" = "回车用于确认应用切换，请选择其他取消键";
+"conflict.cancel_single" = "请按一个不带修饰键的按键";
+"conflict.modifiers_only" = "请只按住所需的修饰键，再一起松开";
 "conflict.cancel_modifier_only" = "取消键不能是单独的修饰键，请按下常规按键（如 Esc）";
 "conflict.cancel_tab" = "Tab 为 macOS 原生 ⌘+Tab 步进键，不能设为取消键";
 "conflict.cancel_q" = "Q 在原生 ⌘+Tab 中用于退出选中的应用，请换其他按键";
@@ -180,16 +187,16 @@
 "general.section" = "通用与状态栏";
 "general.language.title" = "界面语言";
 "general.language.system" = "跟随系统";
-"general.language.subtitle.system" = "自动跟随系统语言（当前：%@）";
+"general.language.subtitle.system" = "当前系统语言为%@";
 "general.language.subtitle.manual" = "已手动指定界面语言，切换后立即生效";
 "general.launch_at_login.title" = "登录时自动打开";
 "general.launch_at_login.subtitle" = "开机进入桌面后自动在后台运行";
 "general.launch_at_login.error" = "设置开机自启失败（建议先将 TopSwitch.app 安装到“应用程序”目录）：%@";
-"general.hide_menubar.title" = "隐藏状态栏中的图标";
+"general.hide_menubar.title" = "隐藏菜单栏图标";
 "general.hide_menubar.subtitle.hotkey" = "隐藏后仍在后台运行，双击应用或按快捷键 %@ 可重新打开设置";
 "general.hide_menubar.subtitle.no_hotkey" = "隐藏后仍在后台运行，双击应用或通过聚焦搜索可重新打开设置";
 "general.show_dock.title" = "在程序坞中显示图标";
-"general.show_dock.subtitle" = "开启后会在底部程序坞（Dock）显示 TopSwitch 图标";
+"general.show_dock.subtitle" = "从程序坞打开 TopSwitch 设置。";
 "general.quit.title" = "退出 TopSwitch";
 "general.quit.subtitle" = "关闭后台运行并停止状态栏切屏";
 
@@ -198,8 +205,8 @@
 "popover.trigger.modifier" = "按住 %@ 滚动";
 "popover.target.spaces" = "切换桌面";
 "popover.target.apps" = "切换应用";
-"popover.toggle.pause_help" = "暂停状态栏切屏";
-"popover.toggle.resume_help" = "启用状态栏切屏";
+"popover.toggle.pause_help" = "暂停菜单栏切换";
+"popover.toggle.resume_help" = "启用菜单栏切换";
 
 /* MARK: - Permission Onboarding */
 "onboarding.system_settings_a11y" = "系统设置";
@@ -207,3 +214,109 @@
 "onboarding.drag_help" = "按住可直接拖入系统设置的辅助功能列表";
 "onboarding.title" = "需要辅助功能权限";
 "onboarding.open_settings" = "打开系统设置";
+
+/* 服务状态、授权与设置恢复 */
+"status.conflict" = "触发键冲突";
+"status.no_actions" = "未开启任何切换";
+"status.spaces_only" = "仅切换桌面";
+"status.apps_only" = "仅切换应用";
+"status.unavailable" = "暂不可用";
+"switching.master" = "菜单栏切换总开关";
+"action.retry_service" = "重试";
+"action.later" = "稍后再说";
+"action.cancel" = "取消";
+"action.edit_shortcuts" = "修改快捷键";
+"onboarding.purpose" = "TopSwitch 需要此权限来识别菜单栏滚动，并切换桌面或应用。";
+"onboarding.steps" = "请在“辅助功能”列表中开启 TopSwitch。若列表中没有它，可将上方的 TopSwitch 图标拖入列表。";
+"general.hide_menubar.subtitle.occupied" = "当前快捷键不可用。隐藏后，可通过聚焦搜索或“应用程序”重新打开 TopSwitch。";
+"general.hide_menubar.subtitle.dock" = "隐藏后，可通过程序坞图标或聚焦搜索重新打开设置。";
+"general.launch_at_login.pending" = "请在系统的“登录项”中允许 TopSwitch 启动。";
+"general.launch_at_login.open" = "打开登录项";
+"shortcuts.global_settings.unset" = "请先录制组合键，即可在任意应用中打开设置。";
+"shortcuts.restore_esc" = "恢复为 Esc";
+"reset.shortcuts.title" = "重置快捷键？";
+"reset.shortcuts.message" = "将恢复默认触发方式、跳过键和取消键，并重新启用打开设置的默认快捷键。其他偏好保持不变。";
+"reset.all.title" = "恢复全部默认设置？";
+"reset.all.message" = "将启用两项切换，清空应用例外和临时暂停，恢复默认方向、灵敏度、快捷键、图标和语言。登录项不变。";
+
+/* App-specific switching and system checks */
+"pause.title" = "临时暂停";
+"pause.minutes" = "%@ 分钟";
+"pause.resume" = "立即恢复";
+"pause.until" = "%@ 自动恢复";
+"pause.temporary" = "已临时暂停";
+"pause.exception" = "按应用暂停";
+"pause.excluded" = "在 %@ 中暂停切换";
+"pause.manage" = "管理例外";
+"tab.checks" = "切换检查";
+"onboarding.try" = "无需授权，先试试手势";
+"checks.add_space" = "如何添加桌面";
+"checks.left_only" = "仅可向左";
+"checks.right_only" = "仅可向右";
+"checks.inspect" = "检查桌面设置";
+"checks.refresh" = "刷新";
+"checks.only_one" = "只有一个桌面";
+"checks.read_only" = "检查桌面和系统快捷键，不会切换或修改设置。";
+"checks.position" = "第 %@ 个，共 %@ 个";
+"checks.ready" = "可以切换";
+"checks.edge" = "没有相邻桌面";
+"checks.no_data" = "无法确认桌面";
+"checks.disabled" = "系统快捷键已关闭";
+"checks.unbound" = "请检查系统快捷键";
+"checks.unknown" = "无法确认当前屏幕的桌面信息，已停止向该屏幕发送切换按键。请等屏幕连接稳定后刷新。";
+"checks.single" = "此屏幕只有一个桌面。打开调度中心，将指针移到屏幕顶部，点右上角的加号添加桌面。";
+"checks.shortcut_help" = "请在「键盘快捷键 → 调度中心」中，为向左和向右移动一个空间分别启用不同的快捷键。";
+"checks.boundary" = "在最左或最右的桌面继续向外滚动时，会停在当前桌面。";
+"checks.open_mission" = "打开调度中心";
+"checks.open_keyboard" = "打开键盘设置";
+"checks.practice" = "安全试滑，调整灵敏度";
+
+/* 灵敏度与交互 · 手势试用 */
+"preview.title" = "手势试用";
+"preview.prompt" = "在这里滚动或双指滑动";
+"preview.help" = "在虚线框内试用，无需按键或授权，不会实际切换。";
+"preview.trigger" = "在菜单栏按住 %@ 滚动";
+"preview.direct" = "在菜单栏直接滚动";
+"preview.reset" = "重新试用";
+"preview.count" = "模拟切换 %ld 次";
+"preview.short" = "再滑远一些，或调低阈值";
+"preview.wait" = "已过滤过快或回弹的滚动";
+"preview.wait_app" = "已过滤重复滚动";
+"preview.smooth" = "继续滚动以达到触发距离";
+
+/* 按应用保留原生滚动 */
+"tab.exclusions" = "应用例外";
+"exclusions.explainer" = "列表中的应用在前台时，菜单栏滚动会交给该应用。切到其他应用后，TopSwitch 自动恢复原有设置。";
+"exclusions.recent" = "最近使用的应用";
+"exclusions.add" = "添加到例外";
+"exclusions.add_named" = "将 %@ 添加到例外";
+"exclusions.active" = "已在例外列表中";
+"exclusions.list" = "例外列表（%@）";
+"exclusions.empty" = "还没有添加应用";
+"exclusions.examples" = "可以添加远程桌面、演示或全屏游戏，避免滚动时意外切走。";
+"exclusions.choose" = "选择应用…";
+"exclusions.choose_title" = "选择要跳过切换的应用";
+"exclusions.choose_confirm" = "添加";
+"exclusions.remove" = "从例外列表移除 %@";
+"exclusions.privacy" = "仅在本机保存所选应用的名称和标识，不记录使用历史。";
+"exclusions.invalid" = "部分应用缺少有效标识，未能添加。请重新选择应用程序。";
+"exclusions.duplicate" = "所选应用已在例外列表中。";
+"exclusions.self" = "TopSwitch 自身无法添加到例外列表。";
+
+"pause.ends" = "计时至 %@";
+"pause.end_timer" = "结束计时";
+"checks.loading" = "正在检查桌面…";
+"exclusions.remove_short" = "移除例外";
+"sensitivity.live" = "滑杆调整会立即生效";
+"sensitivity.before" = "调整前 %@";
+"sensitivity.undo" = "撤回调整";
+"sensitivity.defaults" = "默认手感";
+
+"toolbar.general" = "通用";
+"toolbar.sensitivity" = "灵敏度";
+"toolbar.exclusions" = "应用例外";
+"general.version" = "版本 %@";
+"direction.reverse.wheel.vertical" = "反转上下滚动";
+"direction.reverse.wheel.horizontal" = "反转左右滚动";
+"direction.reverse.swipe.vertical" = "反转上下滑动";
+"direction.reverse.swipe.horizontal" = "反转左右滑动";
