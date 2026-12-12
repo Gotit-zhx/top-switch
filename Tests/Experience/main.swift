@@ -23,6 +23,7 @@ MainActor.assumeIsolated {
     runExclusionScenarios(check)
     runAccessibilityScenarios(check)
     runAppearanceScenarios(check)
+    AppDelegate().verifyContextMenu(check)
     runLifecycleScenarios(check)
     for key in results.keys.sorted() {
         let (name, passed) = results[key]!

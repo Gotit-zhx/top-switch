@@ -99,7 +99,7 @@ func runLifecycleScenarios(_ check: (String, Bool) -> Void) {
     check("L12 离开例外应用并收到运行信号后恢复", canListen(state) && SwitchingStatus(state) == .active)
     state.isAccessibilityTrusted = false
     check("L13 运行中撤权立即压过旧运行信号",
-          !canListen(state) && SwitchingStatus(state) == .needsPermission && SwitchingStatus(state).menuBarIcon == .attention)
+          !canListen(state) && SwitchingStatus(state) == .needsPermission && SwitchingStatus(state).menuBarIcon == .permissionNeeded)
     state.settings.isEnabled = false
     state = launch()
     state.isAccessibilityTrusted = true

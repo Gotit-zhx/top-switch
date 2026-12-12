@@ -130,7 +130,7 @@ struct SettingsWindowView: View {
 
     private var launchAtLoginBinding: Binding<Bool> {
         Binding<Bool>(
-            get: { launchAtLogin.isEnabled },
+            get: { launchAtLogin.isRequested },
             set: { launchAtLogin.setEnabled($0) }
         )
     }
@@ -440,13 +440,15 @@ struct SettingsWindowView: View {
             hint = preview.isEmpty ? L10n.string("shortcuts.recording.modifier") : preview.compactSymbols
         }
 
-        let current = keys.isEmpty ? placeholder : (spokenValue ?? keys.joined())
+        let current = keys.isEmpty ? placeholder : (spokenValue ?? keys.joined(separator: " "))
         let live = preview.isEmpty ? hint : preview.displayName
         return ShortcutRecorderButton(keys: keys, placeholder: placeholder, isRecording: recording, recordingHint: hint) {
             recorder.toggleRecording(for: target)
         }
+        .help(recording ? L10n.string("shortcuts.recording.cancel") : title)
         .accessibilityLabel(title)
-        .accessibilityValue(recording ? live : current)
+        .accessibilityValue(Text(verbatim: recording ? live : current).speechAlwaysIncludesPunctuation())
+        .accessibilityHint(recording ? L10n.string("shortcuts.recording.cancel") : "")
     }
 
     private var shortcutsSection: some View {
@@ -628,16 +630,16 @@ struct SettingsWindowView: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(L10n.string("shortcuts.global_settings.title"))
                                 .font(.body)
-                            Text(settings.settingsHotKey == nil && settings.enableSettingsHotKey
-                                 ? L10n.string("shortcuts.global_settings.unset")
-                                 : L10n.string("shortcuts.global_settings.subtitle"))
+                            Text(L10n.string(settings.settingsHotKey == nil && settings.enableSettingsHotKey
+                                 ? "shortcuts.global_settings.unset" : "shortcuts.global_settings.subtitle"))
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 8)
                         shortcutButton(
                             .globalSettingsHotKey,
-                            title: L10n.string("shortcuts.global_settings.title"),
+                            title: L10n.string("shortcuts.recording.label"),
                             keys: settings.settingsHotKey?.keycapSymbols ?? []
                         )
                         .disabled(!settings.enableSettingsHotKey)
@@ -755,7 +757,7 @@ struct SettingsWindowView: View {
 
     // MARK: - 通用与状态栏
 
-    private var hideIconHint: String {
+    private var menuBarHint: String {
         if settings.enableSettingsHotKey, let key = settings.settingsHotKey {
             if appState.hotKeyRegistrationError != nil {
                 return L10n.string("general.hide_menubar.subtitle.occupied")
@@ -772,7 +774,7 @@ struct SettingsWindowView: View {
             HStack(spacing: 10) {
                 AppBrandIconView(size: 48)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("TopSwitch").font(.headline)
+                    Text(L10n.string("app.name")).font(.headline)
                     if let appVersionText { Text(appVersionText).font(.callout).foregroundStyle(.secondary) }
                 }
                 Spacer()
@@ -786,22 +788,21 @@ struct SettingsWindowView: View {
             settingsToggleRow(
                 symbol: "power",
                 title: L10n.string("general.launch_at_login.title"),
-                subtitle: launchAtLogin.requiresApproval
-                    ? L10n.string("general.launch_at_login.pending")
-                    : (launchAtLogin.lastErrorMessage ?? L10n.string("general.launch_at_login.subtitle")),
+                subtitle: launchAtLogin.lastErrorMessage ?? L10n.string(launchAtLogin.requiresApproval
+                    ? "general.launch_at_login.pending" : "general.launch_at_login.subtitle"),
                 subtitleIsError: launchAtLogin.lastErrorMessage != nil,
                 link: loginItemsLink,
                 isOn: launchAtLoginBinding
             )
 
             settingsToggleRow(
-                symbol: "eye.slash",
-                title: L10n.string("general.hide_menubar.title"),
-                subtitle: hideIconHint,
+                symbol: "menubar.rectangle",
+                title: L10n.string("settings.show_menubar"),
+                subtitle: menuBarHint,
                 subtitleIsError: settings.enableSettingsHotKey && appState.hotKeyRegistrationError != nil,
                 link: settings.enableSettingsHotKey && appState.hotKeyRegistrationError != nil
                     ? editShortcutsLink : nil,
-                isOn: $settings.hideStatusBarIcon
+                isOn: Binding(get: { !settings.hideStatusBarIcon }, set: { settings.hideStatusBarIcon = !$0 })
             )
 
             settingsToggleRow(
@@ -885,7 +886,7 @@ struct SettingsWindowView: View {
                 Button(link.title, action: link.action)
             }
             Spacer(minLength: 4)
-            Button(L10n.string("action.reset_all_defaults")) {
+            Button(L10n.string("action.reset_all_defaults") + "…") {
                 recorder.stopRecording()
                 navigation.pendingReset = .all
             }

@@ -3,41 +3,48 @@
 /* MARK: - Common & Status */
 "app.name" = "TopSwitch";
 "window.settings.title" = "TopSwitch 设置";
-"status.permission_needed" = "需辅助功能权限";
+"status.permission_needed" = "需要授权";
 "status.paused" = "已暂停";
 "status.active" = "运行中";
-"status.stopped" = "监听未启动";
+"status.stopped" = "未运行";
 "status.off" = "未开启";
 "status.enabled_short" = "切屏已启用";
 "status.paused_short" = "切屏已暂停";
 "action.authorize" = "去授权";
 "action.grant_permission" = "前往授权辅助功能";
-"action.reset_all_defaults" = "恢复全部默认";
+"action.reset_all_defaults" = "恢复默认设置";
 "action.reset_shortcuts" = "重置快捷键";
 "action.quit" = "退出";
 "action.quit_app" = "退出 TopSwitch";
 
 /* MARK: - Main & Context Menus */
 "menu.about" = "关于 TopSwitch";
+"menu.services" = "服务";
+"menu.edit" = "编辑";
+"menu.undo" = "撤销";
+"menu.redo" = "重做";
+"menu.cut" = "剪切";
+"menu.copy" = "拷贝";
+"menu.paste" = "粘贴";
+"menu.select_all" = "全选";
 "menu.hide" = "隐藏 TopSwitch";
 "menu.hide_others" = "隐藏其他";
 "menu.show_all" = "全部显示";
 "menu.settings" = "设置…";
-"menu.open_settings" = "打开设置…";
 "menu.window" = "窗口";
 "menu.close_window" = "关闭窗口";
 "menu.minimize" = "最小化";
-"menu.pause_switching" = "暂停菜单栏切换";
-"menu.resume_switching" = "恢复菜单栏切换";
-"menu.grant_accessibility" = "完成辅助功能授权…";
-"status_item.tooltip" = "TopSwitch — 顶部菜单栏滚轮/手势切换桌面与应用";
+"menu.pause" = "暂停 TopSwitch";
+"menu.resume" = "恢复 TopSwitch";
+"menu.grant_accessibility" = "授予辅助功能权限…";
+"exclusions.manage" = "管理应用例外…";
 
-/* MARK: - Sidebar Tabs */
+/* MARK: - Settings Toolbar */
 "tab.spaces" = "桌面切换";
 "tab.app_switcher" = "应用切换";
 "tab.sensitivity" = "灵敏度与交互";
 "tab.shortcuts" = "快捷键";
-"tab.general" = "通用与状态栏";
+"tab.general" = "通用";
 
 /* MARK: - Direction Visualizer & Space Direction */
 "direction.space.left" = "左桌面";
@@ -112,6 +119,8 @@
 "shortcuts.recording.modifier" = "按下修饰键…";
 "shortcuts.recording.key" = "请按下按键…";
 "shortcuts.recording.combo" = "按下组合键…";
+"shortcuts.recording.label" = "录制打开设置的快捷键";
+"shortcuts.recording.cancel" = "按 Esc 取消录制";
 "shortcuts.space_trigger.title" = "桌面切换触发方式";
 "shortcuts.space_trigger.subtitle.direct" = "在菜单栏滚动即可切换桌面。";
 "shortcuts.space_trigger.subtitle.modifier" = "按住 %@ 在菜单栏滚动即可切换桌面。";
@@ -122,8 +131,8 @@
 "shortcuts.bypass.subtitle" = "按住此键滚动时，TopSwitch 会跳过本次切换。";
 "shortcuts.cancel.title" = "取消应用切换按键";
 "shortcuts.cancel.subtitle" = "在应用切换器中按此键取消选择。";
-"shortcuts.global_settings.title" = "全局打开设置窗口";
-"shortcuts.global_settings.subtitle" = "任意界面按下组合键即可打开设置（隐藏状态栏图标后依然有效）";
+"shortcuts.global_settings.title" = "打开设置";
+"shortcuts.global_settings.subtitle" = "隐藏菜单栏图标后也能使用。";
 "shortcuts.clear.modifier_to_direct" = "清空修饰键（改为无需快捷键）";
 "shortcuts.clear.modifier" = "清空修饰键";
 "shortcuts.clear.cancel_key" = "清空取消按键";
@@ -144,11 +153,11 @@
 "conflict.cancel_tab" = "Tab 为 macOS 原生 ⌘+Tab 步进键，不能设为取消键";
 "conflict.cancel_q" = "Q 在原生 ⌘+Tab 中用于退出选中的应用，请换其他按键";
 "conflict.cancel_h" = "H 在原生 ⌘+Tab 中用于隐藏选中的应用，请换其他按键";
-"conflict.global_modifier_only" = "请同时按下一个常规按键作为主键";
-"conflict.global_need_modifier" = "全局快捷键需包含 ⌘、⌥ 或 ⌃ 修饰键（或使用 F1–F12），避免干扰正常打字";
-"conflict.global_reserved" = "与系统常用快捷键「%@」冲突";
-"conflict.global_system" = "与当前 macOS 系统快捷键「%@」冲突";
-"conflict.global_occupied" = "快捷键 %@ 已被其他应用或系统占用，请更换其他组合键";
+"conflict.global_modifier_only" = "请同时按下普通按键与修饰键。";
+"conflict.global_need_modifier" = "请搭配 ⌘、⌥ 或 ⌃，也可以直接使用功能键。";
+"conflict.global_reserved" = "macOS 已为「%@」保留此快捷键。";
+"conflict.global_system" = "与系统快捷键「%@」冲突。";
+"conflict.global_occupied" = "%@ 已被其他应用或系统占用，请更换快捷键。";
 
 /* MARK: - System Shortcut Names */
 "syskey.app_switcher" = "macOS 原生切换应用（⌘ Tab）";
@@ -188,31 +197,31 @@
 "general.language.title" = "界面语言";
 "general.language.system" = "跟随系统";
 "general.language.subtitle.system" = "当前系统语言为%@";
-"general.language.subtitle.manual" = "已手动指定界面语言，切换后立即生效";
-"general.launch_at_login.title" = "登录时自动打开";
-"general.launch_at_login.subtitle" = "开机进入桌面后自动在后台运行";
-"general.launch_at_login.error" = "设置开机自启失败（建议先将 TopSwitch.app 安装到“应用程序”目录）：%@";
-"general.hide_menubar.title" = "隐藏菜单栏图标";
-"general.hide_menubar.subtitle.hotkey" = "隐藏后仍在后台运行，双击应用或按快捷键 %@ 可重新打开设置";
-"general.hide_menubar.subtitle.no_hotkey" = "隐藏后仍在后台运行，双击应用或通过聚焦搜索可重新打开设置";
+"general.language.subtitle.manual" = "更改语言后立即生效";
+"general.launch_at_login.title" = "登录时打开";
+"general.launch_at_login.subtitle" = "登录后自动在后台运行";
+"general.launch_at_login.error" = "无法更新登录项。请确认已将 TopSwitch 放入“应用程序”。%@";
+"settings.show_menubar" = "在菜单栏中显示图标";
+"general.hide_menubar.subtitle.hotkey" = "隐藏图标后，可按 %@ 打开设置。";
+"general.hide_menubar.subtitle.no_hotkey" = "隐藏图标后，可从“应用程序”或聚焦搜索重新打开 TopSwitch。";
 "general.show_dock.title" = "在程序坞中显示图标";
-"general.show_dock.subtitle" = "从程序坞打开 TopSwitch 设置。";
+"general.show_dock.subtitle" = "同时在 ⌘Tab 应用切换器中显示";
 "general.quit.title" = "退出 TopSwitch";
-"general.quit.subtitle" = "关闭后台运行并停止状态栏切屏";
+"general.quit.subtitle" = "停止运行并退出应用";
 
 /* MARK: - Menu Bar Popover */
 "popover.trigger.direct" = "菜单栏滚动";
 "popover.trigger.modifier" = "按住 %@ 滚动";
 "popover.target.spaces" = "切换桌面";
 "popover.target.apps" = "切换应用";
-"popover.toggle.pause_help" = "暂停菜单栏切换";
-"popover.toggle.resume_help" = "启用菜单栏切换";
+"popover.toggle.pause_help" = "暂停 TopSwitch";
+"popover.toggle.resume_help" = "恢复 TopSwitch";
 
 /* MARK: - Permission Onboarding */
 "onboarding.system_settings_a11y" = "系统设置";
-"onboarding.authorized" = "已授权";
-"onboarding.drag_help" = "按住可直接拖入系统设置的辅助功能列表";
-"onboarding.title" = "需要辅助功能权限";
+"onboarding.authorized" = "辅助功能已授权";
+"onboarding.drag_help" = "将 TopSwitch 图标拖入系统设置中打开的权限列表";
+"onboarding.title" = "请为 TopSwitch 开启辅助功能权限";
 "onboarding.open_settings" = "打开系统设置";
 
 /* 服务状态、授权与设置恢复 */
@@ -221,18 +230,19 @@
 "status.spaces_only" = "仅切换桌面";
 "status.apps_only" = "仅切换应用";
 "status.unavailable" = "暂不可用";
-"switching.master" = "菜单栏切换总开关";
+"switching.master" = "启用 TopSwitch";
 "action.retry_service" = "重试";
 "action.later" = "稍后再说";
 "action.cancel" = "取消";
 "action.edit_shortcuts" = "修改快捷键";
 "onboarding.purpose" = "TopSwitch 需要此权限来识别菜单栏滚动，并切换桌面或应用。";
-"onboarding.steps" = "请在“辅助功能”列表中开启 TopSwitch。若列表中没有它，可将上方的 TopSwitch 图标拖入列表。";
-"general.hide_menubar.subtitle.occupied" = "当前快捷键不可用。隐藏后，可通过聚焦搜索或“应用程序”重新打开 TopSwitch。";
-"general.hide_menubar.subtitle.dock" = "隐藏后，可通过程序坞图标或聚焦搜索重新打开设置。";
-"general.launch_at_login.pending" = "请在系统的“登录项”中允许 TopSwitch 启动。";
-"general.launch_at_login.open" = "打开登录项";
-"shortcuts.global_settings.unset" = "请先录制组合键，即可在任意应用中打开设置。";
+"onboarding.steps" = "在“隐私与安全性 → 辅助功能”中开启 TopSwitch。若列表中没有它，可拖入上方应用图标，或点“+”添加。";
+"onboarding.steps.device_access" = "在“设备控制和数据访问”中开启 TopSwitch。若列表中没有它，可拖入上方应用图标，或点“+”添加。";
+"general.hide_menubar.subtitle.occupied" = "快捷键不可用。可从“应用程序”或聚焦搜索重新打开 TopSwitch。";
+"general.hide_menubar.subtitle.dock" = "隐藏图标后，可从程序坞打开设置。";
+"general.launch_at_login.pending" = "等待系统批准，关闭开关可取消申请。";
+"general.launch_at_login.open" = "打开系统登录项…";
+"shortcuts.global_settings.unset" = "录制一个可在任意应用中使用的快捷键。";
 "shortcuts.restore_esc" = "恢复为 Esc";
 "reset.shortcuts.title" = "重置快捷键？";
 "reset.shortcuts.message" = "将恢复默认触发方式、跳过键和取消键，并重新启用打开设置的默认快捷键。其他偏好保持不变。";
@@ -294,7 +304,7 @@
 "exclusions.list" = "例外列表（%@）";
 "exclusions.empty" = "还没有添加应用";
 "exclusions.examples" = "可以添加远程桌面、演示或全屏游戏，避免滚动时意外切走。";
-"exclusions.choose" = "选择应用…";
+"exclusions.choose" = "添加应用…";
 "exclusions.choose_title" = "选择要跳过切换的应用";
 "exclusions.choose_confirm" = "添加";
 "exclusions.remove" = "从例外列表移除 %@";

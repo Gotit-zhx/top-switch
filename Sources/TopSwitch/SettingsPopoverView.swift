@@ -52,7 +52,7 @@ struct SettingsPopoverView: View {
         }
         .padding(.horizontal, 6)
         .padding(.bottom, 6)
-        .frame(width: 296)
+        .frame(width: 320)
         .background {
             if display.reduceTransparency { Color(nsColor: .windowBackgroundColor) }
         }
@@ -143,6 +143,7 @@ struct SettingsPopoverView: View {
                     appState.openPermissionOnboarding()
                 }
                 .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 .controlSize(.small)
             } else {
                 if status == .stopped {

@@ -101,7 +101,7 @@ make install
 ## Quick Start
 
 1. Open **TopSwitch** from Applications or Spotlight.
-2. When the setup window appears, click **Open System Settings** and enable **TopSwitch** under **Accessibility** (or drag the app icon into the list). You can also choose **Not Now** and return to setup through the menu bar or Settings.
+2. Click **Open System Settings** and enable **TopSwitch** under **Privacy & Security → Device Control and Data Access**. On older versions of macOS, choose **Accessibility**. If TopSwitch is missing, drag its icon from the setup window into the list. You can also choose **Not Now** and return through the menu bar or Settings.
 3. Move your pointer to the top menu bar and scroll.
 
 | Action | How |

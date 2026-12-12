@@ -12,13 +12,19 @@ tests=Tests/Experience
 # 同文件扩展仅用于测试私有回调。产品的源代码、可见性和构建目标均不变。
 cat "$tests/EventProbe.swift" >> "$package/Sources/TopSwitchCore/EventTapService.swift"
 cat "$tests/RecorderProbe.swift" >> "$app/ShortcutRecorderComponents.swift"
+cat "$tests/ContextMenuProbe.swift" >> "$app/AppDelegate.swift"
 echo 'extension SettingsWindowView { var qaSensitivitySection: some View { sensitivitySection } }' >> "$app/SettingsWindowView.swift"
 cp "$tests/"*Scenarios.swift "$tests/main.swift" "$app/"
 args=(--package-path "$package" "${sdk_args[@]}")
 if [[ "${TOPSWITCH_QA_UNIVERSAL:-0}" == "1" ]]; then
     args+=(-c release --arch arm64 --arch x86_64)
 fi
-swift build "${args[@]}" --product TopSwitch
+# 让离屏测试的通用页也包含真实版本行，不复用正式应用的标识或偏好。
+info="$package/Preview.plist"
+plutil -create xml1 "$info"
+plutil -insert CFBundleShortVersionString -string "$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)" "$info"
+swift build "${args[@]}" --product TopSwitch \
+    -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker "$info"
 bin="$(swift build "${args[@]}" --show-bin-path)"
 verify_linked_sdk "$bin/TopSwitch"
 swift scripts/generate_icon.swift "$bin/AppIcon.icns" --variants

@@ -216,10 +216,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         appMenu.addItem(withTitle: L10n.string("menu.settings"),
                         action: #selector(menuOpenSettingsWindow), keyEquivalent: ",").target = self
         appMenu.addItem(.separator())
+        let services = NSMenu(title: L10n.string("menu.services"))
+        appMenu.addItem(withTitle: services.title, action: nil, keyEquivalent: "").submenu = services
+        NSApp.servicesMenu = services
+        appMenu.addItem(.separator())
         appMenu.addItem(withTitle: L10n.string("menu.hide"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        appMenu.addItem(withTitle: L10n.string("menu.hide_others"),
-                        action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
-            .keyEquivalentModifierMask = [.command, .option]
+        let hideOthers = appMenu.addItem(withTitle: L10n.string("menu.hide_others"),
+                                         action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
+        hideOthers.keyEquivalentModifierMask = [.command, .option]
         appMenu.addItem(withTitle: L10n.string("menu.show_all"),
                         action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
@@ -228,15 +232,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
 
+        // Route editing shortcuts through the responder chain, including the search field editor.
+        let edit = NSMenu(title: L10n.string("menu.edit"))
+        edit.addItem(withTitle: L10n.string("menu.undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = edit.addItem(withTitle: L10n.string("menu.redo"), action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        edit.addItem(.separator())
+        edit.addItem(withTitle: L10n.string("menu.cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L10n.string("menu.copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L10n.string("menu.paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L10n.string("menu.select_all"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let editMenuItem = NSMenuItem()
+        editMenuItem.submenu = edit
+        mainMenu.addItem(editMenuItem)
+
         let windowMenuItem = NSMenuItem()
         let windowMenu = NSMenu(title: L10n.string("menu.window"))
-        windowMenu.addItem(
-            NSMenuItem(
-                title: L10n.string("menu.close_window"),
-                action: #selector(NSWindow.performClose(_:)),
-                keyEquivalent: "w"
-            )
-        )
+        windowMenu.addItem(withTitle: L10n.string("menu.close_window"),
+                           action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: L10n.string("menu.minimize"),
+                           action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         windowMenuItem.submenu = windowMenu
         mainMenu.addItem(windowMenuItem)
 
@@ -271,10 +286,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                     self.syncGlobalHotKey(enabled: self.settings.enableSettingsHotKey, hotKey: self.settings.settingsHotKey)
                 }
             }
-            created.onRetryService = { [weak self] in
-                self?.pollAccessibilityStatus()
-                self?.eventTapService.ensureHealthyAndPrioritized(forceReinstall: true)
-            }
+            created.onRetryService = { [weak self] in self?.menuRetry() }
             created.shortcutRecorder.tryRegisterSettingsHotKey = { [weak self] combo in
                 self?.ensureHotKeyMonitor().start(hotKey: combo) ?? false
             }
@@ -301,6 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         let controller = permissionOnboarding ?? {
             let created = PermissionOnboardingController()
             created.onTryGestures = { [weak self] in self?.showSettingsWindow(tab: .sensitivity) }
+            created.onAuthorizationRevoked = { [weak self] in self?.pollAccessibilityStatus() }
             created.onCompletedAuthorization = { [weak self] in
                 guard let self = self else { return }
                 if self.pendingOpenSettingsAfterAuth {
@@ -419,6 +432,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     private func setStatusFlags(trusted: Bool, running: Bool) {
+        if !trusted && isAccessibilityTrusted { permissionOnboarding?.handleAuthorizationRevoked() }
         isAccessibilityTrusted = trusted
         isEventTapRunning = running
         appState?.isAccessibilityTrusted = trusted
@@ -479,10 +493,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = item.button {
-            button.image = StatusItemIcon.active.image
             button.setAccessibilityLabel(L10n.string("app.name"))
             button.imagePosition = .imageOnly
-            button.toolTip = L10n.string("status_item.tooltip")
             button.target = self
             button.action = #selector(handleStatusItemClick(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -569,6 +581,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     func showSettingsWindow(tab: SettingsTab? = nil) {
+        pendingOpenSettingsAfterAuth = false
+        permissionOnboarding?.closeAll()
+        permissionOnboarding = nil
         let sourceID = tab == .checks && popover != nil ? appState?.displays.first?.id : nil
         closeAndReleasePopover()
 
@@ -813,7 +828,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         }
         let image = status.menuBarIcon.image
         if button.image !== image { button.image = image }
-        button.toolTip = status == .active ? L10n.string("status_item.tooltip") : "TopSwitch — " + label
+        button.toolTip = L10n.string("app.name") + " — " + label
         button.setAccessibilityValue(label)
     }
 
@@ -863,19 +878,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private func showContextMenu() {
         guard let item = statusItem, let button = item.button else { return }
         pollAccessibilityStatus()
-        let menu = NSMenu()
+        let menu = makeContextMenu()
+        item.menu = menu
+        button.performClick(nil)
+        item.menu = nil
+    }
 
-        let settingsItem = NSMenuItem(title: L10n.string("menu.open_settings"), action: #selector(menuOpenSettingsWindow), keyEquivalent: ",")
-        settingsItem.target = self
-        settingsItem.image = NSImage(systemSymbolName: SettingsTab.general.symbol, accessibilityDescription: nil)
-        menu.addItem(settingsItem)
+    private func makeContextMenu() -> NSMenu {
+        let menu = NSMenu()
+        @discardableResult
+        func command(_ title: String, _ symbol: String, _ action: Selector, key: String = "") -> NSMenuItem {
+            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+            item.target = self
+            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+            return item
+        }
+
+        if !isAccessibilityTrusted {
+            command(L10n.string("menu.grant_accessibility"), "lock.open", #selector(menuOpenAccessibility))
+        } else if SwitchingStatus(config: settings.configSnapshot(), trusted: true, running: isEventTapRunning,
+                                  session: session) == .stopped {
+            command(L10n.string("action.retry_service"), "arrow.clockwise", #selector(menuRetry))
+        }
+        command(L10n.string(settings.isEnabled ? "menu.pause" : "menu.resume"),
+                settings.isEnabled ? "pause.circle" : "play.circle", #selector(menuToggleEnabled))
         menu.addItem(.separator())
 
         if let pause = session.pauseLabels(trusted: isAccessibilityTrusted, config: settings.configSnapshot()) {
-            let resume = NSMenuItem(title: pause.action, action: #selector(resumeTemporaryPause), keyEquivalent: "")
-            resume.target = self
-            resume.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
-            menu.addItem(resume)
+            command(pause.action, "timer", #selector(resumeTemporaryPause))
         } else if settings.isEnabled {
             let pauseMenu = NSMenu()
             for duration in SwitchingSession.durations {
@@ -889,44 +919,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             item.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
             item.submenu = pauseMenu
         }
-
         if let action = session.exclusions.menuAction {
-            let item = NSMenuItem(title: action.title, action: #selector(menuChangeException(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = action
-            item.image = NSImage(systemSymbolName: action.remove ? SettingsTab.exclusions.symbol : "plus.circle",
-                                 accessibilityDescription: nil)
-            menu.addItem(item)
+            command(action.title, action.remove ? SettingsTab.exclusions.symbol : "plus.circle",
+                    #selector(menuChangeException(_:))).representedObject = action
         }
-
-        let toggleTitle = settings.isEnabled
-            ? L10n.string("menu.pause_switching")
-            : L10n.string("menu.resume_switching")
-        let toggleItem = NSMenuItem(title: toggleTitle, action: #selector(menuToggleEnabled), keyEquivalent: "")
-        toggleItem.target = self
-        toggleItem.image = NSImage(systemSymbolName: settings.isEnabled ? "pause.circle" : "play.circle",
-                                   accessibilityDescription: nil)
-        menu.addItem(toggleItem)
+        command(L10n.string("exclusions.manage"), SettingsTab.exclusions.symbol, #selector(menuOpenExclusions))
 
         menu.addItem(.separator())
-
-        if !isAccessibilityTrusted {
-            let permItem = NSMenuItem(title: L10n.string("menu.grant_accessibility"), action: #selector(menuOpenAccessibility), keyEquivalent: "")
-            permItem.target = self
-            permItem.image = NSImage(systemSymbolName: "lock.open", accessibilityDescription: nil)
-            menu.addItem(permItem)
-            menu.addItem(.separator())
-        }
-
-        let quitItem = NSMenuItem(title: L10n.string("action.quit_app"), action: #selector(menuQuit), keyEquivalent: "q")
-        quitItem.target = self
-        quitItem.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
-        menu.addItem(quitItem)
-
-        item.menu = menu
-        button.performClick(nil)
-        item.menu = nil
+        command(L10n.string("menu.settings"), "gearshape", #selector(menuOpenSettingsWindow), key: ",")
+        command(L10n.string("action.quit_app"), "power", #selector(menuQuit), key: "q")
+        return menu
     }
+
+    @objc private func menuRetry() {
+        pollAccessibilityStatus()
+        eventTapService.ensureHealthyAndPrioritized(forceReinstall: true)
+    }
+
+    @objc private func menuOpenExclusions() { showSettingsWindow(tab: .exclusions) }
 
     @objc private func menuOpenSettingsWindow() {
         showSettingsWindow()

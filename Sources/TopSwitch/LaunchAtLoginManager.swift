@@ -9,7 +9,7 @@ final class LaunchAtLoginManager: ObservableObject {
     @Published private(set) var status: SMAppService.Status = .notRegistered
     @Published private var failure: String?
 
-    var isEnabled: Bool { status == .enabled }
+    var isRequested: Bool { status == .enabled || requiresApproval }
     var requiresApproval: Bool { status == .requiresApproval }
     var lastErrorMessage: String? {
         failure.map { L10n.format("general.launch_at_login.error", $0) }
@@ -34,12 +34,11 @@ final class LaunchAtLoginManager: ObservableObject {
     func setEnabled(_ enable: Bool) {
         failure = nil
         refreshStatus()
+        guard enable != isRequested else { return }
         do {
-            if enable && requiresApproval {
-                openLoginItems()
-            } else if enable && !isEnabled {
+            if enable {
                 try SMAppService.mainApp.register()
-            } else if !enable && isEnabled {
+            } else {
                 try SMAppService.mainApp.unregister()
             }
             refreshStatus()

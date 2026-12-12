@@ -81,23 +81,17 @@ private struct DraggableAppBundleIconView: NSViewRepresentable {
     }
 }
 
-/// 原生窗口毛玻璃背景（NSVisualEffectView）
-struct VisualEffectSurfaceView: NSViewRepresentable {
-    let material: NSVisualEffectView.Material
-    let blendingMode: NSVisualEffectView.BlendingMode
-
+/// 较早的系统需要提供窗口背景，新版系统由窗口自身绘制材质。
+private struct PermissionWindowBackground: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
-        view.material = material
-        view.blendingMode = blendingMode
+        view.material = .underWindowBackground
+        view.blendingMode = .behindWindow
         view.state = .followsWindowActiveState
         return view
     }
 
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-        nsView.material = material
-        nsView.blendingMode = blendingMode
-    }
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
 
 @MainActor
@@ -126,14 +120,6 @@ struct PermissionSheetView: View {
 
     var body: some View {
         ZStack {
-            if display.reduceTransparency {
-                Color(nsColor: .windowBackgroundColor)
-            } else if #available(macOS 26, *) {
-                // The new window already provides the native background. Don't stack materials.
-                Color.clear
-            } else {
-                VisualEffectSurfaceView(material: .underWindowBackground, blendingMode: .behindWindow)
-            }
             if viewModel.isAuthorized {
                 VStack(spacing: 12) {
                     Image(systemName: "checkmark.circle.fill")
@@ -146,7 +132,17 @@ struct PermissionSheetView: View {
                 instructions
             }
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: Self.size.width)
+        .frame(minHeight: Self.size.height)
+        .background {
+            if display.reduceTransparency {
+                Color(nsColor: .windowBackgroundColor)
+            } else if #available(macOS 26, *) {
+                Color.clear
+            } else {
+                PermissionWindowBackground()
+            }
+        }
         .animation(display.reduceMotion ? nil : .easeInOut(duration: 0.16), value: viewModel.isAuthorized)
     }
 
@@ -174,10 +170,11 @@ struct PermissionSheetView: View {
             Text(L10n.string("onboarding.title"))
                 .font(.title2.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
+                .accessibilitySortPriority(1)
             Text(L10n.string("onboarding.purpose"))
                 .font(.body)
                 .padding(.top, 8)
-            Text(L10n.string("onboarding.steps"))
+            Text(authorizationSteps)
                 .font(.callout)
                 .foregroundStyle(display.highContrast ? Color.primary : Color.secondary)
                 .padding(.top, 6)
@@ -196,7 +193,14 @@ struct PermissionSheetView: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 28)
-        .padding(.top, 12)
+        .padding(.top, 28)
+        .padding(.bottom, 16)
+    }
+
+    // macOS 27 renamed the Accessibility pane without changing its deep link.
+    private var authorizationSteps: String {
+        if #available(macOS 27, *) { return L10n.string("onboarding.steps.device_access") }
+        return L10n.string("onboarding.steps")
     }
 
     @ViewBuilder private var openSettingsButton: some View {
@@ -225,6 +229,7 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
 
     var onTryGestures: (() -> Void)?
     var onCompletedAuthorization: (() -> Void)?
+    var onAuthorizationRevoked: (() -> Void)?
     var onDidClose: (() -> Void)?
 
     override init() {
@@ -248,35 +253,66 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
 
     func showWelcome() {
         autoCloseWorkItem?.cancel()
+        if EventTapService.isAccessibilityTrusted() {
+            closeAll()
+            onCompletedAuthorization?()
+            onDidClose?()
+            return
+        }
         viewModel.isAuthorized = false
 
         ensureWindow()
         guard let window = permissionWindow else { return }
         window.level = .normal
-        window.center()
+        if !isShowingAnyUI { window.center() }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
-        if EventTapService.isAccessibilityTrusted() {
-            handleAuthorizationGranted()
-        }
     }
 
     func handleAuthorizationGranted() {
         guard !viewModel.isAuthorized else { return }
         viewModel.isAuthorized = true
 
-        guard isShowingAnyUI else { return }
+        guard isShowingAnyUI else {
+            closeAll()
+            onDidClose?()
+            return
+        }
+        // 成功状态会自动关闭，主动通知 VoiceOver，以免错过短暂的文字反馈。
+        NSAccessibility.post(
+            element: NSApplication.shared,
+            notification: .announcementRequested,
+            userInfo: [
+                .announcement: L10n.string("onboarding.authorized"),
+                .priority: NSAccessibilityPriorityLevel.high.rawValue
+            ]
+        )
 
         autoCloseWorkItem?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self = self else { return }
+            // 成功提示期间可能已撤权，系统通知和后台检查都可能晚于关窗。
+            guard EventTapService.isAccessibilityTrusted() else {
+                self.handleAuthorizationRevoked()
+                self.onAuthorizationRevoked?()
+                return
+            }
+            // 用户在成功提示期间隐藏应用时，不要再次把设置带到前台。
+            let shouldContinue = self.isShowingAnyUI
             self.releaseWindow()
-            self.onCompletedAuthorization?()
+            if shouldContinue { self.onCompletedAuthorization?() }
             self.onDidClose?()
         }
         autoCloseWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.85, execute: work)
+    }
+
+    func handleAuthorizationRevoked() {
+        guard viewModel.isAuthorized else { return }
+        autoCloseWorkItem?.cancel()
+        autoCloseWorkItem = nil
+        viewModel.isAuthorized = false
     }
 
     func closeAll() {
@@ -321,17 +357,22 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden = true
         window.contentViewController = hosting
-        window.center()
+        window.setContentSize(hosting.view.fittingSize)
         self.permissionWindow = window
     }
 
     private func openSystemSettingsAndDock() {
-        if EventTapService.requestAccessibilityPrompt() {
+        if EventTapService.isAccessibilityTrusted() {
             handleAuthorizationGranted()
             return
         }
+        permissionWindow?.level = .normal
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"),
-              NSWorkspace.shared.open(url) else { return }
+              NSWorkspace.shared.open(url) else {
+            // 直接跳转不可用时，用户可按窗口内的说明手动进入。
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app"))
+            return
+        }
 
         // 等系统设置就绪再靠边放置。若屏幕空间不足，避免浮窗遮住授权开关。
         for delay in [0.35, 0.90] {
@@ -342,18 +383,20 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
     }
 
     private func dockWindowNearSystemSettings() {
-        guard let window = permissionWindow, window.isVisible else { return }
+        guard let window = permissionWindow, window.isVisible, !viewModel.isAuthorized else { return }
         let windowSize = window.frame.size
 
         if let settingsRect = findSystemSettingsWindowCocoaRect(),
-           let screen = NSScreen.screens.first(where: { $0.frame.intersects(settingsRect) }) ?? NSScreen.main {
+           let screen = NSScreen.screens.first(where: {
+               $0.frame.contains(CGPoint(x: settingsRect.midX, y: settingsRect.midY))
+           }) {
             let visible = screen.visibleFrame
             let gap: CGFloat = 14
             var originX = settingsRect.minX - windowSize.width - gap
             if originX < visible.minX + 10 {
                 originX = settingsRect.maxX + gap
             }
-            guard originX + windowSize.width <= visible.maxX - 10 else {
+            guard originX + windowSize.width <= visible.maxX - 10, visible.height >= windowSize.height + 32 else {
                 window.level = .normal
                 return
             }
@@ -370,6 +413,7 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
 
     private func findSystemSettingsWindowCocoaRect() -> CGRect? {
         guard let primaryHeight = NSScreen.screens.first?.frame.height,
+              let settings = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.systempreferences").first,
               let infoList = CGWindowListCopyWindowInfo(
                   [.optionOnScreenOnly, .excludeDesktopElements],
                   kCGNullWindowID
@@ -379,8 +423,7 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
 
         for info in infoList {
             guard let layer = info[kCGWindowLayer as String] as? Int, layer == 0,
-                  let owner = info[kCGWindowOwnerName as String] as? String,
-                  (owner == "System Settings" || owner == "系统设置" || owner == "System Preferences" || owner == "系统偏好设置"),
+                  info[kCGWindowOwnerPID as String] as? pid_t == settings.processIdentifier,
                   let boundsDict = info[kCGWindowBounds as String] as? NSDictionary,
                   let quartzRect = CGRect(dictionaryRepresentation: boundsDict),
                   quartzRect.width >= 300, quartzRect.height >= 200 else {

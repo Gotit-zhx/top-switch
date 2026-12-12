@@ -116,7 +116,8 @@ enum SwitchingStatus {
 
     var menuBarIcon: StatusItemIcon {
         switch self {
-        case .needsPermission, .stopped, .conflict, .spaceIssue: return .attention
+        case .needsPermission: return .permissionNeeded
+        case .stopped, .conflict, .spaceIssue: return .attention
         case .paused, .noActions, .timedPause, .excluded: return .paused
         case .active, .appsOnly, .spacesOnly, .checking, .singleSpace: return .active
         }

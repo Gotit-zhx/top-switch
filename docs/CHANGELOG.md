@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-13
+
+- 菜单栏卡片与 DockFlip 采用相同的布局。锁形图标表示需要授权，感叹号表示需要检查。右键菜单优先显示授权或重试操作，并保留临时暂停与应用例外。
+- 通用设置按相同顺序显示语言、登录项、菜单栏和程序坞图标。开启图标开关表示显示，已有的显隐偏好保持不变。等待批准的登录项可以直接取消。
+- 首次使用可先试滑。按回车直接打开辅助功能设置，按 Esc 稍后处理。应用不在系统列表时，可以拖入引导窗里的图标或点「+」添加。
+- macOS 27 的引导会指向「设备控制和数据访问」。若在成功提示期间撤回权限，窗口会恢复授权说明。
+- 调整快捷键录制、应用例外和重置确认。保留现有快捷键，默认使用 `⌃⌥⌘,` 打开设置。
+
+TopSwitch and DockFlip now share the same menu bar controls, General settings and permission guide. Your existing preferences and shortcuts are preserved.
+
+支持 macOS 13 及以上版本的 Apple Silicon 和 Intel Mac。请先退出旧版。Homebrew 用户可运行 `brew upgrade --cask topswitch`。安装包使用项目自签名证书，未经 Apple 公证。
+
 ## [1.2.0] - 2026-12-12
 
 **TopSwitch 1.2.0 支持 macOS 13 及更高版本，兼容 Apple Silicon 和 Intel。** 在 macOS 26 及更新系统中，工具栏、弹出层和控件跟随 Liquid Glass。首次打开可以先试滑，再决定是否授权。

@@ -380,43 +380,49 @@ struct ShortcutRecorderButton: View {
     let isRecording: Bool
     let recordingHint: String
     let onTap: () -> Void
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         Button(action: onTap) {
-            Group {
+            HStack(spacing: 6) {
                 if isRecording {
-                    Label(recordingHint, systemImage: "record.circle")
+                    Text(recordingHint)
+                    Image(systemName: "escape")
+                        .accessibilityHidden(true)
                 } else if keys.isEmpty {
                     Text(placeholder)
                 } else {
-                    Text(keys.joined(separator: " ")).fontWeight(.medium)
+                    Text(verbatim: keys.joined())
+                        .font(.body.monospacedDigit())
+                        .lineLimit(1)
                 }
             }
-            .frame(minWidth: 90)
+            .frame(minWidth: 120)
             .fixedSize()
         }
         .buttonStyle(.bordered)
-        .overlay {
-            if isRecording {
-                Capsule().strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2)
-                    .allowsHitTesting(false)
-            }
-        }
+        .controlSize(.regular)
+        .tint(isRecording && contrast != .increased ? Color.accentColor : nil)
     }
 }
 
 struct ShortcutFeedbackBanner: View {
     let result: ShortcutConflictResult
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var body: some View {
         if let message = result.message, result.severity != .none {
-            Label {
-                Text(message).fixedSize(horizontal: false, vertical: true)
-            } icon: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: result.severity == .blocking ? "exclamationmark.triangle.fill" : "info.circle.fill")
-                    .foregroundStyle(result.severity == .blocking ? Color.red : .orange)
+                    .foregroundStyle(contrast == .increased ? Color.primary : (result.severity == .blocking ? .red : .orange))
+                    .accessibilityHidden(true)
+                Text(message)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .font(.callout)
+            .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
         }
     }
 }

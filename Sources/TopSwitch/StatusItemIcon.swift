@@ -2,18 +2,20 @@ import AppKit
 
 /// Status items are masks. AppKit supplies the ink for the current menu bar and highlight.
 enum StatusItemIcon: CaseIterable {
-    case active, paused, attention
+    case active, paused, permissionNeeded, attention
 
     var image: NSImage {
         switch self {
         case .active: return Self.activeImage
         case .paused: return Self.pausedImage
+        case .permissionNeeded: return Self.permissionImage
         case .attention: return Self.attentionImage
         }
     }
 
     private static let activeImage = active.makeImage()
     private static let pausedImage = paused.makeImage()
+    private static let permissionImage = permissionNeeded.makeImage()
     private static let attentionImage = attention.makeImage()
 
     private func makeImage() -> NSImage {
@@ -23,13 +25,13 @@ enum StatusItemIcon: CaseIterable {
             defer { context.restoreGState() }
             context.setFillColor(NSColor.black.cgColor)
             context.setStrokeColor(NSColor.black.cgColor)
-            context.setLineWidth(1.65)
+            context.setLineWidth(1.85)
             context.setLineJoin(.round)
             context.setLineCap(.round)
             for sign: CGFloat in [-1, 1] {
-                context.move(to: CGPoint(x: 11 + 6.6 * sign, y: 12.2))
-                context.addLine(to: CGPoint(x: 11 + 9.7 * sign, y: 9))
-                context.addLine(to: CGPoint(x: 11 + 6.6 * sign, y: 5.8))
+                context.move(to: CGPoint(x: 11 + 6.75 * sign, y: 12.25))
+                context.addLine(to: CGPoint(x: 11 + 9.5 * sign, y: 9))
+                context.addLine(to: CGPoint(x: 11 + 6.75 * sign, y: 5.75))
             }
             context.strokePath()
 
@@ -43,11 +45,16 @@ enum StatusItemIcon: CaseIterable {
                 capsule(7, 2, 8, 14)
                 for y: CGFloat in [5.4, 8.4, 11.4] { capsule(9, y, 4, 1.2) }
             case .paused:
-                capsule(7.5, 3.5, 2.5, 11)
-                capsule(12, 3.5, 2.5, 11)
+                capsule(7.2, 3.5, 2.8, 11)
+                capsule(12, 3.5, 2.8, 11)
+            case .permissionNeeded:
+                capsule(8.5, 7, 5, 7)
+                context.strokePath()
+                context.addPath(CGPath(roundedRect: CGRect(x: 7, y: 3, width: 8, height: 7),
+                                       cornerWidth: 1.6, cornerHeight: 1.6, transform: nil))
             case .attention:
-                capsule(9.8, 7, 2.4, 9)
-                capsule(9.7, 2.5, 2.6, 2.6)
+                capsule(9.5, 7, 3, 9)
+                capsule(9.5, 2.5, 3, 3)
             }
             context.fillPath(using: .evenOdd)
             return true

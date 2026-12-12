@@ -204,8 +204,6 @@ struct AppExclusionsSection: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(16)
-            } else {
-                chooseButton
             }
             if let key = model.feedbackKey {
                 Label(L10n.string(key), systemImage: "info.circle")
@@ -231,7 +229,11 @@ struct AppExclusionsSection: View {
             }
         } header: {
             if !model.applications.isEmpty {
-                Text(L10n.format("exclusions.list", String(model.applications.count)))
+                HStack {
+                    Text(L10n.format("exclusions.list", String(model.applications.count)))
+                    Spacer()
+                    chooseButton
+                }
             }
         } footer: {
             Label(L10n.string("exclusions.privacy"), systemImage: "lock")
@@ -245,6 +247,8 @@ struct AppExclusionsSection: View {
         Button(action: chooseApplications) {
             Label(L10n.string("exclusions.choose"), systemImage: "plus")
         }
+        .keyboardShortcut("n", modifiers: .command)
+        .buttonStyle(.bordered)
     }
 
     private func appLabel(_ app: AppExclusions.Application, recent: Bool, showIdentifier: Bool) -> some View {
@@ -252,6 +256,7 @@ struct AppExclusionsSection: View {
             ExclusionIcon(app: app)
             VStack(alignment: .leading, spacing: 2) {
                 Text(app.name)
+                    .font(.body.weight(.medium))
                     .lineLimit(2)
                     .truncationMode(.middle)
                 if recent {

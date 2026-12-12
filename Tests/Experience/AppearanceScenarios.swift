@@ -94,7 +94,7 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
               item.label == tab.toolbarTitle && item.toolTip == tab.title && item.image?.accessibilityDescription == tab.title
           })
     let icons = StatusItemIcon.allCases
-    check("H06 三种菜单栏状态使用相同尺寸的可着色模板", icons.count == 3 &&
+    check("H06 四种菜单栏状态使用相同尺寸的可着色模板", icons.count == 4 &&
           icons.allSatisfy { $0.image.isTemplate && $0.image.size == CGSize(width: 22, height: 18) })
     for scale in [1, 2] {
         let masks = icons.compactMap { statusMask($0, scale: scale) }
@@ -180,6 +180,16 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
     performKeys(PermissionSheetView(viewModel: permission), [("\r", 36, []), ("\u{001b}", 53, [])])
     check("H17 引导回车和 Esc 分别执行一次", authorize == 1 && dismiss == 1)
 
+    state.isAccessibilityTrusted = false
+    state.onOpenPermissionOnboarding = { authorize += 1 }
+    performKeys(card, [("\r", 36, [])])
+    check("H23 未授权卡片按回车进入授权引导", authorize == 2)
+    check("H24 菜单栏卡片与权限引导使用系列统一宽度", ["zh-Hans", "en"].allSatisfy { language in
+        settings.appLanguage = language
+        let sheet = NSHostingView(rootView: PermissionSheetView(viewModel: permission)).fittingSize
+        return sheet.width == 408 && sheet.height >= 336 && NSHostingView(rootView: card).fittingSize.width == 320
+    })
+
     window.contentViewController = nil
     state.navigation.selectedTab = .general
     let compact = window.frame.size
@@ -198,6 +208,7 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
           [SwitchingStatus.active, .spacesOnly, .appsOnly, .checking].allSatisfy { $0.menuBarIcon == .active })
     check("H21 手动、计时、例外和两项全关均显示暂停符号",
           [SwitchingStatus.paused, .timedPause, .excluded, .noActions].allSatisfy { $0.menuBarIcon == .paused })
-    check("H22 未授权、监听失败和按键冲突均显示提醒符号",
-          [SwitchingStatus.needsPermission, .stopped, .conflict].allSatisfy { $0.menuBarIcon == .attention })
+    check("H22 未授权显示锁，监听失败、按键冲突和桌面异常显示提醒符号",
+          SwitchingStatus.needsPermission.menuBarIcon == .permissionNeeded &&
+          [SwitchingStatus.stopped, .conflict, .spaceIssue].allSatisfy { $0.menuBarIcon == .attention })
 }

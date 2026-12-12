@@ -169,6 +169,16 @@ func renderInterfaceScenarios(at directory: URL) throws {
     let enhanced = InterfaceDisplay(highContrast: true, reduceTransparency: true, reduceMotion: true)
     let running = SettingsPopoverView(appState: state, settings: settings, launchAtLogin: login)
     try capture(IconComparison(), "V11-icons")
+    let templates = HStack(spacing: 0) {
+        ForEach(StatusItemIcon.allCases, id: \.self) { item in
+            Image(nsImage: item.image).renderingMode(.template).frame(width: 40, height: 32)
+        }
+    }.background(Color(nsColor: .windowBackgroundColor))
+    for dark in [false, true] {
+        let appearance = dark ? "dark" : "light"
+        try capture(templates, "V11-templates-\(appearance)", dark: dark)
+        try page(.general, "V11-general-\(appearance)", dark: dark)
+    }
     try capture(running.background(Color(nsColor: .windowBackgroundColor)), "V11-menu-light")
     try capture(running.background(Color(nsColor: .windowBackgroundColor)), "V11-menu-dark", dark: true)
     try capture(running.environment(\.interfaceDisplay, enhanced), "V11-contrast-light")
@@ -186,6 +196,10 @@ func renderInterfaceScenarios(at directory: URL) throws {
     let onboarding = PermissionOnboardingViewModel()
     let guide = PermissionSheetView(viewModel: onboarding).background(Color(nsColor: .windowBackgroundColor))
     try capture(guide, "V03-permission")
+    try capture(guide, "V03-permission-dark", dark: true)
+    settings.appLanguage = "en"
+    try capture(guide, "V03-permission-en")
+    settings.appLanguage = "zh-Hans"
     try capture(PermissionSheetView(viewModel: onboarding).environment(\.interfaceDisplay, enhanced),
                 "V11-onboarding-dark", dark: true)
     onboarding.isAuthorized = true
