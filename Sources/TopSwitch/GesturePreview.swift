@@ -37,7 +37,7 @@ final class GesturePreviewSession: ObservableObject {
         steps = 0
     }
 
-    func receive(_ event: NSEvent, config: RecognizerConfig) {
+    func receive(_ event: NSEvent, config: RecognizerConfig, at now: TimeInterval = monotonicUptimeSeconds()) {
         guard event.type == .scrollWheel else { return }
         let cg = event.cgEvent
         // 离散滚轮的 AppKit 增量以行计，优先沿用监听服务的点数与双轴回退顺序。
@@ -45,7 +45,7 @@ final class GesturePreviewSession: ObservableObject {
         let y = cg?.getDoubleValueField(.scrollWheelEventPointDeltaAxis1) ?? 0
         let hasPoints = max(abs(x), abs(y)) > 0.0001
         let sample = ScrollSample(
-            timestamp: event.timestamp,
+            timestamp: now,
             scrollingDeltaX: hasPoints ? x : cg?.getDoubleValueField(.scrollWheelEventDeltaAxis2) ?? event.scrollingDeltaX,
             scrollingDeltaY: hasPoints ? y : cg?.getDoubleValueField(.scrollWheelEventDeltaAxis1) ?? event.scrollingDeltaY,
             fixedPtDeltaX: cg?.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2) ?? 0,

@@ -120,6 +120,8 @@ public final class ScrollGestureRecognizer {
 
     /// 无相位连续滚轮流的两次手势空闲重置间隔
     private let phaselessResetGap: TimeInterval = 0.30
+    /// 有相位的手势允许中途停顿。仅在长时间没有任何帧、又只收到 changed 时推断新起手。
+    private let phasedResetGap: TimeInterval = 0.80
     /// 收到物理离散滚轮后，抑制平滑工具派生无相位回声的窗口期
     private let discreteToPhaselessEchoWindow: TimeInterval = 0.65
     /// 滚轮/无相位平滑流切换桌面后的反向微弱回弹抑制窗口
@@ -151,6 +153,11 @@ public final class ScrollGestureRecognizer {
         return gesture.target == .passThrough && !gesture.ended
     }
 
+    /// 窗口内快速透传时也保留最近活动时间，避免长滑动进入菜单栏时被误判为新手势。
+    func noteOutsideScroll(at timestamp: TimeInterval) {
+        if isTrackingOutsideMenuBarGesture { gesture?.lastTimestamp = timestamp }
+    }
+
     public func reset() {
         gesture = nil
         lastSwitchTimestamp = -.infinity
@@ -173,7 +180,7 @@ public final class ScrollGestureRecognizer {
     }
 
     public func resetAppSwitchState() {
-        // 保留本次手势的边界，直至抬手、新起手或无相位滚动出现空闲间隔。
+        // 保留本次手势的边界，直至抬手、新起手或滚动出现空闲间隔。
         if gesture?.target == .app { gesture?.target = .suppressed }
         lastAppStepTimestamp = -.infinity
     }
@@ -373,7 +380,9 @@ public final class ScrollGestureRecognizer {
 
         // 只允许有起点的合成平滑滚轮通过惯性补触发。丢失 began 的驱动仍可从 changed 起手。
         if !momentum && (began || phaseless || sample.phaseRaw & PhaseMask.changed != 0) {
-            let idle = phaseless && sample.timestamp - (gesture?.lastTimestamp ?? -.infinity) > phaselessResetGap
+            let gap = sample.timestamp - (gesture?.lastTimestamp ?? -.infinity)
+            let idle = (phaseless && gap > phaselessResetGap)
+                || (sample.phaseRaw == PhaseMask.changed && gap > phasedResetGap)
             if began || idle || gesture == nil || gesture?.ended == true {
                 let eligible = sample.isInMenuBar || sample.isAppSwitchSessionActive
                 gesture = Gesture(target: eligible ? target : .passThrough,

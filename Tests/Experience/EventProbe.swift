@@ -536,5 +536,15 @@ extension EventTapService {
             expect("E52 栏外帧去重保留最近 64 帧，乱序有效，过期不误吞", r, ["left@50,10"],
                    also: recent && older && !expired)
         }
+        do {
+            let r = Replay()
+            // 让起手时间早于空闲阈值，后续窗口内的 changed 会进入快速透传路径。
+            let start = ScrollSample(timestamp: 0, scrollingDeltaY: 5, isContinuous: true,
+                                     phaseRaw: 1, isInMenuBar: false)
+            _ = r.tap.recognizer.process(start, config: r.settings.configSnapshot())
+            let outside = r.scroll(y: 120, phase: .changed)
+            let entering = r.scroll(phase: .changed)
+            expect("E53 长时间窗口滚动进入菜单栏，快速透传也保留手势归属", r, [], also: outside && entering)
+        }
     }
 }

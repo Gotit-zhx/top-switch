@@ -4,6 +4,12 @@ import CoreGraphics
 import Darwin
 import Foundation
 
+/// 全局监听与练习区均以接收滚动时的单调时钟计时，单位为秒。
+@inline(__always)
+package func monotonicUptimeSeconds() -> TimeInterval {
+    TimeInterval(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) / 1_000_000_000.0
+}
+
 /// 系统事件监听链路中的单个 Tap 描述（纯值类型，便于单元测试）
 public struct EventTapDescriptor: Equatable, Sendable {
     public let tappingProcess: pid_t
@@ -1028,6 +1034,7 @@ public final class EventTapService {
 
     private func handleScrollWheel(_ event: CGEvent, hidTimestamp: CGEventTimestamp = 0) -> Unmanaged<CGEvent>? {
         let location = event.location
+        let isContinuous = event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
 
         // 在同一临界区记录主监听时间戳和读取手势状态。提前透传的帧也要去重。
         stateLock.lock()
@@ -1041,9 +1048,10 @@ public final class EventTapService {
         let sessionActive = appSwitchSessionActive
         let trackingMenuBar = recognizer.hasActiveMenuBarTracking
         let trackingOutside = recognizer.isTrackingOutsideMenuBarGesture
+        if isContinuous && !inMenuBar && !sessionActive && trackingOutside {
+            recognizer.noteOutsideScroll(at: monotonicUptimeSeconds())
+        }
         stateLock.unlock()
-
-        let isContinuous = event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
 
         if !inMenuBar && !sessionActive && !trackingMenuBar {
             if !isContinuous {
@@ -1155,12 +1163,6 @@ public final class EventTapService {
         case let .stepAppSwitcher(_, consume):
             return consume ? nil : Unmanaged.passUnretained(event)
         }
-    }
-
-    /// 纯 C 单调时钟（纳秒级，零 Objective-C ProcessInfo 消息派发开销）
-    @inline(__always)
-    private func monotonicUptimeSeconds() -> TimeInterval {
-        TimeInterval(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) / 1_000_000_000.0
     }
 
     private func rewriteTriggerModifiersToCommand(_ event: CGEvent, trigger: ModifierKeyMask) {

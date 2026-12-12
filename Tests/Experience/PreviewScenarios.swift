@@ -28,7 +28,8 @@ func runPreviewScenarios(_ check: (String, Bool) -> Void) {
         e.setIntegerValueField(CGEventField(rawValue: 137)!, value: natural ? 1 : 0)
         return NSEvent(cgEvent: e)!
     }
-    func send(_ e: NSEvent) { preview.receive(e, config: settings.configSnapshot()) }
+    // 常规用例用构造事件里的秒数推进模拟时钟，不依赖测试进程的执行速度。
+    func send(_ e: NSEvent) { preview.receive(e, config: settings.configSnapshot(), at: e.timestamp) }
 
     send(event(1000, 12, phase: .began))
     check("P01 暂停且分项全关时，练习区仍能显示真实滑动距离", preview.feedback == .progress(12) && preview.steps == 0)
@@ -59,6 +60,15 @@ func runPreviewScenarios(_ check: (String, Bool) -> Void) {
     check("P08 用户设定的滚轮冷却期内显示过滤原因", preview.feedback == .filtered && preview.steps == 1)
     send(event(2510, 10))
     check("P09 冷却结束时恢复，桌面方向仍然独立", preview.feedback == .space(.left) && preview.steps == 2)
+    // 事件本身的时间可以跨得很远，也可以非常接近。识别只看接收间隔。
+    preview.reset()
+    preview.receive(event(1000, 10), config: settings.configSnapshot(), at: 3.00)
+    preview.receive(event(2000, 10), config: settings.configSnapshot(), at: 3.39)
+    check("P19 事件时间跨过冷却期，接收只隔 390ms 时仍合并", preview.feedback == .filtered && preview.steps == 1)
+    preview.reset()
+    preview.receive(event(2000, 10), config: settings.configSnapshot(), at: 4.00)
+    preview.receive(event(2010, 10), config: settings.configSnapshot(), at: 4.41)
+    check("P20 事件时间相近，接收已隔 410ms 时允许下一次切换", preview.feedback == .space(.left) && preview.steps == 2)
     preview.reset()
     send(event(2700, 8, phase: .began, synthetic: true))
     check("P10 平滑工具的模拟滚动不显示错误的硬件阈值", preview.feedback == .smooth)

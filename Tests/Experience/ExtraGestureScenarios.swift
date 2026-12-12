@@ -149,4 +149,43 @@ func runExtraGestureScenarios(_ check: (String, Bool) -> Void) {
     pause()
     recognizer.reset()
     check("F17 显式重置清除中断手势边界", scroll(0.02, 4, 22) == previous)
+
+    let left = ScrollDecision.switchSpace(.left, consume: true)
+    for interrupted in [false, true] {
+        recognizer.reset()
+        let first = scroll(0, 1, 38, app: false)
+        if interrupted { pause() }
+        let later = [1.0, 12.6, 60, 600].map { scroll($0, 4, 38, app: false) }
+        check(interrupted ? "F19 中断后只收到 changed 也能恢复" : "F18 丢失结束帧后只收到 changed 也能恢复",
+              first == left && later.allSatisfy { $0 == left })
+    }
+
+    recognizer.reset()
+    scroll(0, 1, 38, app: false)
+    let continuous = (1...6).map { scroll(Double($0) * 0.5, 4, 38, app: false) }
+    let briefPause = scroll(3.79, 4, 38, app: false)
+    let newSwipe = scroll(4.60, 4, 38, app: false)
+    let inertia = scroll(6, 0, 38, app: false, momentum: 4)
+    check("F20 持续滑动中短停、800ms 空闲边界与迟到的惯性",
+          continuous.allSatisfy { $0 == .consumeOnly } && briefPause == .consumeOnly
+            && newSwipe == left && inertia == .consumeOnly)
+
+    recognizer.reset()
+    scroll(0, 1, 20, app: false)
+    let small = scroll(1, 4, 2, app: false)
+    check("F21 空闲后不继承未达阈值的位移", small == .consumeOnly && scroll(1.01, 4, 20, app: false) == left)
+
+    recognizer.reset()
+    scroll(0, 1, 38)
+    recognizer.resetAppSwitchState()
+    let suppressed = scroll(0.5, 4, 38, app: false)
+    check("F22 取消后短暂停顿仍算余滑，长时间空闲后可重新选应用",
+          suppressed == .consumeOnly && scroll(1.5, 4, -38) == next)
+
+    recognizer.reset()
+    scroll(0, 1, 38, app: false, inside: false)
+    let outsideAgain = scroll(10, 4, 38, app: false, inside: false)
+    let entering = scroll(10.1, 4, 38, app: false)
+    check("F23 空闲后在窗口内继续滚动，滑入菜单栏仍透传",
+          outsideAgain == .passThrough && entering == .passThrough && scroll(11.1, 4, 38, app: false) == left)
 }
