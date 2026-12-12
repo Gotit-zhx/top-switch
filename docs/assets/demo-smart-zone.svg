@@ -1,0 +1,308 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 318" width="460" height="318" role="img" aria-label="TopSwitch Smart Scroll Guard Animation">
+  <defs>
+    
+    <linearGradient id="shellBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A202C"/>
+      <stop offset="100%" stop-color="#111622"/>
+    </linearGradient>
+    <linearGradient id="dfIconGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="52%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="tsIconGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="wpBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="48%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="wpIndigo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="45%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="wpCoral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="50%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+    <linearGradient id="wpTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="50%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="dockIcoBrowser" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="dockIcoCode" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="dockIcoNotes" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="dockIcoPreview" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="dockIcoMsg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ADE80"/>
+      <stop offset="100%" stop-color="#16A34A"/>
+    </linearGradient>
+    <filter id="winShadow" x="-16%" y="-16%" width="132%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#020617" flood-opacity="0.34"/>
+    </filter>
+    <filter id="dockShadow" x="-12%" y="-25%" width="124%" height="170%">
+      <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#020617" flood-opacity="0.36"/>
+    </filter>
+    <filter id="hudShadow" x="-14%" y="-20%" width="128%" height="148%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020617" flood-opacity="0.48"/>
+    </filter>
+    <filter id="cursorShadow" x="-35%" y="-25%" width="190%" height="190%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
+
+    <linearGradient id="menuGlow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <clipPath id="screenClip">
+      <rect x="16" y="14" width="428" height="252" rx="13"/>
+    </clipPath>
+    <clipPath id="viewportClip">
+      <path d="M 16 40 H 444 V 253 A 13 13 0 0 1 431 266 H 29 A 13 13 0 0 1 16 253 Z"/>
+    </clipPath>
+    <clipPath id="pageBodyClip">
+      <rect x="0" y="24" width="292" height="128"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    /* 8.6s Seamless Loop:
+       0-44%  : Cursor starts inside browser page, scrolls page content down,
+                even drifts UP into menu bar mid-scroll -> desktop stays rock solid (green toast)
+       48-56% : Cursor lifts/pauses cleanly in menu bar -> starts fresh scroll -> menu bar glows blue
+       56-82% : Smoothly switches to Desktop 2 (blue toast)
+       86-100%: Slides smoothly back to Desktop 1 for seamless loop
+    */
+    .cursor-group {
+      animation: guardCursor 8.6s ease-in-out infinite;
+    }
+    @keyframes guardCursor {
+      0%, 6%    { transform: translate(234px, 142px); }
+      22%, 38%  { transform: translate(234px, 28px); }
+      48%, 74%  { transform: translate(234px, 27px); }
+      88%, 100% { transform: translate(234px, 142px); }
+    }
+
+    .page-content {
+      animation: scrollPage 8.6s ease-in-out infinite;
+    }
+    @keyframes scrollPage {
+      0%, 8%    { transform: translateY(0px); }
+      36%, 46%  { transform: translateY(-54px); }
+      88%, 100% { transform: translateY(0px); }
+    }
+
+    .spaces-track {
+      animation: guardSpaces 8.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    @keyframes guardSpaces {
+      0%, 54%   { transform: translateX(0px); }
+      66%, 82%  { transform: translateX(-428px); }
+      93%, 100% { transform: translateX(0px); }
+    }
+
+    .menubar-active {
+      animation: guardMenuGlow 8.6s ease-in-out infinite;
+    }
+    @keyframes guardMenuGlow {
+      0%, 49%   { opacity: 0; }
+      53%, 78%  { opacity: 0.9; }
+      84%, 100% { opacity: 0; }
+    }
+
+    .ripple-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: guardRipple 8.6s ease-out infinite;
+    }
+    @keyframes guardRipple {
+      0%, 53%   { transform: scale(0.35); opacity: 0; }
+      55%       { transform: scale(0.8); opacity: 0.92; }
+      63%       { transform: scale(2.2); opacity: 0; }
+      100%      { transform: scale(0.35); opacity: 0; }
+    }
+
+    .toast-safe {
+      animation: showSafe 8.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    @keyframes showSafe {
+      0%, 10%   { opacity: 0; transform: translateY(5px); }
+      15%, 44%  { opacity: 1; transform: translateY(0px); }
+      48%, 100% { opacity: 0; transform: translateY(-3px); }
+    }
+
+    .toast-switch {
+      animation: showSwitch 8.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    @keyframes showSwitch {
+      0%, 55%   { opacity: 0; transform: translateY(5px); }
+      60%, 82%  { opacity: 1; transform: translateY(0px); }
+      86%, 100% { opacity: 0; transform: translateY(-3px); }
+    }
+  </style>
+
+  <!-- Outer Card -->
+  <rect x="1" y="1" width="458" height="316" rx="18" fill="url(#shellBg)" stroke="#334155" stroke-opacity="0.7" stroke-width="1.2"/>
+
+  <g clip-path="url(#screenClip)">
+    <rect x="16" y="14" width="428" height="252" fill="#0F172A"/>
+
+    <g clip-path="url(#viewportClip)">
+      <g class="spaces-track">
+        <!-- Desktop 1 with scrollable web page -->
+        <g transform="translate(16, 40)">
+          
+    <rect x="0" y="0" width="428" height="226" fill="url(#wpBlue)"/>
+    <path d="M 0 171.8 Q 154.1 63.3 428 76.8 L 428 226 L 0 226 Z" fill="#1E3A8A" opacity="0.28"/>
+    <path d="M 0 203.4 Q 222.6 99.4 428 18.1 L 428 108.5 Q 205.4 194.4 0 226 Z" fill="#7DD3FC" opacity="0.22"/>
+    <circle cx="325.3" cy="54.2" r="58.8" fill="#7DD3FC" opacity="0.14"/>
+    
+          <rect x="12" y="10" width="66" height="19" rx="9.5" fill="#0F172A" opacity="0.44"/>
+          <text x="45" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">Desktop 1</text>
+
+          <g transform="translate(68, 34)" filter="url(#winShadow)">
+            <rect x="0" y="0" width="292" height="152" rx="10" fill="#FFFFFF"/>
+            <path d="M 10 0 H 282 A 10 10 0 0 1 292 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#F1F5F9"/>
+            <circle cx="14" cy="12" r="3.5" fill="#FF5F56"/>
+            <circle cx="25" cy="12" r="3.5" fill="#FFBD2E"/>
+            <circle cx="36" cy="12" r="3.5" fill="#27C93F"/>
+            <rect x="86" y="6" width="120" height="12" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.8"/>
+
+            <!-- Scrollable Page Body -->
+            <g clip-path="url(#pageBodyClip)">
+              <g class="page-content">
+                <rect x="18" y="34" width="126" height="9" rx="4.5" fill="#0F172A" opacity="0.84"/>
+                <rect x="18" y="49" width="234" height="5.5" rx="2.75" fill="#94A3B8" opacity="0.72"/>
+                <rect x="18" y="60" width="208" height="5.5" rx="2.75" fill="#94A3B8" opacity="0.72"/>
+                <rect x="18" y="75" width="256" height="44" rx="7" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+                <rect x="30" y="88" width="96" height="6" rx="3" fill="#2563EB"/>
+                <rect x="30" y="100" width="184" height="5" rx="2.5" fill="#93C5FD"/>
+                <!-- Lower content revealed as page scrolls -->
+                <rect x="18" y="132" width="114" height="8.5" rx="4.25" fill="#0F172A" opacity="0.8"/>
+                <rect x="18" y="147" width="242" height="5.5" rx="2.75" fill="#94A3B8" opacity="0.7"/>
+                <rect x="18" y="158" width="196" height="5.5" rx="2.75" fill="#94A3B8" opacity="0.7"/>
+                <rect x="18" y="172" width="256" height="28" rx="7" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+              </g>
+            </g>
+          </g>
+        </g>
+
+        <!-- Desktop 2 -->
+        <g transform="translate(444, 40)">
+          
+    <rect x="0" y="0" width="428" height="226" fill="url(#wpIndigo)"/>
+    <path d="M 0 171.8 Q 154.1 63.3 428 76.8 L 428 226 L 0 226 Z" fill="#1E1B4B" opacity="0.28"/>
+    <path d="M 0 203.4 Q 222.6 99.4 428 18.1 L 428 108.5 Q 205.4 194.4 0 226 Z" fill="#A5B4FC" opacity="0.22"/>
+    <circle cx="325.3" cy="54.2" r="58.8" fill="#A5B4FC" opacity="0.14"/>
+    
+          <rect x="12" y="10" width="66" height="19" rx="9.5" fill="#0F172A" opacity="0.44"/>
+          <text x="45" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">Desktop 2</text>
+          <g transform="translate(68, 34)" filter="url(#winShadow)">
+            <rect x="0" y="0" width="292" height="152" rx="10" fill="#0F172A"/>
+            <path d="M 10 0 H 282 A 10 10 0 0 1 292 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#1E293B"/>
+            <circle cx="14" cy="12" r="3.5" fill="#FF5F56"/>
+            <circle cx="25" cy="12" r="3.5" fill="#FFBD2E"/>
+            <circle cx="36" cy="12" r="3.5" fill="#27C93F"/>
+            <rect x="20" y="40" width="60" height="6" rx="3" fill="#C084FC"/>
+            <rect x="88" y="40" width="94" height="6" rx="3" fill="#38BDF8"/>
+            <rect x="32" y="56" width="128" height="6" rx="3" fill="#4ADE80"/>
+            <rect x="32" y="72" width="166" height="6" rx="3" fill="#E2E8F0" opacity="0.8"/>
+            <rect x="32" y="88" width="112" height="6" rx="3" fill="#FBBF24"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- Minimal Dock -->
+      <g transform="translate(154, 240)">
+        <rect x="0" y="0" width="152" height="20" rx="8" fill="#FFFFFF" opacity="0.26"/>
+        <rect x="10" y="4" width="12" height="12" rx="3.2" fill="#3B82F6"/>
+        <rect x="28" y="4" width="12" height="12" rx="3.2" fill="#0F172A"/>
+        <rect x="46" y="4" width="12" height="12" rx="3.2" fill="#F59E0B"/>
+        <rect x="64" y="4" width="12" height="12" rx="3.2" fill="#10B981"/>
+        <rect x="82" y="4" width="12" height="12" rx="3.2" fill="#EC4899"/>
+        <line x1="102" y1="5" x2="102" y2="15" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1"/>
+        <rect x="110" y="4" width="12" height="12" rx="3.2" fill="#64748B"/>
+        <rect x="128" y="4" width="12" height="12" rx="3.2" fill="#38BDF8"/>
+      </g>
+    </g>
+
+    <!-- Floating Safe Toast (Phase 1) -->
+    <g transform="translate(96, 196)">
+      <g class="toast-safe">
+        <rect x="0" y="0" width="268" height="26" rx="13" fill="#064E3B" opacity="0.92" stroke="#34D399" stroke-opacity="0.65" stroke-width="1"/>
+        <circle cx="15" cy="13" r="3.6" fill="#34D399"/>
+        <text x="140" y="16.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="10.2" font-weight="600" fill="#ECFDF5">Started inside page · No accidental switch</text>
+      </g>
+    </g>
+
+    <!-- Floating Switch Toast (Phase 2) -->
+    <g transform="translate(106, 196)">
+      <g class="toast-switch">
+        <rect x="0" y="0" width="248" height="26" rx="13" fill="#0F172A" opacity="0.9" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="1"/>
+        <circle cx="15" cy="13" r="3.6" fill="#38BDF8"/>
+        <text x="130" y="16.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="10.2" font-weight="600" fill="#E0F2FE">Started in menu bar · Switches to Desktop 2</text>
+      </g>
+    </g>
+
+    <!-- Top Menu Bar -->
+    <rect x="16" y="14" width="428" height="26" fill="#0F172A" opacity="0.7"/>
+    <rect class="menubar-active" x="16" y="14" width="428" height="26" fill="url(#menuGlow)"/>
+    <circle cx="30" cy="27" r="3.8" fill="#FFFFFF" opacity="0.95"/>
+    <rect x="42" y="24.5" width="32" height="4.8" rx="2.4" fill="#FFFFFF" opacity="0.92"/>
+    <rect x="82" y="25" width="22" height="4" rx="2" fill="#FFFFFF" opacity="0.62"/>
+    <rect x="387" y="24.5" width="16" height="4.8" rx="2.4" fill="#FFFFFF" opacity="0.75"/>
+    <rect x="409" y="24.5" width="22" height="4.8" rx="2.4" fill="#FFFFFF" opacity="0.92"/>
+
+    <g transform="translate(234, 27)">
+      <circle class="ripple-ring" cx="0" cy="0" r="10" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    </g>
+
+    <g class="cursor-group" filter="url(#cursorShadow)">
+      <path d="M 0 0 L 0 16.5 L 3.9 13 L 6.7 18.8 L 9.2 17.6 L 6.4 11.8 L 11.6 11.8 Z" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.45" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <rect x="16" y="14" width="428" height="252" rx="13" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+
+  <!-- Bottom Caption Bar -->
+  <g transform="translate(20, 279)">
+    <g transform="translate(0, 1)">
+      
+    <g transform="scale(0.8333)">
+      <rect x="0" y="0" width="24" height="24" rx="6" fill="url(#tsIconGrad)"/>
+      <rect x="9.1" y="5.2" width="5.8" height="13.6" rx="2.9" fill="#FFFFFF" opacity="0.95"/>
+      <line x1="10.7" y1="9.2" x2="13.3" y2="9.2" stroke="#0284C7" stroke-width="1.3" stroke-linecap="round"/>
+      <line x1="10.7" y1="12" x2="13.3" y2="12" stroke="#0284C7" stroke-width="1.3" stroke-linecap="round"/>
+      <line x1="10.7" y1="14.8" x2="13.3" y2="14.8" stroke="#0284C7" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M 6.8 9.2 L 4.0 12 L 6.8 14.8" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 17.2 9.2 L 20.0 12 L 17.2 14.8" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    
+      <text x="28" y="14" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="11.6" font-weight="600" fill="#E2E8F0">Scrolling in windows never mis-triggers</text>
+    </g>
+    <g transform="translate(354, 0)">
+      <rect x="0" y="0" width="68" height="22" rx="11" fill="#064E3B" stroke="#34D399" stroke-opacity="0.55" stroke-width="1"/>
+      <circle cx="13" cy="11" r="3.2" fill="#34D399"/>
+      <text x="40.0" y="14.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="10.5" font-weight="600" fill="#D1FAE5">Guard</text>
+    </g>
+  </g>
+</svg>

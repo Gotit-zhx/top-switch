@@ -1,118 +1,135 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 316" width="460" height="316" role="img" aria-label="TopSwitch Option+Scroll App Switching Animation">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 318" width="460" height="318" role="img" aria-label="TopSwitch Option+Scroll App Switching Animation">
   <defs>
-    <!-- Outer Card Background -->
-    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#F8FAFC"/>
-      <stop offset="100%" stop-color="#F1F5F9"/>
+    
+    <linearGradient id="shellBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A202C"/>
+      <stop offset="100%" stop-color="#111622"/>
     </linearGradient>
-
-    <!-- Desktop Wallpaper: Refined Slate-Blue -->
-    <linearGradient id="deskWp" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0EA5E9"/>
+    <linearGradient id="dfIconGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="52%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="tsIconGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="wpBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
       <stop offset="48%" stop-color="#2563EB"/>
-      <stop offset="100%" stop-color="#312E81"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
     </linearGradient>
+    <linearGradient id="wpIndigo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="45%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="wpCoral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="50%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+    <linearGradient id="wpTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="50%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="dockIcoBrowser" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="dockIcoCode" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="dockIcoNotes" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="dockIcoPreview" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="dockIcoMsg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ADE80"/>
+      <stop offset="100%" stop-color="#16A34A"/>
+    </linearGradient>
+    <filter id="winShadow" x="-16%" y="-16%" width="132%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#020617" flood-opacity="0.34"/>
+    </filter>
+    <filter id="dockShadow" x="-12%" y="-25%" width="124%" height="170%">
+      <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#020617" flood-opacity="0.36"/>
+    </filter>
+    <filter id="hudShadow" x="-14%" y="-20%" width="128%" height="148%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020617" flood-opacity="0.48"/>
+    </filter>
+    <filter id="cursorShadow" x="-35%" y="-25%" width="190%" height="190%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
 
-    <!-- Menu Bar Active Highlight (Warm Amber-Orange for Option Mode) -->
     <linearGradient id="optMenuGlow" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#FB923C"/>
       <stop offset="50%" stop-color="#F97316"/>
       <stop offset="100%" stop-color="#EA580C"/>
     </linearGradient>
-
-    <!-- App Icons Gradients -->
-    <linearGradient id="icoBrowser" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
-    <linearGradient id="icoCode" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#334155"/>
-      <stop offset="100%" stop-color="#0F172A"/>
-    </linearGradient>
-    <linearGradient id="icoNotes" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FBBF24"/>
-      <stop offset="100%" stop-color="#F59E0B"/>
-    </linearGradient>
     <linearGradient id="icoTerm" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#1E293B"/>
       <stop offset="100%" stop-color="#020617"/>
     </linearGradient>
-
     <clipPath id="screenClip">
-      <rect x="20" y="18" width="420" height="248" rx="12"/>
+      <rect x="16" y="14" width="428" height="252" rx="13"/>
     </clipPath>
-
-    <filter id="winShadow" x="-12%" y="-12%" width="124%" height="132%">
-      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#0F172A" flood-opacity="0.24"/>
-    </filter>
-    <filter id="hudShadow" x="-14%" y="-20%" width="128%" height="148%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020617" flood-opacity="0.45"/>
-    </filter>
-    <filter id="cursorShadow" x="-30%" y="-20%" width="180%" height="180%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.32"/>
-    </filter>
   </defs>
 
   <style>
-    /* 8s Seamless Loop:
-       0-7%   : Browser active; cursor glides to menu bar
-       8-43%  : Option held; scroll down (12%) -> HUD opens on Code (-31px);
-                scroll down (26%) -> HUD moves to Notes (+31px)
-       43-46% : Option released -> HUD closes, Notes pops to front
-       46-58% : Notes active
-       59-85% : Option held; scroll up (63%) -> HUD opens on Code (-31px);
-                scroll up (73%) -> HUD moves to Browser (-93px)
-       85-88% : Option released -> HUD closes, Browser returns to front
-       88-100%: Cursor glides back slightly
-    */
-
+    /* 8.2s Seamless Loop: Option+Scroll Native Cmd+Tab */
     .cursor-group {
-      animation: moveCursor 8s ease-in-out infinite;
+      animation: moveCursor 8.2s ease-in-out infinite;
     }
-
     @keyframes moveCursor {
       0%        { transform: translate(276px, 118px); }
-      7%, 89%   { transform: translate(234px, 31px); }
+      7%, 89%   { transform: translate(232px, 27px); }
       97%, 100% { transform: translate(276px, 118px); }
     }
 
     .menubar-opt-active {
-      animation: optMenuPulse 8s ease-in-out infinite;
+      animation: optMenuPulse 8.2s ease-in-out infinite;
     }
-
     @keyframes optMenuPulse {
       0%, 7%    { opacity: 0; }
-      9%, 42%   { opacity: 0.94; }
+      9%, 42%   { opacity: 0.92; }
       45%, 58%  { opacity: 0; }
-      60%, 84%  { opacity: 0.94; }
+      60%, 84%  { opacity: 0.92; }
       87%, 100% { opacity: 0; }
     }
 
     .ripple-ring {
-      animation: rippleBurst 8s ease-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: rippleBurst 8.2s ease-out infinite;
     }
-
     @keyframes rippleBurst {
       0%, 10%   { transform: scale(0.35); opacity: 0; }
-      12%       { transform: scale(0.7); opacity: 0.92; }
-      19%       { transform: scale(2.1); opacity: 0; }
+      12%       { transform: scale(0.75); opacity: 0.92; }
+      19%       { transform: scale(2.15); opacity: 0; }
       24%       { transform: scale(0.35); opacity: 0; }
-      26%       { transform: scale(0.7); opacity: 0.92; }
-      33%       { transform: scale(2.1); opacity: 0; }
+      26%       { transform: scale(0.75); opacity: 0.92; }
+      33%       { transform: scale(2.15); opacity: 0; }
       61%       { transform: scale(0.35); opacity: 0; }
-      63%       { transform: scale(0.7); opacity: 0.92; }
-      70%       { transform: scale(2.1); opacity: 0; }
+      63%       { transform: scale(0.75); opacity: 0.92; }
+      70%       { transform: scale(2.15); opacity: 0; }
       71%       { transform: scale(0.35); opacity: 0; }
-      73%       { transform: scale(0.7); opacity: 0.92; }
-      80%       { transform: scale(2.1); opacity: 0; }
+      73%       { transform: scale(0.75); opacity: 0.92; }
+      80%       { transform: scale(2.15); opacity: 0; }
       100%      { transform: scale(0.35); opacity: 0; }
     }
 
-    /* Native Cmd+Tab HUD Visibility */
     .hud-overlay {
-      animation: hudPop 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: hudPop 8.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
-
     @keyframes hudPop {
       0%, 11%   { opacity: 0; transform: scale(0.92); }
       14%, 41%  { opacity: 1; transform: scale(1); }
@@ -121,11 +138,9 @@
       86%, 100% { opacity: 0; transform: scale(0.95); }
     }
 
-    /* HUD Selection Box Position: Browser (-93), Code (-31), Notes (+31) */
     .hud-selector {
-      animation: hudSelect 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      animation: hudSelect 8.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
-
     @keyframes hudSelect {
       0%, 24%   { transform: translateX(-31px); }
       28%, 55%  { transform: translateX(31px); }
@@ -134,56 +149,49 @@
       100%      { transform: translateX(-31px); }
     }
 
-    /* HUD App Name Labels */
-    .lbl-browser { animation: lblBrowserAnim 8s linear infinite; }
-    .lbl-code    { animation: lblCodeAnim 8s linear infinite; }
-    .lbl-notes   { animation: lblNotesAnim 8s linear infinite; }
-
+    .lbl-browser { animation: lblBrowserAnim 8.2s linear infinite; }
+    .lbl-code    { animation: lblCodeAnim 8.2s linear infinite; }
+    .lbl-notes   { animation: lblNotesAnim 8.2s linear infinite; }
     @keyframes lblCodeAnim {
       0%, 25%   { opacity: 1; }
       27%, 57%  { opacity: 0; }
       59%, 72%  { opacity: 1; }
       74%, 100% { opacity: 0; }
     }
-
     @keyframes lblNotesAnim {
       0%, 25%   { opacity: 0; }
       27%, 55%  { opacity: 1; }
       57%, 100% { opacity: 0; }
     }
-
     @keyframes lblBrowserAnim {
       0%, 72%   { opacity: 0; }
       74%, 95%  { opacity: 1; }
       97%, 100% { opacity: 0; }
     }
 
-    /* Foreground Window Switch (Browser / Notes) */
     .win-browser {
-      animation: browserState 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: browserState 8.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
-
     @keyframes browserState {
       0%, 42%   { opacity: 1; transform: translate(0px, 0px) scale(1); }
-      46%, 84%  { opacity: 0.48; transform: translate(-18px, 10px) scale(0.95); }
+      46%, 84%  { opacity: 0.45; transform: translate(-18px, 10px) scale(0.95); }
       88%, 100% { opacity: 1; transform: translate(0px, 0px) scale(1); }
     }
 
     .win-notes {
-      animation: notesState 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: notesState 8.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
-
     @keyframes notesState {
       0%, 42%   { opacity: 0; transform: translate(16px, 10px) scale(0.95); }
       46%, 84%  { opacity: 1; transform: translate(0px, 0px) scale(1); }
       88%, 100% { opacity: 0; transform: translate(16px, 10px) scale(0.95); }
     }
 
-    /* Bottom Option Keycap Active Glow */
-    .keycap-active {
-      animation: keycapHold 8s ease-in-out infinite;
-    }
-
+    .keycap-active { animation: keycapHold 8.2s ease-in-out infinite; }
     @keyframes keycapHold {
       0%, 7%    { opacity: 0; }
       9%, 42%   { opacity: 1; }
@@ -192,77 +200,50 @@
       86%, 100% { opacity: 0; }
     }
 
-    .keycap-text-idle {
-      animation: keyTextIdle 8s ease-in-out infinite;
-    }
-    .keycap-text-on {
-      animation: keyTextOn 8s ease-in-out infinite;
-    }
-
-    @keyframes keyTextIdle {
-      0%, 7%    { opacity: 1; }
-      9%, 42%   { opacity: 0; }
-      44%, 58%  { opacity: 1; }
-      60%, 84%  { opacity: 0; }
-      86%, 100% { opacity: 1; }
-    }
-
-    @keyframes keyTextOn {
-      0%, 7%    { opacity: 0; }
-      9%, 42%   { opacity: 1; }
-      44%, 58%  { opacity: 0; }
-      60%, 84%  { opacity: 1; }
-      86%, 100% { opacity: 0; }
-    }
-
-    /* Footer Wheel Pulse */
-    .wheel-tick-down { animation: wheelDown 8s ease-in-out infinite; }
-    .wheel-tick-up   { animation: wheelUp 8s ease-in-out infinite; }
-
+    .wheel-tick-down { animation: wheelDown 8.2s ease-in-out infinite; }
+    .wheel-tick-up   { animation: wheelUp 8.2s ease-in-out infinite; }
     @keyframes wheelDown {
-      0%, 10%   { opacity: 0.25; transform: translateY(0px); }
-      13%, 18%  { opacity: 1; transform: translateY(2.5px); }
-      21%, 24%  { opacity: 0.25; transform: translateY(0px); }
-      27%, 32%  { opacity: 1; transform: translateY(2.5px); }
-      35%, 100% { opacity: 0.25; transform: translateY(0px); }
+      0%, 10%   { opacity: 0.3; transform: translateY(0px); }
+      13%, 18%  { opacity: 1; transform: translateY(2.2px); }
+      21%, 24%  { opacity: 0.3; transform: translateY(0px); }
+      27%, 32%  { opacity: 1; transform: translateY(2.2px); }
+      35%, 100% { opacity: 0.3; transform: translateY(0px); }
     }
-
     @keyframes wheelUp {
-      0%, 61%   { opacity: 0.25; transform: translateY(0px); }
-      64%, 69%  { opacity: 1; transform: translateY(-2.5px); }
-      71%       { opacity: 0.25; transform: translateY(0px); }
-      74%, 79%  { opacity: 1; transform: translateY(-2.5px); }
-      82%, 100% { opacity: 0.25; transform: translateY(0px); }
+      0%, 61%   { opacity: 0.3; transform: translateY(0px); }
+      64%, 69%  { opacity: 1; transform: translateY(-2.2px); }
+      71%       { opacity: 0.3; transform: translateY(0px); }
+      74%, 79%  { opacity: 1; transform: translateY(-2.2px); }
+      82%, 100% { opacity: 0.3; transform: translateY(0px); }
     }
 
-    /* Menu Bar Active App Title */
-    .mb-app-browser { animation: mbBrowser 8s linear infinite; }
-    .mb-app-notes   { animation: mbNotes 8s linear infinite; }
-
+    .mb-app-browser { animation: mbBrowser 8.2s linear infinite; }
+    .mb-app-notes   { animation: mbNotes 8.2s linear infinite; }
     @keyframes mbBrowser {
-      0%, 44%   { opacity: 0.95; }
+      0%, 44%   { opacity: 0.96; }
       45%, 85%  { opacity: 0; }
-      86%, 100% { opacity: 0.95; }
+      86%, 100% { opacity: 0.96; }
     }
     @keyframes mbNotes {
       0%, 44%   { opacity: 0; }
-      45%, 85%  { opacity: 0.95; }
+      45%, 85%  { opacity: 0.96; }
       86%, 100% { opacity: 0; }
     }
   </style>
 
-  <!-- Outer Card -->
-  <rect x="1" y="1" width="458" height="314" rx="18" fill="url(#cardBg)" stroke="#E2E8F0" stroke-width="1.2"/>
+  <!-- Sleek Dark Display Card -->
+  <rect x="1" y="1" width="458" height="316" rx="18" fill="url(#shellBg)" stroke="#334155" stroke-opacity="0.7" stroke-width="1.2"/>
 
-  <!-- macOS Display Frame -->
   <g clip-path="url(#screenClip)">
-    <!-- Wallpaper -->
-    <rect x="20" y="18" width="420" height="248" fill="url(#deskWp)"/>
-    <circle cx="382" cy="68" r="92" fill="#7DD3FC" opacity="0.2"/>
-    <circle cx="66" cy="230" r="88" fill="#1E1B4B" opacity="0.34"/>
+    
+    <rect x="16" y="14" width="428" height="252" fill="url(#wpBlue)"/>
+    <path d="M 16 205.5 Q 170.1 84.6 444 99.7 L 444 266 L 16 266 Z" fill="#1E1B4B" opacity="0.28"/>
+    <path d="M 16 240.8 Q 238.6 124.9 444 34.2 L 444 135.0 Q 221.4 230.7 16 266 Z" fill="#7DD3FC" opacity="0.22"/>
+    <circle cx="341.3" cy="74.5" r="65.5" fill="#7DD3FC" opacity="0.14"/>
+    
 
-    <!-- Background Inactive Code Window (subtle depth) -->
-    <g transform="translate(46, 62)" opacity="0.62">
+    <!-- Background Code Window -->
+    <g transform="translate(44, 60)" opacity="0.62">
       <rect x="0" y="0" width="236" height="148" rx="9" fill="#0F172A"/>
       <path d="M 9 0 H 227 A 9 9 0 0 1 236 9 V 22 H 0 V 9 A 9 9 0 0 1 9 0 Z" fill="#1E293B"/>
       <circle cx="12" cy="11" r="3" fill="#475569"/>
@@ -274,31 +255,31 @@
     </g>
 
     <!-- Foreground Window 1: Browser -->
-    <g transform="translate(88, 72)">
+    <g transform="translate(88, 68)">
       <g class="win-browser" filter="url(#winShadow)">
-        <rect x="0" y="0" width="286" height="156" rx="10" fill="#FFFFFF"/>
+        <rect x="0" y="0" width="286" height="154" rx="10" fill="#FFFFFF"/>
         <path d="M 10 0 H 276 A 10 10 0 0 1 286 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#F1F5F9"/>
-        <circle cx="14" cy="12" r="3.6" fill="#FF5F56"/>
-        <circle cx="26" cy="12" r="3.6" fill="#FFBD2E"/>
-        <circle cx="38" cy="12" r="3.6" fill="#27C93F"/>
+        <circle cx="14" cy="12" r="3.5" fill="#FF5F56"/>
+        <circle cx="25" cy="12" r="3.5" fill="#FFBD2E"/>
+        <circle cx="36" cy="12" r="3.5" fill="#27C93F"/>
         <rect x="86" y="6" width="114" height="12" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.8"/>
         <rect x="18" y="38" width="104" height="9" rx="4.5" fill="#0F172A" opacity="0.82"/>
-        <rect x="18" y="54" width="166" height="6" rx="3" fill="#94A3B8" opacity="0.72"/>
-        <rect x="18" y="70" width="250" height="68" rx="8" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
-        <rect x="32" y="84" width="76" height="7" rx="3.5" fill="#2563EB"/>
+        <rect x="18" y="54" width="166" height="5.5" rx="2.75" fill="#94A3B8" opacity="0.72"/>
+        <rect x="18" y="70" width="250" height="66" rx="8" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+        <rect x="32" y="84" width="76" height="6.5" rx="3.25" fill="#2563EB"/>
         <rect x="32" y="99" width="184" height="5.5" rx="2.75" fill="#93C5FD"/>
         <rect x="32" y="112" width="142" height="5.5" rx="2.75" fill="#93C5FD"/>
       </g>
     </g>
 
-    <!-- Foreground Window 2: Notes (pops to front after switching) -->
-    <g transform="translate(96, 68)">
+    <!-- Foreground Window 2: Notes -->
+    <g transform="translate(94, 65)">
       <g class="win-notes" filter="url(#winShadow)">
-        <rect x="0" y="0" width="280" height="158" rx="10" fill="#FFFBEB"/>
-        <path d="M 10 0 H 270 A 10 10 0 0 1 280 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#FEF3C7"/>
-        <circle cx="14" cy="12" r="3.6" fill="#FF5F56"/>
-        <circle cx="26" cy="12" r="3.6" fill="#FFBD2E"/>
-        <circle cx="38" cy="12" r="3.6" fill="#27C93F"/>
+        <rect x="0" y="0" width="282" height="156" rx="10" fill="#FFFBEB"/>
+        <path d="M 10 0 H 272 A 10 10 0 0 1 282 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#FEF3C7"/>
+        <circle cx="14" cy="12" r="3.5" fill="#FF5F56"/>
+        <circle cx="25" cy="12" r="3.5" fill="#FFBD2E"/>
+        <circle cx="36" cy="12" r="3.5" fill="#27C93F"/>
         <rect x="108" y="7" width="64" height="10" rx="5" fill="#FDE68A"/>
         <rect x="20" y="38" width="96" height="9" rx="4.5" fill="#92400E" opacity="0.88"/>
         <circle cx="26" cy="64" r="5" fill="#F59E0B"/>
@@ -307,14 +288,14 @@
         <rect x="38" y="81" width="174" height="6" rx="3" fill="#78350F" opacity="0.58"/>
         <circle cx="26" cy="104" r="5" fill="#F59E0B"/>
         <rect x="38" y="101" width="122" height="6" rx="3" fill="#78350F" opacity="0.58"/>
-        <rect x="20" y="122" width="240" height="22" rx="6" fill="#FEF3C7"/>
+        <rect x="20" y="122" width="242" height="22" rx="6" fill="#FEF3C7"/>
         <rect x="32" y="130" width="92" height="6" rx="3" fill="#D97706" opacity="0.72"/>
       </g>
     </g>
 
     <!-- Minimal Dock -->
     <g transform="translate(154, 240)">
-      <rect x="0" y="0" width="152" height="20" rx="8" fill="#FFFFFF" opacity="0.28"/>
+      <rect x="0" y="0" width="152" height="20" rx="8" fill="#FFFFFF" opacity="0.26"/>
       <rect x="10" y="4" width="12" height="12" rx="3.2" fill="#3B82F6"/>
       <rect x="28" y="4" width="12" height="12" rx="3.2" fill="#0F172A"/>
       <rect x="46" y="4" width="12" height="12" rx="3.2" fill="#F59E0B"/>
@@ -325,116 +306,99 @@
       <rect x="128" y="4" width="12" height="12" rx="3.2" fill="#38BDF8"/>
     </g>
 
-    <!-- ==================== NATIVE CMD+TAB HUD ==================== -->
-    <g transform="translate(230, 152)">
+    <!-- Native Cmd+Tab HUD -->
+    <g transform="translate(230, 149)">
       <g class="hud-overlay" filter="url(#hudShadow)">
-        <!-- Frosted Dark Capsule -->
-        <rect x="-136" y="-44" width="272" height="90" rx="18" fill="#181C26" opacity="0.92" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.2"/>
-
-        <!-- Sliding Selection Highlight Box -->
+        <rect x="-136" y="-44" width="272" height="90" rx="18" fill="#111827" opacity="0.92" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.1"/>
         <g transform="translate(0, -8)">
-          <rect class="hud-selector" x="-28" y="-28" width="56" height="56" rx="13" fill="#FFFFFF" opacity="0.22" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="1.2"/>
+          <rect class="hud-selector" x="-28" y="-28" width="56" height="56" rx="13" fill="#FFFFFF" opacity="0.22" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.2"/>
         </g>
 
-        <!-- Icon 1: Browser (center -93, -8) -->
+        <!-- Icon 1: Browser -->
         <g transform="translate(-115, -30)">
-          <rect x="0" y="0" width="44" height="44" rx="11" fill="url(#icoBrowser)"/>
+          <rect x="0" y="0" width="44" height="44" rx="11" fill="url(#dockIcoBrowser)"/>
           <circle cx="22" cy="22" r="13" fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity="0.92"/>
           <polygon points="22,12 26,22 22,32 18,22" fill="#FFFFFF" opacity="0.95"/>
           <polygon points="22,12 26,22 18,22" fill="#EF4444"/>
         </g>
-
-        <!-- Icon 2: Code (center -31, -8) -->
+        <!-- Icon 2: Code -->
         <g transform="translate(-53, -30)">
-          <rect x="0" y="0" width="44" height="44" rx="11" fill="url(#icoCode)" stroke="#475569" stroke-width="0.8"/>
-          <path d="M 16 16 L 10 22 L 16 28" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M 28 16 L 34 22 L 28 28" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="0" y="0" width="44" height="44" rx="11" fill="url(#dockIcoCode)" stroke="#475569" stroke-width="0.8"/>
+          <path d="M 16 16 L 10 22 L 16 28 M 28 16 L 34 22 L 28 28" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
           <line x1="24" y1="14" x2="20" y2="30" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round"/>
         </g>
-
-        <!-- Icon 3: Notes (center +31, -8) -->
+        <!-- Icon 3: Notes -->
         <g transform="translate(9, -30)">
-          <rect x="0" y="0" width="44" height="44" rx="11" fill="url(#icoNotes)"/>
+          <rect x="0" y="0" width="44" height="44" rx="11" fill="url(#dockIcoNotes)"/>
           <rect x="10" y="10" width="24" height="24" rx="4" fill="#FFFBEB"/>
           <rect x="10" y="10" width="24" height="7" rx="3" fill="#D97706"/>
           <line x1="14" y1="22" x2="30" y2="22" stroke="#D97706" stroke-opacity="0.55" stroke-width="1.8" stroke-linecap="round"/>
           <line x1="14" y1="27.5" x2="26" y2="27.5" stroke="#D97706" stroke-opacity="0.55" stroke-width="1.8" stroke-linecap="round"/>
         </g>
-
-        <!-- Icon 4: Terminal (center +93, -8) -->
+        <!-- Icon 4: Terminal -->
         <g transform="translate(71, -30)">
           <rect x="0" y="0" width="44" height="44" rx="11" fill="url(#icoTerm)" stroke="#334155" stroke-width="0.8"/>
           <path d="M 12 16 L 19 22 L 12 28" fill="none" stroke="#4ADE80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
           <line x1="22" y1="28" x2="32" y2="28" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
         </g>
 
-        <!-- Selected App Name -->
-        <text class="lbl-browser" x="-93" y="34" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10.5" font-weight="600" fill="#FFFFFF">Browser</text>
-        <text class="lbl-code"    x="-31" y="34" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10.5" font-weight="600" fill="#FFFFFF">Code</text>
-        <text class="lbl-notes"   x="31"  y="34" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10.5" font-weight="600" fill="#FFFFFF">Notes</text>
+        <text class="lbl-browser" x="-93" y="34" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="10.2" font-weight="600" fill="#FFFFFF">Browser</text>
+        <text class="lbl-code"    x="-31" y="34" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="10.2" font-weight="600" fill="#FFFFFF">Code</text>
+        <text class="lbl-notes"   x="31"  y="34" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="10.2" font-weight="600" fill="#FFFFFF">Notes</text>
       </g>
     </g>
 
-    <!-- ==================== TOP MENU BAR ==================== -->
-    <rect x="20" y="18" width="420" height="26" fill="#0F172A" opacity="0.72"/>
-    <!-- Warm Orange Glow when Option is Held -->
-    <rect class="menubar-opt-active" x="20" y="18" width="420" height="26" fill="url(#optMenuGlow)"/>
+    <!-- Top Menu Bar -->
+    <rect x="16" y="14" width="428" height="26" fill="#0F172A" opacity="0.7"/>
+    <rect class="menubar-opt-active" x="16" y="14" width="428" height="26" fill="url(#optMenuGlow)"/>
 
-    <!-- Left Menu Bar Items -->
-    <circle cx="34" cy="31" r="4" fill="#FFFFFF" opacity="0.95"/>
-    <text class="mb-app-browser" x="46" y="34.5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">Browser</text>
-    <text class="mb-app-notes"   x="46" y="34.5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10.5" font-weight="700" fill="#FFFFFF">Notes</text>
-    <rect x="98" y="29" width="22" height="4" rx="2" fill="#FFFFFF" opacity="0.62"/>
-    <rect x="127" y="29" width="22" height="4" rx="2" fill="#FFFFFF" opacity="0.62"/>
+    <circle cx="30" cy="27" r="3.8" fill="#FFFFFF" opacity="0.95"/>
+    <text class="mb-app-browser" x="42" y="30.5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">Browser</text>
+    <text class="mb-app-notes"   x="42" y="30.5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">Notes</text>
+    <rect x="114" y="25" width="20" height="4" rx="2" fill="#FFFFFF" opacity="0.58"/>
+    <rect x="141" y="25" width="20" height="4" rx="2" fill="#FFFFFF" opacity="0.58"/>
 
-    <!-- Right Menu Bar Items -->
-    <g transform="translate(362, 24)">
-      <rect x="0" y="0" width="16" height="14" rx="3.5" fill="#FFFFFF" opacity="0.22"/>
-      <rect x="5" y="2.2" width="6" height="1.5" rx="0.75" fill="#FFFFFF"/>
-      <rect x="6" y="5" width="4" height="7" rx="2" fill="#FFFFFF"/>
+    <g transform="translate(364, 20)">
+      <rect x="0" y="0" width="16" height="14" rx="3.5" fill="#FFFFFF" opacity="0.24"/>
+      <rect x="6" y="3" width="4" height="8" rx="2" fill="#FFFFFF"/>
+      <path d="M 4.2 5.2 L 2.4 7 L 4.2 8.8 M 11.8 5.2 L 13.6 7 L 11.8 8.8" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
-    <rect x="385" y="28.5" width="16" height="5" rx="2.5" fill="#FFFFFF" opacity="0.75"/>
-    <rect x="407" y="28.5" width="22" height="5" rx="2.5" fill="#FFFFFF" opacity="0.92"/>
+    <rect x="387" y="24.5" width="16" height="4.8" rx="2.4" fill="#FFFFFF" opacity="0.75"/>
+    <rect x="409" y="24.5" width="22" height="4.8" rx="2.4" fill="#FFFFFF" opacity="0.92"/>
 
-    <!-- Scroll Ripple Ring on Menu Bar -->
-    <g transform="translate(234, 31)">
+    <g transform="translate(232, 27)">
       <circle class="ripple-ring" cx="0" cy="0" r="10" fill="none" stroke="#FFFFFF" stroke-width="2"/>
     </g>
 
-    <!-- macOS Pointer Cursor -->
     <g class="cursor-group" filter="url(#cursorShadow)">
-      <path d="M 0 0 L 0 16.5 L 3.8 13 L 6.6 18.8 L 9.1 17.6 L 6.3 11.8 L 11.5 11.8 Z" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M 0 0 L 0 16.5 L 3.9 13 L 6.7 18.8 L 9.2 17.6 L 6.4 11.8 L 11.6 11.8 Z" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.45" stroke-linejoin="round"/>
     </g>
   </g>
 
-  <!-- Crisp Screen Border -->
-  <rect x="20" y="18" width="420" height="248" rx="12" fill="none" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="16" y="14" width="428" height="252" rx="13" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
 
-  <!-- Bottom Control / Status Bar -->
-  <g transform="translate(22, 277)">
-    <!-- Option Keycap (lights up orange when held) -->
+  <!-- Bottom Caption Bar -->
+  <g transform="translate(20, 278)">
+    <!-- Option Keycap -->
     <g transform="translate(0, 1)">
-      <rect x="0" y="0" width="76" height="22" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-      <rect class="keycap-active" x="0" y="0" width="76" height="22" rx="6" fill="#F97316" stroke="#EA580C" stroke-width="1.2"/>
-      <text class="keycap-text-idle" x="38" y="14.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11" font-weight="600" fill="#334155">⌥ Option</text>
-      <text class="keycap-text-on"   x="38" y="14.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11" font-weight="600" fill="#FFFFFF">⌥ Option</text>
+      <rect x="0" y="0" width="76" height="22" rx="6.5" fill="#1E293B" stroke="#475569" stroke-width="1.1"/>
+      <rect class="keycap-active" x="0" y="0" width="76" height="22" rx="6.5" fill="#F97316" stroke="#FB923C" stroke-width="1.1"/>
+      <text x="38" y="14.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="11" font-weight="600" fill="#F8FAFC">⌥ Option</text>
     </g>
 
-    <text x="84" y="16" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="12" font-weight="600" fill="#94A3B8">+</text>
+    <text x="84" y="16" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="12" font-weight="600" fill="#64748B">+</text>
 
-    <!-- Mouse Wheel Indicator -->
     <g transform="translate(98, 2)">
-      <rect x="0" y="0" width="14" height="20" rx="7" fill="#FFFFFF" stroke="#64748B" stroke-width="1.4"/>
-      <line x1="7" y1="5" x2="7" y2="9.5" stroke="#F97316" stroke-width="2" stroke-linecap="round"/>
-      <path class="wheel-tick-up" d="M 21 8 L 24 5 L 27 8" fill="none" stroke="#F97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <path class="wheel-tick-down" d="M 21 12.5 L 24 15.5 L 27 12.5" fill="none" stroke="#F97316" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="34" y="14" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11.5" font-weight="600" fill="#334155">Scroll</text>
+      <rect x="0" y="0" width="14" height="20" rx="7" fill="#1E293B" stroke="#64748B" stroke-width="1.3"/>
+      <line x1="7" y1="5" x2="7" y2="9.5" stroke="#FB923C" stroke-width="2" stroke-linecap="round"/>
+      <path class="wheel-tick-up" d="M 20 8 L 23 5 L 26 8" fill="none" stroke="#FB923C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="wheel-tick-down" d="M 20 12.5 L 23 15.5 L 26 12.5" fill="none" stroke="#FB923C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="33" y="14" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="11.5" font-weight="600" fill="#E2E8F0">Scroll</text>
     </g>
 
-    <!-- Right Badge: Native Cmd + Tab -->
-    <g transform="translate(332, 2)">
-      <rect x="0" y="0" width="84" height="20" rx="10" fill="#E2E8F0" opacity="0.8"/>
-      <text x="42" y="13.8" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="10.5" font-weight="600" fill="#475569">⌘ + Tab</text>
+    <g transform="translate(324, 1)">
+      <rect x="0" y="0" width="96" height="22" rx="11" fill="#1E293B" stroke="#475569" stroke-width="1"/>
+      <text x="48.0" y="14.6" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif" font-size="10.2" font-weight="600" fill="#CBD5E1">Native ⌘ Tab</text>
     </g>
   </g>
 </svg>

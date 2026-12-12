@@ -1,0 +1,380 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 318" width="460" height="318" role="img" aria-label="TopSwitch 菜单栏滚动切换桌面动效演示">
+  <defs>
+    
+    <linearGradient id="shellBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A202C"/>
+      <stop offset="100%" stop-color="#111622"/>
+    </linearGradient>
+    <linearGradient id="dfIconGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="52%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="tsIconGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="wpBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="48%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="wpIndigo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="45%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="wpCoral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="50%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+    <linearGradient id="wpTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="50%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="dockIcoBrowser" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="dockIcoCode" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="dockIcoNotes" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="dockIcoPreview" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="dockIcoMsg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ADE80"/>
+      <stop offset="100%" stop-color="#16A34A"/>
+    </linearGradient>
+    <filter id="winShadow" x="-16%" y="-16%" width="132%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#020617" flood-opacity="0.34"/>
+    </filter>
+    <filter id="dockShadow" x="-12%" y="-25%" width="124%" height="170%">
+      <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#020617" flood-opacity="0.36"/>
+    </filter>
+    <filter id="hudShadow" x="-14%" y="-20%" width="128%" height="148%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020617" flood-opacity="0.48"/>
+    </filter>
+    <filter id="cursorShadow" x="-35%" y="-25%" width="190%" height="190%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
+
+    <linearGradient id="menuGlow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <clipPath id="screenClip">
+      <rect x="16" y="14" width="428" height="252" rx="13"/>
+    </clipPath>
+    <clipPath id="viewportClip">
+      <path d="M 16 40 H 444 V 253 A 13 13 0 0 1 431 266 H 29 A 13 13 0 0 1 16 253 Z"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    /* 8.2s Seamless Loop: Desktop 1 -> 2 -> 3 -> 2 -> 1 */
+    .spaces-track {
+      animation: slideSpaces 8.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    @keyframes slideSpaces {
+      0%, 11%   { transform: translateX(0px); }
+      24%, 35%  { transform: translateX(-428px); }
+      48%, 59%  { transform: translateX(-856px); }
+      71%, 77%  { transform: translateX(-428px); }
+      89%, 100% { transform: translateX(0px); }
+    }
+
+    .cursor-group {
+      animation: moveCursor 8.2s ease-in-out infinite;
+    }
+    @keyframes moveCursor {
+      0%        { transform: translate(278px, 118px); }
+      8%, 89%   { transform: translate(232px, 27px); }
+      97%, 100% { transform: translate(278px, 118px); }
+    }
+
+    .menubar-active {
+      animation: menuBarPulse 8.2s ease-in-out infinite;
+    }
+    @keyframes menuBarPulse {
+      0%, 6%    { opacity: 0; }
+      9%, 88%   { opacity: 0.9; }
+      94%, 100% { opacity: 0; }
+    }
+
+    .ripple-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: rippleBurst 8.2s ease-out infinite;
+    }
+    @keyframes rippleBurst {
+      0%, 9%    { transform: scale(0.35); opacity: 0; }
+      11%       { transform: scale(0.75); opacity: 0.92; }
+      18%       { transform: scale(2.15); opacity: 0; }
+      32%       { transform: scale(0.35); opacity: 0; }
+      35%       { transform: scale(0.75); opacity: 0.92; }
+      42%       { transform: scale(2.15); opacity: 0; }
+      56%       { transform: scale(0.35); opacity: 0; }
+      59%       { transform: scale(0.75); opacity: 0.92; }
+      66%       { transform: scale(2.15); opacity: 0; }
+      74%       { transform: scale(0.35); opacity: 0; }
+      77%       { transform: scale(0.75); opacity: 0.92; }
+      84%       { transform: scale(2.15); opacity: 0; }
+      100%      { transform: scale(0.35); opacity: 0; }
+    }
+
+    .scroll-down-badge { animation: showScrollDown 8.2s ease-out infinite; }
+    @keyframes showScrollDown {
+      0%, 8%    { opacity: 0; transform: translateY(-3px); }
+      11%, 19%  { opacity: 1; transform: translateY(2px); }
+      23%, 32%  { opacity: 0; transform: translateY(-3px); }
+      35%, 43%  { opacity: 1; transform: translateY(2px); }
+      47%, 100% { opacity: 0; transform: translateY(-3px); }
+    }
+
+    .scroll-up-badge { animation: showScrollUp 8.2s ease-out infinite; }
+    @keyframes showScrollUp {
+      0%, 56%   { opacity: 0; transform: translateY(3px); }
+      59%, 67%  { opacity: 1; transform: translateY(-2px); }
+      71%, 74%  { opacity: 0; transform: translateY(3px); }
+      77%, 85%  { opacity: 1; transform: translateY(-2px); }
+      89%, 100% { opacity: 0; transform: translateY(3px); }
+    }
+
+    .dot-1 { animation: dot1Anim 8.2s ease-in-out infinite; }
+    .dot-2 { animation: dot2Anim 8.2s ease-in-out infinite; }
+    .dot-3 { animation: dot3Anim 8.2s ease-in-out infinite; }
+    @keyframes dot1Anim {
+      0%, 14%   { fill: #38BDF8; opacity: 1; }
+      18%, 83%  { fill: #475569; opacity: 0.85; }
+      87%, 100% { fill: #38BDF8; opacity: 1; }
+    }
+    @keyframes dot2Anim {
+      0%, 14%   { fill: #475569; opacity: 0.85; }
+      18%, 38%  { fill: #38BDF8; opacity: 1; }
+      42%, 62%  { fill: #475569; opacity: 0.85; }
+      66%, 81%  { fill: #38BDF8; opacity: 1; }
+      86%, 100% { fill: #475569; opacity: 0.85; }
+    }
+    @keyframes dot3Anim {
+      0%, 38%   { fill: #475569; opacity: 0.85; }
+      42%, 62%  { fill: #38BDF8; opacity: 1; }
+      66%, 100% { fill: #475569; opacity: 0.85; }
+    }
+
+    .wheel-tick-down { animation: wheelDown 8.2s ease-in-out infinite; }
+    .wheel-tick-up   { animation: wheelUp 8.2s ease-in-out infinite; }
+    @keyframes wheelDown {
+      0%, 8%    { opacity: 0.3; transform: translateY(0px); }
+      12%, 18%  { opacity: 1; transform: translateY(2.2px); }
+      22%, 32%  { opacity: 0.3; transform: translateY(0px); }
+      36%, 42%  { opacity: 1; transform: translateY(2.2px); }
+      46%, 100% { opacity: 0.3; transform: translateY(0px); }
+    }
+    @keyframes wheelUp {
+      0%, 56%   { opacity: 0.3; transform: translateY(0px); }
+      60%, 66%  { opacity: 1; transform: translateY(-2.2px); }
+      70%, 74%  { opacity: 0.3; transform: translateY(0px); }
+      78%, 84%  { opacity: 1; transform: translateY(-2.2px); }
+      88%, 100% { opacity: 0.3; transform: translateY(0px); }
+    }
+  </style>
+
+  <!-- Sleek Dark Display Card -->
+  <rect x="1" y="1" width="458" height="316" rx="18" fill="url(#shellBg)" stroke="#334155" stroke-opacity="0.7" stroke-width="1.2"/>
+
+  <g clip-path="url(#screenClip)">
+    <rect x="16" y="14" width="428" height="252" fill="#0F172A"/>
+
+    <!-- Sliding Spaces Strip -->
+    <g clip-path="url(#viewportClip)">
+      <g class="spaces-track">
+        <!-- SPACE 1 -->
+        <g transform="translate(16, 40)">
+          
+    <rect x="0" y="0" width="428" height="226" fill="url(#wpBlue)"/>
+    <path d="M 0 171.8 Q 154.1 63.3 428 76.8 L 428 226 L 0 226 Z" fill="#1E3A8A" opacity="0.28"/>
+    <path d="M 0 203.4 Q 222.6 99.4 428 18.1 L 428 108.5 Q 205.4 194.4 0 226 Z" fill="#7DD3FC" opacity="0.22"/>
+    <circle cx="325.3" cy="54.2" r="58.8" fill="#7DD3FC" opacity="0.14"/>
+    
+          <rect x="12" y="10" width="66" height="19" rx="9.5" fill="#0F172A" opacity="0.44"/>
+          <text x="45" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">桌面 1</text>
+          <g transform="translate(68, 34)" filter="url(#winShadow)">
+            <rect x="0" y="0" width="292" height="152" rx="10" fill="#FFFFFF"/>
+            <path d="M 10 0 H 282 A 10 10 0 0 1 292 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#F1F5F9"/>
+            <circle cx="14" cy="12" r="3.5" fill="#FF5F56"/>
+            <circle cx="25" cy="12" r="3.5" fill="#FFBD2E"/>
+            <circle cx="36" cy="12" r="3.5" fill="#27C93F"/>
+            <rect x="86" y="6" width="120" height="12" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.8"/>
+            <rect x="18" y="38" width="110" height="9" rx="4.5" fill="#0F172A" opacity="0.82"/>
+            <rect x="18" y="54" width="176" height="5.5" rx="2.75" fill="#94A3B8" opacity="0.7"/>
+            <rect x="18" y="70" width="120" height="64" rx="8" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+            <rect x="30" y="84" width="54" height="6.5" rx="3.25" fill="#3B82F6"/>
+            <rect x="30" y="98" width="88" height="5" rx="2.5" fill="#93C5FD"/>
+            <rect x="30" y="109" width="70" height="5" rx="2.5" fill="#93C5FD"/>
+            <rect x="150" y="70" width="124" height="64" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+            <rect x="162" y="112" width="16" height="14" rx="3" fill="#93C5FD"/>
+            <rect x="184" y="100" width="16" height="26" rx="3" fill="#60A5FA"/>
+            <rect x="206" y="90" width="16" height="36" rx="3" fill="#3B82F6"/>
+            <rect x="228" y="82" width="16" height="44" rx="3" fill="#2563EB"/>
+          </g>
+        </g>
+
+        <!-- SPACE 2 -->
+        <g transform="translate(444, 40)">
+          
+    <rect x="0" y="0" width="428" height="226" fill="url(#wpIndigo)"/>
+    <path d="M 0 171.8 Q 154.1 63.3 428 76.8 L 428 226 L 0 226 Z" fill="#1E1B4B" opacity="0.28"/>
+    <path d="M 0 203.4 Q 222.6 99.4 428 18.1 L 428 108.5 Q 205.4 194.4 0 226 Z" fill="#A5B4FC" opacity="0.22"/>
+    <circle cx="325.3" cy="54.2" r="58.8" fill="#A5B4FC" opacity="0.14"/>
+    
+          <rect x="12" y="10" width="66" height="19" rx="9.5" fill="#0F172A" opacity="0.44"/>
+          <text x="45" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">桌面 2</text>
+          <g transform="translate(60, 32)" filter="url(#winShadow)">
+            <rect x="0" y="0" width="308" height="156" rx="10" fill="#0F172A"/>
+            <path d="M 10 0 H 298 A 10 10 0 0 1 308 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#1E293B"/>
+            <circle cx="14" cy="12" r="3.5" fill="#FF5F56"/>
+            <circle cx="25" cy="12" r="3.5" fill="#FFBD2E"/>
+            <circle cx="36" cy="12" r="3.5" fill="#27C93F"/>
+            <rect x="108" y="7" width="92" height="10" rx="5" fill="#334155"/>
+            <rect x="0" y="24" width="66" height="132" fill="#172033"/>
+            <rect x="12" y="38" width="38" height="5" rx="2.5" fill="#475569"/>
+            <rect x="12" y="51" width="44" height="5" rx="2.5" fill="#38BDF8"/>
+            <rect x="12" y="64" width="34" height="5" rx="2.5" fill="#475569"/>
+            <rect x="82" y="38" width="42" height="6" rx="3" fill="#C084FC"/>
+            <rect x="130" y="38" width="76" height="6" rx="3" fill="#38BDF8"/>
+            <rect x="94" y="54" width="54" height="6" rx="3" fill="#94A3B8"/>
+            <rect x="154" y="54" width="68" height="6" rx="3" fill="#4ADE80"/>
+            <rect x="94" y="70" width="36" height="6" rx="3" fill="#F472B6"/>
+            <rect x="136" y="70" width="96" height="6" rx="3" fill="#E2E8F0" opacity="0.85"/>
+            <rect x="106" y="86" width="84" height="6" rx="3" fill="#FBBF24"/>
+            <rect x="196" y="86" width="52" height="6" rx="3" fill="#38BDF8"/>
+            <rect x="94" y="102" width="112" height="6" rx="3" fill="#64748B"/>
+            <rect x="82" y="118" width="60" height="6" rx="3" fill="#C084FC"/>
+            <rect x="148" y="118" width="90" height="6" rx="3" fill="#4ADE80"/>
+          </g>
+        </g>
+
+        <!-- SPACE 3 -->
+        <g transform="translate(872, 40)">
+          
+    <rect x="0" y="0" width="428" height="226" fill="url(#wpCoral)"/>
+    <path d="M 0 171.8 Q 154.1 63.3 428 76.8 L 428 226 L 0 226 Z" fill="#6D28D9" opacity="0.28"/>
+    <path d="M 0 203.4 Q 222.6 99.4 428 18.1 L 428 108.5 Q 205.4 194.4 0 226 Z" fill="#FDE68A" opacity="0.22"/>
+    <circle cx="325.3" cy="54.2" r="58.8" fill="#FDE68A" opacity="0.14"/>
+    
+          <rect x="12" y="10" width="66" height="19" rx="9.5" fill="#0F172A" opacity="0.44"/>
+          <text x="45" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">桌面 3</text>
+          <g transform="translate(76, 34)" filter="url(#winShadow)">
+            <rect x="0" y="0" width="276" height="152" rx="10" fill="#FFFBEB"/>
+            <path d="M 10 0 H 266 A 10 10 0 0 1 276 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#FEF3C7"/>
+            <circle cx="14" cy="12" r="3.5" fill="#FF5F56"/>
+            <circle cx="25" cy="12" r="3.5" fill="#FFBD2E"/>
+            <circle cx="36" cy="12" r="3.5" fill="#27C93F"/>
+            <rect x="20" y="38" width="96" height="9" rx="4.5" fill="#92400E" opacity="0.85"/>
+            <circle cx="26" cy="64" r="5" fill="#F59E0B"/>
+            <rect x="38" y="61" width="128" height="6" rx="3" fill="#78350F" opacity="0.55"/>
+            <circle cx="26" cy="83" r="5" fill="#10B981"/>
+            <rect x="38" y="80" width="154" height="6" rx="3" fill="#78350F" opacity="0.55"/>
+            <circle cx="26" cy="102" r="5" fill="#F59E0B"/>
+            <rect x="38" y="99" width="108" height="6" rx="3" fill="#78350F" opacity="0.55"/>
+            <rect x="20" y="118" width="236" height="22" rx="6" fill="#FEF3C7"/>
+            <rect x="32" y="126" width="84" height="6" rx="3" fill="#D97706" opacity="0.7"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- Minimal Dock -->
+      <g transform="translate(154, 240)">
+        <rect x="0" y="0" width="152" height="20" rx="8" fill="#FFFFFF" opacity="0.26"/>
+        <rect x="10" y="4" width="12" height="12" rx="3.2" fill="#3B82F6"/>
+        <rect x="28" y="4" width="12" height="12" rx="3.2" fill="#0F172A"/>
+        <rect x="46" y="4" width="12" height="12" rx="3.2" fill="#F59E0B"/>
+        <rect x="64" y="4" width="12" height="12" rx="3.2" fill="#10B981"/>
+        <rect x="82" y="4" width="12" height="12" rx="3.2" fill="#EC4899"/>
+        <line x1="102" y1="5" x2="102" y2="15" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1"/>
+        <rect x="110" y="4" width="12" height="12" rx="3.2" fill="#64748B"/>
+        <rect x="128" y="4" width="12" height="12" rx="3.2" fill="#38BDF8"/>
+      </g>
+    </g>
+
+    <!-- Top Menu Bar -->
+    <rect x="16" y="14" width="428" height="26" fill="#0F172A" opacity="0.7"/>
+    <rect class="menubar-active" x="16" y="14" width="428" height="26" fill="url(#menuGlow)"/>
+
+    <circle cx="30" cy="27" r="3.8" fill="#FFFFFF" opacity="0.95"/>
+    <rect x="42" y="24.5" width="32" height="4.8" rx="2.4" fill="#FFFFFF" opacity="0.92"/>
+    <rect x="82" y="25" width="22" height="4" rx="2" fill="#FFFFFF" opacity="0.62"/>
+    <rect x="111" y="25" width="22" height="4" rx="2" fill="#FFFFFF" opacity="0.62"/>
+
+    <g transform="translate(364, 20)">
+      <rect x="0" y="0" width="16" height="14" rx="3.5" fill="#FFFFFF" opacity="0.24"/>
+      <rect x="6" y="3" width="4" height="8" rx="2" fill="#FFFFFF"/>
+      <path d="M 4.2 5.2 L 2.4 7 L 4.2 8.8 M 11.8 5.2 L 13.6 7 L 11.8 8.8" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <rect x="387" y="24.5" width="16" height="4.8" rx="2.4" fill="#FFFFFF" opacity="0.75"/>
+    <rect x="409" y="24.5" width="22" height="4.8" rx="2.4" fill="#FFFFFF" opacity="0.92"/>
+
+    <!-- Scroll Ripple -->
+    <g transform="translate(232, 27)">
+      <circle class="ripple-ring" cx="0" cy="0" r="10" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    </g>
+
+    <!-- Scroll Down Badge -->
+    <g transform="translate(252, 46)">
+      <g class="scroll-down-badge">
+        <rect x="0" y="0" width="56" height="22" rx="11" fill="#0F172A" opacity="0.86" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="0.9"/>
+        <rect x="9" y="5" width="9" height="12" rx="4.5" fill="none" stroke="#FFFFFF" stroke-width="1.3"/>
+        <line x1="13.5" y1="8" x2="13.5" y2="11.2" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M 28 7.5 V 14.5 M 25 11.5 L 28 14.5 L 31 11.5" fill="none" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 39 11 H 47 M 44 8.2 L 47 11 L 44 13.8" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <!-- Scroll Up Badge -->
+    <g transform="translate(252, 46)">
+      <g class="scroll-up-badge">
+        <rect x="0" y="0" width="56" height="22" rx="11" fill="#0F172A" opacity="0.86" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="0.9"/>
+        <rect x="9" y="5" width="9" height="12" rx="4.5" fill="none" stroke="#FFFFFF" stroke-width="1.3"/>
+        <line x1="13.5" y1="8" x2="13.5" y2="11.2" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M 28 14.5 V 7.5 M 25 10.5 L 28 7.5 L 31 10.5" fill="none" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 47 11 H 39 M 42 8.2 L 39 11 L 42 13.8" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <!-- Pointer Cursor -->
+    <g class="cursor-group" filter="url(#cursorShadow)">
+      <path d="M 0 0 L 0 16.5 L 3.9 13 L 6.7 18.8 L 9.2 17.6 L 6.4 11.8 L 11.6 11.8 Z" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.45" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <rect x="16" y="14" width="428" height="252" rx="13" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+
+  <!-- Bottom Caption Bar -->
+  <g transform="translate(20, 279)">
+    <g transform="translate(0, 1)">
+      <rect x="0" y="0" width="14" height="20" rx="7" fill="#1E293B" stroke="#64748B" stroke-width="1.3"/>
+      <line x1="7" y1="5" x2="7" y2="9.5" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>
+      <path class="wheel-tick-up" d="M 20 8 L 23 5 L 26 8" fill="none" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="wheel-tick-down" d="M 20 12.5 L 23 15.5 L 26 12.5" fill="none" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="34" y="14" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11.6" font-weight="600" fill="#E2E8F0">指针移到菜单栏 · 直接滚动切桌面</text>
+    </g>
+
+    <!-- 3 Space Dots -->
+    <g transform="translate(374, 11)">
+      <circle class="dot-1" cx="0" cy="0" r="4.2"/>
+      <circle class="dot-2" cx="16" cy="0" r="4.2"/>
+      <circle class="dot-3" cx="32" cy="0" r="4.2"/>
+    </g>
+  </g>
+</svg>
