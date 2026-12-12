@@ -62,6 +62,53 @@ func pressAccessibleButton(_ title: String, in view: some View) -> Bool {
 }
 
 @MainActor
+private func verifyAbout(_ language: String, expect: (String, Bool) -> Void) {
+    let profile = "/Gotit-zhx", project = profile + "/top-switch"
+    let expected: [(AboutLink, String, String, String?)] = [
+        (.developer, "@Gotit-zhx", profile, nil),
+        (.project, L10n.string("about.project"), project, nil),
+        (.question, L10n.string("about.question"), project + "/issues/new", "question.md"),
+        (.feature, L10n.string("about.feature"), project + "/issues/new", "feature_request.md"),
+        (.bug, L10n.string("about.bug"), project + "/issues/new", "bug_report.md")
+    ]
+    let keys = ["menu.about", "tab.about", "about.summary", "about.developer", "about.project",
+                "about.feedback", "about.question", "about.feature", "about.bug", "about.public"]
+    let strings = L10n.stringsDictionary(forLocalization: language)
+    expect("关于页和菜单标题均使用当前语言",
+           SettingsTab.about.title == (language == "en" ? "About" : "关于") &&
+           keys.allSatisfy { strings?[$0] == L10n.string($0) && !L10n.string($0).isEmpty })
+
+    // 单独挂载 Form 内的原生链接。拦截 openURL，逐个执行辅助功能操作，不打开浏览器。
+    var opened = [URL]()
+    let version = L10n.format("general.version", "1.2.3")
+    let view = VStack { AboutView(version: version) }.frame(width: 630)
+        .environment(\.openURL, OpenURLAction { opened.append($0); return .handled })
+    var labels = Set<String>()
+    var pressed = [String: URL]()
+    var valid = true
+    visitAccessibleItems(view) { item, node in
+        labels.insert(item.name)
+        labels.insert(item.value)
+        guard item.role == .link else { return }
+        guard opened.isEmpty, node.accessibilityPerformPress?() == true, opened.count == 1 else {
+            valid = false
+            return
+        }
+        pressed[item.name] = opened.removeFirst()
+    }
+    expect("关于页包含版本和反馈公开提示",
+           labels.contains(version) && labels.contains(L10n.string("about.public")))
+    expect("开发者、项目和三类反馈分别打开正确的 GitHub 页面",
+           valid && opened.isEmpty && pressed.count == expected.count && AboutLink.allCases.count == expected.count &&
+           expected.allSatisfy { link, name, path, template in
+               guard pressed[name] == link.url,
+                     let url = URLComponents(url: link.url, resolvingAgainstBaseURL: false) else { return false }
+               return url.scheme == "https" && url.host == "github.com" && url.path == path &&
+                   url.queryItems?.first(where: { $0.name == "template" })?.value == template
+           })
+}
+
+@MainActor
 func runAccessibilityScenarios(_ check: (String, Bool) -> Void) {
     let suite = "com.topswitch.qa.accessibility.\(UUID())"
     let defaults = UserDefaults(suiteName: suite)!
@@ -216,5 +263,9 @@ func runAccessibilityScenarios(_ check: (String, Bool) -> Void) {
         settings.spaceSwitchModifier = settings.appSwitchModifier
         let conflict = card()
         expect("旧键位冲突时卡片提供修改快捷键的入口", action(conflict, "action.edit_shortcuts"))
+    }
+    for language in languages {
+        settings.appLanguage = language
+        verifyAbout(language, expect: expect)
     }
 }

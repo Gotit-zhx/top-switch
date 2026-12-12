@@ -2,7 +2,7 @@ import SwiftUI
 import TopSwitchCore
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, spaces, appSwitch, sensitivity, shortcuts, exclusions, checks
+    case general, spaces, appSwitch, sensitivity, shortcuts, exclusions, checks, about
     var id: String { rawValue }
 
     var title: String {
@@ -14,6 +14,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .shortcuts: return L10n.string("tab.shortcuts")
         case .exclusions: return L10n.string("tab.exclusions")
         case .checks: return L10n.string("tab.checks")
+        case .about: return L10n.string("tab.about")
         }
     }
 
@@ -27,6 +28,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .general: return "gearshape"
+        case .about: return "info.circle"
         case .spaces: return "rectangle.split.3x1"
         case .appSwitch: return "square.stack.3d.up"
         case .sensitivity: return "slider.horizontal.3"
@@ -92,13 +94,14 @@ extension TopSwitchSettings {
 
 /// AppKit hosts the pane selector and title. Forms inherit the window’s appearance.
 struct SettingsWindowView: View {
-    static let defaultSize = CGSize(width: 680, height: 560)
-    static let minimumSize = CGSize(width: 680, height: 460)
+    static let defaultSize = CGSize(width: 680, height: 460)
+    static let minimumSize = CGSize(width: 680, height: 392)
     static func preferredSize(for tab: SettingsTab) -> CGSize {
         switch tab {
-        case .sensitivity: return defaultSize
-        case .shortcuts: return CGSize(width: defaultSize.width, height: 630)
-        default: return minimumSize
+        case .general, .about: return minimumSize
+        case .sensitivity: return CGSize(width: defaultSize.width, height: 500)
+        case .shortcuts: return CGSize(width: defaultSize.width, height: 560)
+        default: return defaultSize
         }
     }
 
@@ -107,7 +110,6 @@ struct SettingsWindowView: View {
     @ObservedObject var launchAtLogin: LaunchAtLoginManager
     @ObservedObject var navigation: SettingsNavigationState
     @ObservedObject var recorder: ShortcutRecorderController
-    @Environment(\.interfaceDisplay) private var display
 
     private var status: SwitchingStatus { SwitchingStatus(appState) }
 
@@ -154,7 +156,9 @@ struct SettingsWindowView: View {
                 case .sensitivity:
                     sensitivitySection
                     GesturePreviewSection(settings: settings)
-                    sensitivityActions
+                    if navigation.previousSensitivity != nil || settings.sensitivity != .defaults {
+                        sensitivityActions
+                    }
                 case .exclusions:
                     AppExclusionsSection(model: appState.session.exclusions)
                 case .checks:
@@ -163,6 +167,8 @@ struct SettingsWindowView: View {
                     shortcutsSection
                 case .general:
                     generalSection
+                case .about:
+                    AboutView(version: appVersionText)
                 }
             }
             .formStyle(.grouped)
@@ -256,15 +262,10 @@ struct SettingsWindowView: View {
         } header: {
             Label(L10n.string("direction.column.trackpad"), systemImage: "hand.draw")
         } footer: {
-            HStack {
-                Text(L10n.string(prefix + ".direction.footer"))
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                if conflict == nil {
-                    Button(editShortcutsLink.title, action: editShortcutsLink.action)
-                        .buttonStyle(.link)
-                        .fixedSize()
-                }
+            if conflict == nil {
+                Button(editShortcutsLink.title, action: editShortcutsLink.action)
+                    .buttonStyle(.link)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
     }
@@ -320,8 +321,6 @@ struct SettingsWindowView: View {
                     .foregroundStyle(.secondary)
                 Button(L10n.string("sensitivity.undo")) { navigation.restore(previous, to: settings) }
                     .accessibilityHint(previous.values)
-            } else {
-                Text(L10n.string("sensitivity.live")).foregroundStyle(.secondary)
             }
             Spacer(minLength: 2)
             Button(L10n.string("sensitivity.defaults")) { navigation.restore(.defaults, to: settings) }
@@ -350,13 +349,7 @@ struct SettingsWindowView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 10) {
                     SettingsRowIcon(symbol: "arrow.left.and.right")
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(L10n.string("sensitivity.threshold.title"))
-                            .font(.body)
-                        Text(L10n.string("sensitivity.threshold.subtitle"))
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
+                    Text(L10n.string("sensitivity.threshold.title"))
                     Spacer()
                     Text("\(Int(round(settings.swipeThresholdPt))) pt")
                         .monospacedDigit().foregroundStyle(.secondary)
@@ -365,6 +358,8 @@ struct SettingsWindowView: View {
                 VStack(spacing: 2) {
                     sensitivitySlider(thresholdBinding, in: RecognizerConfig.swipeThresholdRange,
                                       title: L10n.string("sensitivity.threshold.title"), unit: "pt")
+                        .help(L10n.string("sensitivity.threshold.subtitle"))
+                        .accessibilityHint(L10n.string("sensitivity.threshold.subtitle"))
 
                     HStack {
                         Text(L10n.string("sensitivity.threshold.min"))
@@ -381,13 +376,7 @@ struct SettingsWindowView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 10) {
                     SettingsRowIcon(symbol: "timer")
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(L10n.string("sensitivity.cooldown.title"))
-                            .font(.body)
-                        Text(L10n.string("sensitivity.cooldown.subtitle"))
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
+                    Text(L10n.string("sensitivity.cooldown.title"))
                     Spacer()
                     Text("\(Int(round(settings.wheelCooldownSeconds * 1000))) ms")
                         .monospacedDigit().foregroundStyle(.secondary)
@@ -396,6 +385,8 @@ struct SettingsWindowView: View {
                 VStack(spacing: 2) {
                     sensitivitySlider(cooldownMillisecondsBinding, in: 100...600,
                                       title: L10n.string("sensitivity.cooldown.title"), unit: "ms")
+                        .help(L10n.string("sensitivity.cooldown.subtitle"))
+                        .accessibilityHint(L10n.string("sensitivity.cooldown.subtitle"))
 
                     HStack {
                         Text(L10n.string("sensitivity.cooldown.min"))
@@ -451,10 +442,29 @@ struct SettingsWindowView: View {
         .accessibilityHint(recording ? L10n.string("shortcuts.recording.cancel") : "")
     }
 
+    private func shortcutLabel(_ target: ShortcutRecordingTarget, title: String, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(L10n.string(title))
+            Group {
+                if recorder.activeTarget == target {
+                    Text(L10n.string("shortcuts.recording.cancel"))
+                } else if recorder.feedbackTarget == target, recorder.feedbackResult.severity == .warning,
+                          let message = recorder.feedbackResult.message {
+                    Text(message)
+                } else if let detail {
+                    Text(detail)
+                }
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        }
+    }
+
     private var shortcutsSection: some View {
-        Group {
-            Section {
-                shortcutStatusOverviewRow
+        let summary = shortcutSummary
+        return Group {
+            if summary.severity != .none && summary.message != settingsHotKeyFeedback?.message {
+                Section { ShortcutFeedbackBanner(result: summary) }
             }
 
             Section {
@@ -462,15 +472,7 @@ struct SettingsWindowView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
                         SettingsRowIcon(symbol: SettingsTab.spaces.symbol)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(L10n.string("shortcuts.space_trigger.title"))
-                                .font(.body)
-                            Text(settings.spaceSwitchModifier.isEmpty
-                                 ? L10n.string("shortcuts.space_trigger.subtitle.direct")
-                                 : L10n.format("shortcuts.space_trigger.subtitle.modifier", settings.spaceSwitchModifier.displayName))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        }
+                        shortcutLabel(.spaceSwitchModifier, title: "shortcuts.space_trigger.title", detail: nil)
                         Spacer(minLength: 8)
                         shortcutButton(
                             .spaceSwitchModifier,
@@ -489,7 +491,7 @@ struct SettingsWindowView: View {
                                     current: settings.spaceSwitchModifier,
                                     apply: recorder.applySpaceSwitchModifier)
 
-                    if recorder.feedbackTarget == .spaceSwitchModifier {
+                    if recorder.feedbackTarget == .spaceSwitchModifier, recorder.feedbackResult.severity == .blocking {
                         ShortcutFeedbackBanner(result: recorder.feedbackResult)
                             .padding(.leading, 32)
                     }
@@ -500,15 +502,9 @@ struct SettingsWindowView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
                         SettingsRowIcon(symbol: SettingsTab.appSwitch.symbol)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(L10n.string("shortcuts.app_trigger.title"))
-                                .font(.body)
-                            Text(settings.appSwitchModifier.isEmpty
-                                 ? L10n.string("shortcuts.app_trigger.subtitle.direct")
-                                 : L10n.format("shortcuts.app_trigger.subtitle.modifier", settings.appSwitchModifier.displayName))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        }
+                        shortcutLabel(.appSwitchModifier, title: "shortcuts.app_trigger.title",
+                                      detail: L10n.string(settings.appSwitchModifier.isEmpty
+                                          ? "conflict.app_direct_info" : "shortcuts.app_trigger.release"))
                         Spacer(minLength: 8)
                         shortcutButton(
                             .appSwitchModifier,
@@ -527,7 +523,7 @@ struct SettingsWindowView: View {
                                     current: settings.appSwitchModifier,
                                     apply: recorder.applyAppSwitchModifier)
 
-                    if recorder.feedbackTarget == .appSwitchModifier {
+                    if recorder.feedbackTarget == .appSwitchModifier, recorder.feedbackResult.severity == .blocking {
                         ShortcutFeedbackBanner(result: recorder.feedbackResult)
                             .padding(.leading, 32)
                     }
@@ -538,13 +534,7 @@ struct SettingsWindowView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
                         SettingsRowIcon(symbol: "hand.raised.slash")
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(L10n.string("shortcuts.bypass.title"))
-                                .font(.body)
-                            Text(L10n.string("shortcuts.bypass.subtitle"))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        }
+                        shortcutLabel(.scrollBypassModifier, title: "shortcuts.bypass.title", detail: L10n.string("shortcuts.bypass.subtitle"))
                         Spacer(minLength: 8)
                         shortcutButton(
                             .scrollBypassModifier,
@@ -570,13 +560,7 @@ struct SettingsWindowView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
                         SettingsRowIcon(symbol: "escape")
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(L10n.string("shortcuts.cancel.title"))
-                                .font(.body)
-                            Text(L10n.string("shortcuts.cancel.subtitle"))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        }
+                        shortcutLabel(.appSwitchCancelKey, title: "shortcuts.cancel.title", detail: nil)
                         Spacer(minLength: 8)
                         shortcutButton(
                             .appSwitchCancelKey,
@@ -627,15 +611,7 @@ struct SettingsWindowView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
                         SettingsRowIcon(symbol: "keyboard")
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(L10n.string("shortcuts.global_settings.title"))
-                                .font(.body)
-                            Text(L10n.string(settings.settingsHotKey == nil && settings.enableSettingsHotKey
-                                 ? "shortcuts.global_settings.unset" : "shortcuts.global_settings.subtitle"))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                        Text(L10n.string("shortcuts.global_settings.title"))
                         Spacer(minLength: 8)
                         shortcutButton(
                             .globalSettingsHotKey,
@@ -668,11 +644,22 @@ struct SettingsWindowView: View {
                     if recorder.feedbackTarget == .globalSettingsHotKey { recorder.clearFeedback() }
                 }
             } header: {
-                Text(L10n.string("shortcuts.section.global"))
-            } footer: {
-                Text(L10n.string("shortcuts.footer"))
+                HStack {
+                    Text(L10n.string("shortcuts.section.global"))
+                    Spacer()
+                    Button(L10n.string("action.reset_shortcuts")) {
+                        recorder.stopRecording()
+                        navigation.pendingReset = .shortcuts
+                    }
+                    .buttonStyle(.link)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                }
+            } footer: {
+                if recorder.activeTarget == .globalSettingsHotKey {
+                    Text(L10n.string("shortcuts.recording.cancel"))
+                } else if settings.enableSettingsHotKey && settings.settingsHotKey == nil {
+                    Text(L10n.string("shortcuts.global_settings.unset"))
+                }
             }
         }
     }
@@ -691,7 +678,7 @@ struct SettingsWindowView: View {
             settings: settings,
             hotKeyRegistrationError: appState.hotKeyRegistrationError
         )
-        // 从无法重新开启的功能跳转到此处时，保留冲突及其归属，避免显示“检测正常”。
+        // 触发方式的使用提示留在对应行。页首只提示当前冲突或阻止重新启用的冲突。
         if active.severity == .blocking { return active }
         if !settings.enableSpaceSwitching, let message = settings.spaceActivationConflict?.message {
             return ShortcutConflictResult(severity: .warning, message: L10n.string("shortcuts.space_trigger.title") + " · " + message)
@@ -699,42 +686,7 @@ struct SettingsWindowView: View {
         if !settings.optionScrollSwitchesApps, let message = settings.appActivationConflict?.message {
             return ShortcutConflictResult(severity: .warning, message: L10n.string("shortcuts.app_trigger.title") + " · " + message)
         }
-        return active
-    }
-
-    private var shortcutStatusOverviewRow: some View {
-        let summary = shortcutSummary
-        let isClean = summary.severity == .none
-        let tint: Color = isClean ? .green : (summary.severity == .blocking ? .red : .orange)
-        let symbol = isClean ? "checkmark.shield.fill" : "exclamationmark.triangle.fill"
-        let title = isClean
-            ? L10n.string("shortcuts.status.ok.title")
-            : (summary.severity == .blocking ? L10n.string("shortcuts.status.blocking.title") : L10n.string("shortcuts.status.warning.title"))
-        let subtitle = summary.message ?? L10n.string("shortcuts.status.ok.subtitle")
-
-        return HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(display.highContrast ? Color.primary : tint)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.headline)
-                Text(subtitle)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-            Button(L10n.string("action.reset_shortcuts")) {
-                recorder.stopRecording()
-                navigation.pendingReset = .shortcuts
-            }
-            .buttonStyle(.link)
-            .font(.callout)
-            .fixedSize()
-        }
-        .padding(.vertical, 2)
+        return .ok
     }
 
     private func modifierPresets(title: String, current: ModifierKeyMask,
@@ -770,6 +722,7 @@ struct SettingsWindowView: View {
     }
 
     @ViewBuilder private var generalSection: some View {
+        let shortcutUnavailable = settings.enableSettingsHotKey && appState.hotKeyRegistrationError != nil
         Section {
             HStack(spacing: 10) {
                 AppBrandIconView(size: 48)
@@ -788,8 +741,8 @@ struct SettingsWindowView: View {
             settingsToggleRow(
                 symbol: "power",
                 title: L10n.string("general.launch_at_login.title"),
-                subtitle: launchAtLogin.lastErrorMessage ?? L10n.string(launchAtLogin.requiresApproval
-                    ? "general.launch_at_login.pending" : "general.launch_at_login.subtitle"),
+                subtitle: launchAtLogin.lastErrorMessage ?? (launchAtLogin.requiresApproval
+                    ? L10n.string("general.launch_at_login.pending") : nil),
                 subtitleIsError: launchAtLogin.lastErrorMessage != nil,
                 link: loginItemsLink,
                 isOn: launchAtLoginBinding
@@ -798,39 +751,26 @@ struct SettingsWindowView: View {
             settingsToggleRow(
                 symbol: "menubar.rectangle",
                 title: L10n.string("settings.show_menubar"),
-                subtitle: menuBarHint,
-                subtitleIsError: settings.enableSettingsHotKey && appState.hotKeyRegistrationError != nil,
-                link: settings.enableSettingsHotKey && appState.hotKeyRegistrationError != nil
-                    ? editShortcutsLink : nil,
+                subtitle: settings.hideStatusBarIcon || shortcutUnavailable ? menuBarHint : nil,
+                subtitleIsError: shortcutUnavailable,
+                hint: menuBarHint,
+                link: shortcutUnavailable ? editShortcutsLink : nil,
                 isOn: Binding(get: { !settings.hideStatusBarIcon }, set: { settings.hideStatusBarIcon = !$0 })
             )
 
             settingsToggleRow(
                 symbol: "dock.rectangle",
                 title: L10n.string("general.show_dock.title"),
-                subtitle: L10n.string("general.show_dock.subtitle"),
+                hint: L10n.string("general.show_dock.subtitle"),
                 isOn: $settings.showInDock
             )
         }
     }
 
     private var languageSelectorRow: some View {
-        let isSystem = settings.appLanguage == L10n.systemLanguageOption
-        let currentSystemName = L10n.nativeDisplayName(forLocalization: L10n.systemResolvedLanguageCode)
-        let subtitle = isSystem
-            ? L10n.format("general.language.subtitle.system", currentSystemName)
-            : L10n.string("general.language.subtitle.manual")
-
-        return HStack(spacing: 10) {
+        HStack(spacing: 10) {
             SettingsRowIcon(symbol: "globe")
-            VStack(alignment: .leading, spacing: 1) {
-                Text(L10n.string("general.language.title"))
-                    .font(.body)
-                Text(subtitle)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(L10n.string("general.language.title"))
             Spacer(minLength: 10)
             Picker(L10n.string("general.language.title"), selection: $settings.appLanguage) {
                 Text(L10n.string("general.language.system"))
@@ -844,6 +784,9 @@ struct SettingsWindowView: View {
             .pickerStyle(.menu)
             .labelsHidden()
             .frame(width: 142)
+            .help(settings.appLanguage == L10n.systemLanguageOption
+                ? L10n.format("general.language.subtitle.system", L10n.nativeDisplayName(forLocalization: L10n.systemResolvedLanguageCode))
+                : L10n.string("general.language.subtitle.manual"))
         }
         .padding(.vertical, 2)
     }
@@ -925,16 +868,17 @@ struct SettingsWindowView: View {
         .accessibilityLabel(help)
     }
 
-    private func settingsToggleRow(
+    @ViewBuilder private func settingsToggleRow(
         symbol: String,
         title: String,
-        subtitle: String?,
+        subtitle: String? = nil,
         subtitleIsError: Bool = false,
+        hint: String? = nil,
         link: RowLink? = nil,
         disableToggle: Bool = false,
         isOn: Binding<Bool>
     ) -> some View {
-        HStack(spacing: 10) {
+        let row = HStack(spacing: 10) {
             SettingsRowIcon(symbol: symbol)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
@@ -962,9 +906,11 @@ struct SettingsWindowView: View {
             Toggle(title, isOn: isOn)
                 .toggleStyle(.switch)
                 .labelsHidden()
-                .accessibilityHint(subtitle ?? "")
+                .accessibilityHint(subtitle ?? hint ?? "")
                 .disabled(disableToggle)
         }
         .padding(.vertical, 2)
+
+        if let hint { row.help(hint) } else { row }
     }
 }

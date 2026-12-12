@@ -206,11 +206,6 @@ struct GesturePreviewSection: View {
                 pad
             }
             .padding(.vertical, 2)
-        } footer: {
-            Text(L10n.string("preview.help"))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .onChange(of: settings.swipeThresholdPt) { _ in session.reset() }
         .onChange(of: settings.wheelCooldownSeconds) { _ in session.reset() }
@@ -241,7 +236,7 @@ struct GesturePreviewSection: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(result)
                     .font(.body.weight(.medium))
-                Text(detail)
+                Text(session.feedback == .idle ? L10n.string("preview.help") : detail)
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -255,6 +250,7 @@ struct GesturePreviewSection: View {
             PreviewInput { event in session.receive(event, config: settings.configSnapshot()) }
         }
         .onHover { session.isPointerInside = $0 }
+        .help(detail)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.string("preview.prompt"))
         .accessibilityValue(session.feedback == .idle ? detail : result + " · " + detail)

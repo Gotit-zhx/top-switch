@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-13
+
+- 从「设置 → 关于」、应用菜单或菜单栏图标的右键菜单进入「关于 TopSwitch」。可查看开发者主页、项目源码，并在 GitHub 上提问、建议功能或报告问题。
+- 精简中英文设置与权限引导。快捷键录制和异常提示按需显示，保留隐藏菜单栏图标后重新打开设置的方法。
+- 手势试用区按进度显示提示，调整灵敏度后再显示还原操作。简化应用例外和切换检查。
+- 更新中英文项目介绍、使用指南和安装说明，增加浅色与深色界面预览。
+
+Open Settings → About to visit the developer’s profile, ask a question, suggest a feature or report a bug. Settings and permission prompts now show shorter, more relevant guidance.
+
+支持 macOS 13 及以上版本的 Apple Silicon 和 Intel Mac。升级前请退出旧版。Homebrew 用户可运行 `brew upgrade --cask topswitch`。安装包使用项目自签名证书，未经 Apple 公证。
+
 ## [1.2.1] - 2026-12-13
 
 - 菜单栏卡片与 DockFlip 采用相同的布局。锁形图标表示需要授权，感叹号表示需要检查。右键菜单优先显示授权或重试操作，并保留临时暂停与应用例外。

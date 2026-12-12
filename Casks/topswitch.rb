@@ -23,11 +23,12 @@ cask "topswitch" do
   ]
 
   caveats <<~EOS
-    TopSwitch uses a persistent project signing certificate. It is not notarized by Apple.
-    If macOS Gatekeeper reports that TopSwitch is damaged or cannot be verified, run:
-      xattr -cr /Applications/TopSwitch.app
+    TopSwitch is self-signed and has not been notarized by Apple.
+    If macOS cannot verify the developer, check the source and SHA-256 first.
+    If macOS reports damage or malware, stop and check the download.
+    See https://support.apple.com/en-us/102445 for Apple's guidance.
 
-    TopSwitch also requires Accessibility permission to listen to top menu bar scroll events.
-    On first launch, click "打开系统设置" and enable TopSwitch (or drag its icon into the list).
+    TopSwitch uses Accessibility permission to recognize menu bar scrolling and switch Spaces or apps.
+    Follow the setup window to open the correct pane in System Settings.
   EOS
 end

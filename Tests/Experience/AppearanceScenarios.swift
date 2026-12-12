@@ -82,7 +82,9 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
         guard let action = item.action, item.isEnabled, item.image != nil else { return false }
         return NSApp.sendAction(action, to: controller, from: item) && selected(tab)
     }
-    check("H03 点击每个工具栏项同步页签和窗口标题", works && selected(.checks))
+    check("H03 点击每个工具栏项同步页签和窗口标题，最后一项为关于",
+          works && selected(.about) && SettingsTab.about.symbol == "info.circle" &&
+          SettingsNavigationState(defaults: defaults).selectedTab == .about)
     state.navigation.selectedTab = .sensitivity
     check("H04 从试用链接跳转和重新打开都保留灵敏度页",
           selected(.sensitivity) && SettingsNavigationState(defaults: defaults).selectedTab == .sensitivity)

@@ -161,8 +161,8 @@ struct AppExclusionsSection: View {
 
     var body: some View {
         let groups = Dictionary(grouping: model.applications, by: \.name)
-        Section {
-            if let action = model.menuAction {
+        if let action = model.menuAction {
+            Section {
                 let app = action.app
                 let ambiguous = groups[app.name]?.contains { $0.id != app.id } == true
                 HStack(spacing: 10) {
@@ -180,10 +180,6 @@ struct AppExclusionsSection: View {
                 }
                 .padding(.vertical, 2)
             }
-            Text(L10n.string("exclusions.explainer"))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
 
         Section {
@@ -194,7 +190,7 @@ struct AppExclusionsSection: View {
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                     Text(L10n.string("exclusions.empty")).font(.headline)
-                    Text(L10n.string("exclusions.examples"))
+                    Text(L10n.string("exclusions.explainer"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -236,10 +232,12 @@ struct AppExclusionsSection: View {
                 }
             }
         } footer: {
-            Label(L10n.string("exclusions.privacy"), systemImage: "lock")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if !model.applications.isEmpty {
+                Text(L10n.string("exclusions.explainer"))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -247,6 +245,8 @@ struct AppExclusionsSection: View {
         Button(action: chooseApplications) {
             Label(L10n.string("exclusions.choose"), systemImage: "plus")
         }
+        .help(L10n.string("exclusions.privacy"))
+        .accessibilityHint(L10n.string("exclusions.privacy"))
         .keyboardShortcut("n", modifiers: .command)
         .buttonStyle(.bordered)
     }

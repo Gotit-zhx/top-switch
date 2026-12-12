@@ -211,7 +211,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu(title: L10n.string("app.name"))
         appMenu.addItem(withTitle: L10n.string("menu.about"),
-                        action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+                        action: #selector(menuOpenAbout), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: L10n.string("menu.settings"),
                         action: #selector(menuOpenSettingsWindow), keyEquivalent: ",").target = self
@@ -927,6 +927,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
         menu.addItem(.separator())
         command(L10n.string("menu.settings"), "gearshape", #selector(menuOpenSettingsWindow), key: ",")
+        command(L10n.string("menu.about"), SettingsTab.about.symbol, #selector(menuOpenAbout))
         command(L10n.string("action.quit_app"), "power", #selector(menuQuit), key: "q")
         return menu
     }
@@ -937,6 +938,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     @objc private func menuOpenExclusions() { showSettingsWindow(tab: .exclusions) }
+
+    @objc private func menuOpenAbout() { showSettingsWindow(tab: .about) }
 
     @objc private func menuOpenSettingsWindow() {
         showSettingsWindow()

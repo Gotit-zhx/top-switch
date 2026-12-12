@@ -1,28 +1,29 @@
 ---
-name: Bug 报告 / Bug Report
-about: 反馈异常行为、崩溃或兼容性问题
+name: 报告问题 / Report a Bug
+about: 报告异常、崩溃或兼容性问题 / Report unexpected behavior, crashes or compatibility issues
 title: "[Bug] "
 labels: bug
-assignees: ''
 ---
 
-## 问题描述
-清晰简要地描述你遇到的问题。
+<!--
+中文或英文均可。公开提交前请遮盖账户、个人路径、文档内容和密钥。请勿公开漏洞细节或原始日志。
+Use Chinese or English. Remove account names, personal paths, document contents and secrets. Keep vulnerability details and raw logs private.
+-->
 
-## 复现步骤
-1. 前往 / 执行 '...'
-2. 鼠标在顶部菜单栏执行 '...'
-3. 观察到的实际结果：'...'
+## 复现步骤 / Steps to reproduce
 
-## 预期行为
-你期望发生的正确行为是什么？
+1.
+2.
 
-## 环境信息
-- **macOS 版本**：例如 macOS 15.2 / 27.2.1
-- **芯片架构**：Apple Silicon / Intel
-- **输入设备**：例如 Logitech MX Master 3S / Apple Trackpad / Magic Mouse
-- **是否安装了第三方滚轮/鼠标软件**：例如 Mos / LinearMouse / Mac Mouse Fix / Scroll Reverser / 无
-- **显示器配置**：单屏 / 多屏（排列方式）
+## 预期结果 / Expected behavior
 
-## 截图或补充说明
-如有截图或进一步日志，请附在此处。
+## 实际结果 / Actual behavior
+
+<!-- 请注明复现频率和菜单栏卡片中的状态。Include how often this happens and the status shown in the menu bar popover. -->
+
+## 使用环境 / Environment
+
+- TopSwitch 版本及安装方式 / TopSwitch version and installation method
+- macOS 版本及芯片 / macOS version and chip
+- 鼠标或触控板、滚动方向、触发键和滚动工具 / Mouse or trackpad, scroll direction, trigger keys and scroll utilities
+- 如涉及多屏或多个桌面，请说明布局 / Display and Spaces layout, if relevant

@@ -25,13 +25,14 @@ extension AppDelegate {
         isEventTapRunning = true
         let items = makeContextMenu().items
         check("M03 右键菜单分组顺序、图标、标题、操作与快捷键",
-              items.count == 8 && matches(items[0], L10n.string("menu.pause"), "pause.circle", #selector(menuToggleEnabled))
+              items.count == 9 && matches(items[0], L10n.string("menu.pause"), "pause.circle", #selector(menuToggleEnabled))
               && items[1].isSeparatorItem && matches(items[2], L10n.string("pause.title"), "timer", nil)
               && matches(items[3], L10n.format("exclusions.add_named", "Editor"), "plus.circle", #selector(menuChangeException(_:)))
               && matches(items[4], L10n.string("exclusions.manage"), SettingsTab.exclusions.symbol, #selector(menuOpenExclusions))
               && items[5].isSeparatorItem
               && matches(items[6], L10n.string("menu.settings"), "gearshape", #selector(menuOpenSettingsWindow), ",")
-              && matches(items[7], L10n.string("action.quit_app"), "power", #selector(menuQuit), "q"))
+              && matches(items[7], L10n.string("menu.about"), SettingsTab.about.symbol, #selector(menuOpenAbout))
+              && matches(items[8], L10n.string("action.quit_app"), "power", #selector(menuQuit), "q"))
         let durations = items.compactMap(\.submenu).first?.items ?? []
         check("M04 临时暂停子菜单按时长排序并绑定正确操作", durations.map(\.tag) == [5, 15, 30, 60] &&
               durations.allSatisfy { $0.target === self && $0.action == #selector(menuPause(_:))
@@ -53,5 +54,9 @@ extension AppDelegate {
         check("M07 主动暂停后只提供恢复，不显示计时子菜单或重试",
               session.excludedAppName == nil && matches(off.first, L10n.string("menu.resume"), "play.circle", #selector(menuToggleEnabled))
               && !off.contains { $0.submenu != nil || $0.action == #selector(menuRetry) })
+        setupMainMenu()
+        let about = NSApp.mainMenu?.items.first?.submenu?.items.first
+        check("M08 应用菜单的关于项与右键菜单使用同一操作",
+              about?.title == L10n.string("menu.about") && about?.action == #selector(menuOpenAbout) && about?.target === self)
     }
 }

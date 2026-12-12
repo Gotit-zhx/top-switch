@@ -98,11 +98,13 @@ struct SwitchingChecks: View {
                 .accessibilityElement(children: .combine)
                 direction(.left, display.spaces)
                 direction(.right, display.spaces)
-                HStack(spacing: 12) {
-                    guidance(display)
+                if let issue = display.issue {
+                    HStack(spacing: 12) {
+                        guidance(issue)
+                    }
+                    .font(.callout)
+                    .padding(.vertical, 2)
                 }
-                .font(.callout)
-                .padding(.vertical, 2)
             }
         }
         Section {
@@ -148,8 +150,8 @@ struct SwitchingChecks: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func guidance(_ display: DisplayCheck) -> some View {
-        switch display.issue {
+    @ViewBuilder private func guidance(_ issue: DisplayCheck.Issue) -> some View {
+        switch issue {
         case .single:
             helpText("checks.single")
             if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.exposelauncher") {
@@ -166,8 +168,6 @@ struct SwitchingChecks: View {
             .fixedSize()
         case .unknown:
             helpText("checks.unknown")
-        case nil:
-            helpText("checks.boundary")
         }
     }
 

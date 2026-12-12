@@ -84,6 +84,14 @@ func renderInterfaceScenarios(at directory: URL) throws {
             throw NSError(domain: "TopSwitch.Layout", code: 1,
                           userInfo: [NSLocalizedDescriptionKey: "\(name) 期望 \(size)，得到 \(host.bounds.size)"])
         }
+        if name.hasPrefix("V01-"), name.hasSuffix("-shortcuts") {
+            state.shortcutRecorder.swapSpaceAndAppModifiers()
+            try save(frameView, name + "-direct")
+            state.shortcutRecorder.startRecording(for: .appSwitchModifier)
+            try save(frameView, name + "-recording")
+            state.shortcutRecorder.stopRecording()
+            state.shortcutRecorder.swapSpaceAndAppModifiers()
+        }
         if name.hasSuffix("-shortcuts"), let scroll = formScroller(host), let document = scroll.documentView {
             let inset = scroll.contentInsets
             let bottom = max(0, document.bounds.height - scroll.contentSize.height + inset.bottom)
@@ -181,6 +189,10 @@ func renderInterfaceScenarios(at directory: URL) throws {
     }
     try capture(running.background(Color(nsColor: .windowBackgroundColor)), "V11-menu-light")
     try capture(running.background(Color(nsColor: .windowBackgroundColor)), "V11-menu-dark", dark: true)
+    settings.appLanguage = "en"
+    try capture(running.background(Color(nsColor: .windowBackgroundColor)), "V11-menu-en-light")
+    try capture(running.background(Color(nsColor: .windowBackgroundColor)), "V11-menu-en-dark", dark: true)
+    settings.appLanguage = "zh-Hans"
     try capture(running.environment(\.interfaceDisplay, enhanced), "V11-contrast-light")
     try capture(running.environment(\.interfaceDisplay, enhanced), "V11-contrast-dark", dark: true)
     state.navigation.selectedTab = .spaces
@@ -189,6 +201,10 @@ func renderInterfaceScenarios(at directory: URL) throws {
     let compact = SettingsWindowView.preferredSize(for: .spaces)
     try capture(settingsView, "V11-settings-light", size: compact)
     try capture(settingsView, "V11-settings-dark", size: compact, dark: true)
+    settings.appLanguage = "en"
+    try capture(settingsView, "V11-settings-en-light", size: compact)
+    try capture(settingsView, "V11-settings-en-dark", size: compact, dark: true)
+    settings.appLanguage = "zh-Hans"
     try capture(settingsView.tint(.purple), "V11-accent", size: compact, dark: true)
     state.navigation.selectedTab = .sensitivity
     try capture(settingsView.environment(\.interfaceDisplay, enhanced), "V11-practice",
@@ -205,7 +221,10 @@ func renderInterfaceScenarios(at directory: URL) throws {
     onboarding.isAuthorized = true
     try capture(guide, "V03-success")
     settings.enableSettingsHotKey = false
+    settings.hideStatusBarIcon = true
     try page(.general, "V04-hotkey-disabled")
+    try page(.shortcuts, "V04-disabled")
+    settings.hideStatusBarIcon = false
     settings.enableSettingsHotKey = true
     state.hotKeyRegistrationError = L10n.format("conflict.global_occupied", KeyCombo.defaultSettingsHotKey.displayString)
     try page(.general, "V05-hotkey-occupied")
