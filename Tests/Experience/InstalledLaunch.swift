@@ -20,39 +20,65 @@ func eventually(_ description: String, timeout: TimeInterval = 15, check: () -> 
     print("PASS", description)
 }
 
-func launch(_ args: [String]) throws -> Process {
+let executable = URL(fileURLWithPath: CommandLine.arguments[1]).resolvingSymlinksInPath()
+let bundle = executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+// LaunchServices starts a separate app, like opening it in Finder. A direct child
+// of the CI agent can inherit the agent's Accessibility consent.
+func openInstalledApp(_ args: [String]) throws -> NSRunningApplication {
     let task = Process()
-    task.executableURL = URL(fileURLWithPath: CommandLine.arguments[1])
-    task.arguments = args
+    task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+    task.arguments = [bundle.path] + (args.isEmpty ? [] : ["--args"] + args)
     try task.run()
-    return task
+    task.waitUntilExit()
+    var installed: NSRunningApplication?
+    try eventually("LaunchServices starts the installed copy") {
+        installed = NSRunningApplication.runningApplications(withBundleIdentifier: "com.topswitch.app")
+            .first { !$0.isTerminated && $0.executableURL?.resolvingSymlinksInPath().path == executable.path }
+        return task.terminationStatus == 0 && installed != nil
+    }
+    return installed!
 }
 
-// Use only window bounds and the test process ID. No screenshot or Accessibility access.
-func hasWindow(_ task: Process, minimumWidth: CGFloat) -> Bool {
-    guard task.isRunning,
-          let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] else { return false }
-    return list.contains { item in
-        guard item[kCGWindowOwnerPID as String] as? Int32 == task.processIdentifier,
-              let bounds = item[kCGWindowBounds as String] as? [String: Any],
-              let width = bounds["Width"] as? CGFloat, let height = bounds["Height"] as? CGFloat else { return false }
-        return width >= minimumWidth && height > 250
+// Inspect only this app's window bounds. No screenshot or Accessibility access.
+func expectWindow(_ app: NSRunningApplication, _ description: String, width: ClosedRange<CGFloat>) throws {
+    var sizes = [CGSize]()
+    do {
+        try eventually(description) {
+            guard !app.isTerminated,
+                  let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] else { return false }
+            sizes = list.compactMap { item in
+                guard item[kCGWindowOwnerPID as String] as? Int32 == app.processIdentifier,
+                      let bounds = item[kCGWindowBounds as String] as? NSDictionary else { return nil }
+                return CGRect(dictionaryRepresentation: bounds)?.size
+            }
+            return sizes.contains { width.contains($0.width) && $0.height > 250 }
+        }
+    } catch {
+        print("App stopped:", app.isTerminated, "Launched:", app.isFinishedLaunching, "App window sizes:", sizes)
+        throw error
     }
 }
 
 func testInstall() throws {
-    let first = try launch([])
-    defer { if first.isRunning { first.terminate() } }
-    try eventually("Fresh launch opens the permission guide") { hasWindow(first, minimumWidth: 400) }
-    let reopen = try launch(["--open-settings"])
+    print("Test host Accessibility:", AXIsProcessTrusted(), "Displays:", NSScreen.screens.count)
+    let first = try openInstalledApp([])
+    defer { if !first.isTerminated { first.terminate() } }
+    try expectWindow(first, "Fresh launch opens the permission guide", width: 400...450)
+
+    // Only the duplicate needs to bypass LaunchServices to exercise the single-instance guard.
+    let reopen = Process()
+    reopen.executableURL = executable
+    reopen.arguments = ["--open-settings"]
+    try reopen.run()
     defer { if reopen.isRunning { reopen.terminate() } }
     try eventually("Duplicate launch exits cleanly") { !reopen.isRunning && reopen.terminationStatus == 0 }
-    try eventually("Original process opens Settings") { hasWindow(first, minimumWidth: 680) }
+    try expectWindow(first, "Original process opens Settings", width: 680...CGFloat.greatestFiniteMagnitude)
     first.terminate()
-    try eventually("Test process stops") { !first.isRunning }
-    let next = try launch(["--open-settings"])
-    defer { if next.isRunning { next.terminate() } }
-    try eventually("Reopen after quit displays a usable window") { hasWindow(next, minimumWidth: 400) }
+    try eventually("Test process stops") { first.isTerminated }
+    let next = try openInstalledApp(["--open-settings"])
+    defer { if !next.isTerminated { next.terminate() } }
+    try expectWindow(next, "Reopen after quit displays the permission guide", width: 400...450)
 }
 
 do { try testInstall() } catch {

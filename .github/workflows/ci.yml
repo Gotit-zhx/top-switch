@@ -30,5 +30,10 @@ jobs:
           make release VERSION="$VERSION"
           ./scripts/test_install.sh "$VERSION"
 
+  experience:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
       - name: Verify the interaction and accessibility scenarios
         run: make test-experience
