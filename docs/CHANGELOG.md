@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-13
+
+- 修复切换应用结束后，监听可能反复停用、导致后台 CPU 占用持续偏高的问题。松键或点击确认不会再被迟到的停用通知撤销。
+- 减少普通窗口滚动时的加锁和事件解析，保留菜单栏手势、双路去重和第三方平滑滚动兼容。
+
+Fixes a feedback loop that could keep the CPU busy after app switching. Scrolling in other windows now takes less work. Existing gestures and shortcuts are unchanged.
+
+支持 macOS 13 及以上版本的 Apple Silicon 和 Intel Mac。升级前请退出旧版。Homebrew 用户可运行 `brew upgrade --cask topswitch`。安装包使用项目自签名证书，未经 Apple 公证。
+
 ## [1.2.2] - 2026-12-13
 
 - 从「设置 → 关于」、应用菜单或菜单栏图标的右键菜单进入「关于 TopSwitch」。可查看开发者主页、项目源码，并在 GitHub 上提问、建议功能或报告问题。

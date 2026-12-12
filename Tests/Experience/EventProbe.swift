@@ -489,5 +489,52 @@ extension EventTapService {
             expect("E47 普通键保留用户原有的 Option 和 Shift", r, ["prev", "cancel"],
                    also: down == [option, .maskShift])
         }
+        do {
+            let r = Replay()
+            let event = CGEvent(source: nil)!
+            for i in 0..<10_000 {
+                _ = r.tap.handleAppSwitchInteractionEvent(
+                    type: i.isMultiple(of: 2) ? .tapDisabledByUserInput : .tapDisabledByTimeout,
+                    event: event)
+            }
+            check("E48 空闲停用通知不重置输入或派发任务", r.trace.isEmpty && r.tap.actionRevision == 0)
+        }
+        do {
+            let r = Replay()
+            r.scroll(option)
+            _ = r.trace
+            r.interact(.tapDisabledByUserInput)
+            r.interact(.tapDisabledByTimeout)
+            r.interact(.flagsChanged)
+            r.scroll(option)
+            r.interact(.flagsChanged)
+            expect("E49 中断只收尾一次，下一次滚动可重新切换", r, ["prev", "reset", "prev", "commit"])
+        }
+        do {
+            let r = Replay()
+            r.tap.appSwitchQueue.suspend()
+            r.scroll(option)
+            r.interact(.flagsChanged)
+            r.interact(.tapDisabledByUserInput)
+            r.tap.appSwitchQueue.resume()
+            expect("E50 关闭监听的通知不会撤销松键确认", r, ["prev", "commit"])
+        }
+        do {
+            let r = Replay()
+            r.scroll(option)
+            r.interact(.leftMouseUp)
+            r.interact(.tapDisabledByUserInput)
+            r.tap.stateLock.withLock { r.tap.flushClickLocked() }
+            expect("E51 点击后的延迟确认不被停用回调撤销", r, ["prev", "commit"])
+        }
+        do {
+            let r = Replay()
+            for ts in 1...65 { r.scroll(y: 150, timestamp: UInt64(ts)) }
+            let recent = r.scroll(session: true, timestamp: 65)
+            let older = r.scroll(session: true, timestamp: 2)
+            let expired = r.scroll(session: true, timestamp: 1)
+            expect("E52 栏外帧去重保留最近 64 帧，乱序有效，过期不误吞", r, ["left@50,10"],
+                   also: recent && older && !expired)
+        }
     }
 }

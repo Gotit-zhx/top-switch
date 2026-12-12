@@ -39,19 +39,15 @@ public enum EventTapOrderInspector {
     public static let scrollWheelMask: CGEventMask = 1 << CGEventMask(CGEventType.scrollWheel.rawValue)
 
     public static func evaluate(taps: [EventTapDescriptor], ownPID: pid_t) -> EventTapHealthState {
-        let hidScrollTaps = taps.filter { tap in
-            tap.tapPoint == .cghidEventTap
-                && tap.options == .defaultTap
-                && tap.enabled
-                && (tap.eventsOfInterest & scrollWheelMask) != 0
+        var hasEarlierTap = false
+        for tap in taps where tap.tapPoint == .cghidEventTap && tap.options == .defaultTap
+            && tap.enabled && (tap.eventsOfInterest & scrollWheelMask) != 0 {
+            if tap.tappingProcess == ownPID {
+                return hasEarlierTap ? .shadowedByOtherScrollTap : .healthy
+            }
+            hasEarlierTap = true
         }
-
-        guard let ownIndex = hidScrollTaps.firstIndex(where: { $0.tappingProcess == ownPID }) else {
-            return .missingOrDisabled
-        }
-
-        let hasOtherScrollTapAhead = hidScrollTaps[..<ownIndex].contains { $0.tappingProcess != ownPID }
-        return hasOtherScrollTapAhead ? .shadowedByOtherScrollTap : .healthy
+        return .missingOrDisabled
     }
 
     public static func currentSystemTaps() -> [EventTapDescriptor] {
@@ -799,16 +795,21 @@ public final class EventTapService {
             return Unmanaged.passUnretained(event)
         }
 
-        if primaryIsHidTap {
-            recordHidScrollTimestamp(event.timestamp)
-        }
-        return handleScrollWheel(event)
+        return handleScrollWheel(event, hidTimestamp: primaryIsHidTap ? event.timestamp : 0)
     }
 
     private func handleAppSwitchInteractionEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            // 监听中断期间可能已经错过松键或取消。放弃本轮，下次起手时再启用。
-            if !isPaused() { cancelAppSwitching() }
+            // 主动关闭也可能收到停用通知。此时再调用 tapEnable(false) 会不断触发同一回调，
+            // 还会撤销刚排队的确认。只收尾仍在进行且确实中断的会话，不回写监听状态。
+            guard stateLock.withLock({ appSwitchSessionActive }), !isPaused() else {
+                return Unmanaged.passUnretained(event)
+            }
+            if let tap = appSwitchInteractionTap, CGEvent.tapIsEnabled(tap: tap) {
+                // 上一轮的停用通知到达时，新一轮已经启用。
+                return Unmanaged.passUnretained(event)
+            }
+            invalidateInput(appsOnly: true)
             return Unmanaged.passUnretained(event)
         }
 
@@ -853,19 +854,12 @@ public final class EventTapService {
         return handleScrollWheel(event)
     }
 
-    private func recordHidScrollTimestamp(_ timestamp: CGEventTimestamp) {
-        guard timestamp != 0 else { return }
-        stateLock.lock()
-        recentHidScrollTimestamps[recentHidTimestampWriteIndex] = timestamp
-        recentHidTimestampWriteIndex = (recentHidTimestampWriteIndex + 1) % recentHidScrollTimestamps.count
-        stateLock.unlock()
-    }
-
     private func hasSeenHidScrollTimestamp(_ timestamp: CGEventTimestamp) -> Bool {
-        stateLock.lock()
-        let found = recentHidScrollTimestamps.contains(timestamp)
-        stateLock.unlock()
-        return found
+        stateLock.withLock {
+            // 通常紧跟同一帧的 HID 回调。乱序到达时仍检查完整的 64 帧。
+            let last = recentHidTimestampWriteIndex == 0 ? recentHidScrollTimestamps.count - 1 : recentHidTimestampWriteIndex - 1
+            return recentHidScrollTimestamps[last] == timestamp || recentHidScrollTimestamps.contains(timestamp)
+        }
     }
 
     private enum SessionEnd { case commit, cancel, click }
@@ -988,15 +982,14 @@ public final class EventTapService {
         }
     }
 
-    private func handleScrollWheel(_ event: CGEvent) -> Unmanaged<CGEvent>? {
+    private func handleScrollWheel(_ event: CGEvent, hidTimestamp: CGEventTimestamp = 0) -> Unmanaged<CGEvent>? {
         let location = event.location
 
-        // 极速热路径短路：先判断坐标是否落在顶部菜单栏内，99% 的普通窗口内滚动在此直接跳过后续字段解析与状态机运算
+        // 在同一临界区记录主监听时间戳和读取手势状态。提前透传的帧也要去重。
         stateLock.lock()
-        let config = settings.configSnapshot()
-        guard config.isEnabled else {
-            stateLock.unlock()
-            return Unmanaged.passUnretained(event)
+        if hidTimestamp != 0 {
+            recentHidScrollTimestamps[recentHidTimestampWriteIndex] = hidTimestamp
+            recentHidTimestampWriteIndex = (recentHidTimestampWriteIndex + 1) % recentHidScrollTimestamps.count
         }
         let revision = actionRevision
         let desktopRevision = spaceRevision
@@ -1024,18 +1017,19 @@ public final class EventTapService {
             }
         }
 
+        let config = settings.configSnapshot()
+        guard config.isEnabled else { return Unmanaged.passUnretained(event) }
+
         let pointDeltaX = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis2)
         let pointDeltaY = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)
-        let fixedPtDeltaX = event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2)
-        let fixedPtDeltaY = event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
-        let lineDeltaX = event.getDoubleValueField(.scrollWheelEventDeltaAxis2)
-        let lineDeltaY = event.getDoubleValueField(.scrollWheelEventDeltaAxis1)
 
         // 纯 CoreGraphics 字段读取（零 AppKit/NSEvent 跨线程开销）：
         // 统一以 pointDelta 为第一权威方向源；仅当 pointDelta 双轴均为 0 时回退至 lineDelta 与 fixedPtDelta。
         let hasPointDelta = abs(pointDeltaX) > 0.0001 || abs(pointDeltaY) > 0.0001
-        let scrollingDeltaX = hasPointDelta ? pointDeltaX : lineDeltaX
-        let scrollingDeltaY = hasPointDelta ? pointDeltaY : lineDeltaY
+        let scrollingDeltaX = hasPointDelta ? pointDeltaX : event.getDoubleValueField(.scrollWheelEventDeltaAxis2)
+        let scrollingDeltaY = hasPointDelta ? pointDeltaY : event.getDoubleValueField(.scrollWheelEventDeltaAxis1)
+        let fixedPtDeltaX = hasPointDelta ? 0 : event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2)
+        let fixedPtDeltaY = hasPointDelta ? 0 : event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
         let isInverted = Self.scrollDirectionInvertedField.map { event.getIntegerValueField($0) != 0 } ?? false
         let phase = Self.scrollPhase(event.getIntegerValueField(.scrollWheelEventScrollPhase))
         let momentum = Self.momentumPhase(event.getIntegerValueField(.scrollWheelEventMomentumPhase))
@@ -1054,18 +1048,16 @@ public final class EventTapService {
         if !config.optionScrollSwitchesApps {
             triggerHeld = false
         } else if appSwitchSessionActive {
-            triggerHeld = triggerMod.isEmpty ? true : triggerMod.isHeld(in: event.flags)
+            triggerHeld = activeMods.isSuperset(of: triggerMod)
         } else {
-            triggerHeld = triggerMod.isEmpty ? activeMods.isEmpty : triggerMod.matchesExactly(event.flags)
+            triggerHeld = activeMods == triggerMod
         }
 
-        let spaceTriggerMatched = config.spaceSwitchModifier.isEmpty
-            ? activeMods.isEmpty
-            : config.spaceSwitchModifier.matchesExactly(event.flags)
+        let spaceTriggerMatched = activeMods == config.spaceSwitchModifier
 
         let bypassHeld = !appSwitchSessionActive
             && !config.scrollBypassModifier.isEmpty
-            && config.scrollBypassModifier.isHeld(in: event.flags)
+            && activeMods.isSuperset(of: config.scrollBypassModifier)
 
         let sample = ScrollSample(
             timestamp: monotonicUptimeSeconds(),
