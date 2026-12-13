@@ -12,7 +12,7 @@
 
 | 浅色 | 深色 |
 |---|---|
-| <img src="../assets/popover-card.png" alt="正常运行的中文卡片" width="296"> | <img src="evidence/native/V11-menu-dark.png" alt="深色卡片" width="296"> |
+| <img src="evidence/native/popover-card.png" alt="正常运行的中文卡片" width="296"> | <img src="evidence/native/V11-menu-dark.png" alt="深色卡片" width="296"> |
 | [查看设置窗口](../assets/settings-window.png) | [查看同页深色窗口](evidence/native/V11-settings-dark.png) |
 | [查看增强对比度卡片](evidence/native/V11-contrast-light.png) | [查看增强对比度卡片](evidence/native/V11-contrast-dark.png) |
 | [查看授权引导](../assets/onboarding-sheet.png) | [查看减少透明度的引导](evidence/native/V11-onboarding-dark.png) |

@@ -30,7 +30,13 @@
 <br>
 
 <p align="center">
-  <a href="assets/settings-window-en.png"><img src="assets/settings-window-en.png" alt="TopSwitch Switching settings" width="620"></a>
+  <a href="assets/settings-window-en.png">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/settings-window-en-dark.png">
+      <source media="(prefers-color-scheme: light)" srcset="assets/settings-window-en.png">
+      <img src="assets/settings-window-en.png" alt="TopSwitch Switching settings" width="620">
+    </picture>
+  </a>
 </p>
 
 <br>
@@ -130,7 +136,11 @@ For upgrading or uninstalling, see [Homebrew & Verification (中文)](HOMEBREW.m
 Until you grant access, only the welcome window is available. Closing it quits TopSwitch.
 
 <p align="center">
-  <img src="assets/onboarding-sheet-en.png" alt="TopSwitch welcome window and access request" width="380">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/onboarding-sheet-en-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/onboarding-sheet-en.png">
+    <img src="assets/onboarding-sheet-en.png" alt="TopSwitch welcome window and access request" width="380">
+  </picture>
 </p>
 
 1. Click **Allow in System Settings** or press Return.
@@ -145,7 +155,7 @@ Granting access unlocks Settings. TopSwitch then uses your preferences for its m
 ### Menu bar controls
 
 - **Click** the icon to pause or resume TopSwitch, open **Settings…** (`⌘,`), or choose **Quit TopSwitch** (`⌘Q`). If monitoring stops unexpectedly, choose **Restart Monitoring**.
-- **Right-click** or **Control-click** to pause for a set time, change the rule for the frontmost app, or choose **Manage App Exceptions…**.
+- **Right-click** or **Control-click** to pause for a set time, change the rule for the frontmost app, choose **Manage App Exceptions…**, or open **About TopSwitch**.
 - **Option-click** to choose **Diagnostics…** or **Copy Diagnostic Summary**.
 
 The default global shortcut for Settings is `⌃⌥⌘,`. If you hide the menu bar icon, you can also reopen TopSwitch from Applications or Spotlight.

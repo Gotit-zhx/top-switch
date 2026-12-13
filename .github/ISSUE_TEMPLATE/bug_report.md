@@ -26,9 +26,9 @@ Feel free to write in Chinese or English. Please remove personal details, docume
 
 ### 你的环境信息 / Environment
 <!-- 不清楚的项可以空着或写「不确定」，在「设置 → 关于」和「苹果菜单 → 关于本机」里能看到版本号。 -->
-- **TopSwitch 版本 & 安装方式**：例如 `1.2.4`（DMG 直接下载 / Homebrew / 自行编译）
+- **TopSwitch 版本 & 安装方式**：例如 `1.3.0`（DMG 直接下载 / Homebrew / 自行编译）
 - **macOS 版本 & 芯片**：例如 `macOS 15.x · Apple Silicon (M2)` 或 `Intel`
-- **菜单栏状态 & 切换检查**：运行中 / 已暂停 / 需要授权；如果是切桌面异常，建议附上「设置 → 切换检查」看到的结果
+- **运行状态 & 切换检查**：运行中 / 已暂停 / 未运行 / 停留在欢迎授权窗口（建议按住 `⌥ Option` 点按菜单栏图标选择「复制诊断摘要」；切桌面异常时可附上「设置 → 通用 → 切换检查」的结果）
 - **输入设备与相关软件**：鼠标还是触控板？是否同时用了 Mos / LinearMouse / Logi Options+ 等滚动工具？
 - **多桌面 / 多显示器（如涉及）**：
 

@@ -28,6 +28,8 @@ make build
 [`make build`](../scripts/build_app.sh) 会生成并校验 `build/TopSwitch.app`（本地未配签名身份时默认用临时签名；本地签名与正式发布版不同，首次试跑可能需要重新授权）。
 
 常用命令速查：
+- `make lint-hot-path`：检查事件监听热路径边界（`make test` 会自动先执行此项）。
+- `make bench-core`：在优化编译下运行核心热路径微基准测试。
 - `TOPSWITCH_UNIVERSAL=1 make build`：检查双架构（arm64 + x86_64）通用构建。
 - `make run`：构建并直接打开本地应用。
 - `make install`：构建并**替换** `/Applications/TopSwitch.app`，随后移除构建目录里的副本。

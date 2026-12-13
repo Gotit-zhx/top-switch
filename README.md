@@ -31,7 +31,13 @@
 <br>
 
 <p align="center">
-  <a href="docs/assets/settings-window.png"><img src="docs/assets/settings-window.png" alt="TopSwitch 的切换行为设置" width="620"></a>
+  <a href="docs/assets/settings-window.png">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/settings-window-dark.png">
+      <source media="(prefers-color-scheme: light)" srcset="docs/assets/settings-window.png">
+      <img src="docs/assets/settings-window.png" alt="TopSwitch 的切换行为设置" width="620">
+    </picture>
+  </a>
 </p>
 
 <br>
@@ -136,7 +142,11 @@ brew install --cask topswitch
 未授权时只有欢迎窗口。关闭这个窗口会退出 TopSwitch。
 
 <p align="center">
-  <img src="docs/assets/onboarding-sheet.png" alt="TopSwitch 欢迎窗口与授权入口" width="380">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/onboarding-sheet-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/onboarding-sheet.png">
+    <img src="docs/assets/onboarding-sheet.png" alt="TopSwitch 欢迎窗口与授权入口" width="380">
+  </picture>
 </p>
 
 1. 点「前往系统设置授权」或按回车。
@@ -149,7 +159,7 @@ brew install --cask topswitch
 ### 菜单栏操作
 
 - **点按图标**可暂停或恢复 TopSwitch、打开「设置…」（`⌘,`）或「退出 TopSwitch」（`⌘Q`）。监听中断时可选「重新启动监听」。
-- **右键**或按住 `Control` 点按图标，可选「临时暂停」、调整当前应用的切换规则或进入「管理应用例外…」。
+- **右键**或按住 `Control` 点按图标，可选「临时暂停」、调整当前应用的切换规则、进入「管理应用例外…」或「关于 TopSwitch」。
 - **按住 `⌥ Option` 点按图标**，可选「切换检查…」或「复制诊断摘要」。
 
 默认按 `⌃⌥⌘,` 可打开设置。隐藏菜单栏图标后，也可以从「应用程序」或聚焦搜索重新打开 TopSwitch。
