@@ -1,30 +1,39 @@
-# TopSwitch 文档
+# TopSwitch 文档目录
 
-[项目主页](../README.md) · [使用指南](GUIDE.md) · [English guide](GUIDE_EN.md) · [更新日志](CHANGELOG.md)
+[项目主页](../README.md) · [English Overview](README_EN.md) · [更新日志](CHANGELOG.md)
 
-## 安装与使用
+## 用户文档
 
-- [首次安装与授权](GUIDE.md#第一次使用) · [Homebrew 安装与升级](HOMEBREW.md) · [安装包校验](HOMEBREW.md#安装包校验)
-- [菜单栏与设置](GUIDE.md#菜单栏与设置) · [切换方向](GUIDE.md#分别调整桌面与应用方向) · [灵敏度](GUIDE.md#试滑与灵敏度) · [应用例外](GUIDE.md#临时暂停和应用例外)
-- [常见问题](GUIDE.md#切换检查与故障处理) · [安全与隐私](SECURITY.md) · [提问与反馈](GUIDE.md#提问与反馈)
+适合日常安装、配置和排查使用问题：
 
-## 开发与测试
+| 文档 | 内容说明 |
+| --- | --- |
+| [使用指南](GUIDE.md) | 首次安装与授权、菜单栏操作、桌面/应用切换、方向、快捷键、试滑灵敏度与应用例外 |
+| [常见问题（FAQ）](FAQ.md) | 权限与隐私疑问、无法切桌面排查、多显示器与 Mos / LinearMouse 等工具兼容说明 |
+| [Homebrew 安装与校验](HOMEBREW.md) | 通过 Homebrew 安装、升级、卸载，以及手动校验 `.dmg` 的 SHA-256 |
+| [安全与隐私](SECURITY.md) | 为什么需要辅助功能权限、数据存储范围、系统接口说明与安全漏洞上报 |
+| [更新日志](CHANGELOG.md) | 各版本的新增功能、体验改进与问题修复 |
+| [English User Guide](GUIDE_EN.md) | Complete English setup, settings, and FAQ guide |
 
-- [贡献指南](CONTRIBUTING.md)
-- [发版与签名说明](HOMEBREW.md#维护者发版)
+### 演示动画与示意图
+
+- 中文：[切换桌面](assets/demo-space-switch-zh.svg) · [切换应用](assets/demo-app-switch-zh.svg) · [防误触保护](assets/demo-smart-zone-zh.svg) · [上下边缘搭档](assets/series-companion-zh.svg) · [交互示意图](assets/workflow-diagram.svg)
+- English：[Switch Spaces](assets/demo-space-switch.svg) · [Switch Apps](assets/demo-app-switch.svg) · [Scroll Guard](assets/demo-smart-zone.svg) · [Companion Suite](assets/series-companion.svg)
+
+## 开发与维护
+
+仅在本地编译、参与开发或维护发版时需要阅读：
+
+- [参与贡献与本地构建](CONTRIBUTING.md) — 构建命令、体验/耐久测试、代码结构与提交流程
+- [发版与签名流程](CONTRIBUTING.md#维护者发版) — 版本号更新、CI 打包、本地安装验证与 Cask 同步
 - [交互测试方案](qa/plan.md) 与 [体验测试报告](qa/report.md)
 - [工作流复测](qa/pro-workflows.md) 与 [原生界面外观复测](qa/native-appearance.md)
 
-> 历史报告记录的是当时的版本。当前界面和操作见[使用指南](GUIDE.md)。
-
-## 动画演示
-
-- [切换桌面](assets/demo-space-switch-zh.svg) · [切换应用](assets/demo-app-switch-zh.svg) · [防误触保护](assets/demo-smart-zone-zh.svg) · [上下边缘搭档](assets/series-companion-zh.svg) · [交互示意图](assets/workflow-diagram.svg)
-- [Switch Spaces](assets/demo-space-switch.svg) · [Switch Apps](assets/demo-app-switch.svg) · [Scroll Guard](assets/demo-smart-zone.svg) · [Companion Suite](assets/series-companion.svg)
+> 历史测试报告记录的是对应版本的状态；当前版本的界面与用法请以 [使用指南](GUIDE.md) 为准。
 
 ## 同系列应用
 
-[**DockFlip**](https://github.com/Gotit-zhx/dock-flip) 支持点按程序坞图标隐藏应用或最小化窗口。两款应用都可以独立使用。[下载 DockFlip](https://github.com/Gotit-zhx/dock-flip/releases/latest)
+[**DockFlip**](https://github.com/Gotit-zhx/dock-flip) 支持点按前台应用的程序坞图标来隐藏应用或收放窗口。两款工具彼此独立，可单独使用或搭配使用。[下载 DockFlip](https://github.com/Gotit-zhx/dock-flip/releases/latest)
 
 ---
 
