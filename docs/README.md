@@ -1,34 +1,31 @@
-# TopSwitch 文档目录
+# TopSwitch 文档
 
-[项目主页](../README.md) · [English Overview](README_EN.md) · [更新日志](CHANGELOG.md)
+[项目主页](../README.md) · [使用指南](GUIDE.md) · [English guide](GUIDE_EN.md) · [更新日志](CHANGELOG.md)
 
-## 普通用户从这里看
+## 安装与使用
 
-| 你想了解什么 | 去看这篇 |
-| --- | --- |
-| 怎么调节方向、灵敏度、应用例外，以及切不动时怎么排查 | [使用指南与常见问题](GUIDE.md) |
-| 用 Homebrew 安装、升级、卸载，或核对安装包校验值 | [Homebrew 安装与校验](HOMEBREW.md) |
-| 辅助功能权限具体用来干什么、本地存了哪些数据 | [安全与隐私](SECURITY.md) |
-| 提问、提新想法，或反馈遇到的 Bug | [GitHub Issues](https://github.com/Gotit-zhx/top-switch/issues/new/choose) |
+- [首次安装与授权](GUIDE.md#第一次使用) · [Homebrew 安装与升级](HOMEBREW.md) · [安装包校验](HOMEBREW.md#安装包校验)
+- [菜单栏与设置](GUIDE.md#菜单栏与设置) · [切换方向](GUIDE.md#分别调整桌面与应用方向) · [灵敏度](GUIDE.md#试滑与灵敏度) · [应用例外](GUIDE.md#临时暂停和应用例外)
+- [常见问题](GUIDE.md#切换检查与故障处理) · [安全与隐私](SECURITY.md) · [提问与反馈](GUIDE.md#提问与反馈)
 
-首次打开请先在[欢迎窗口](assets/onboarding-sheet.png)完成授权。授权后，点按菜单栏图标可暂停或恢复、打开[设置](assets/settings-window.png)或退出。右键点按打开快捷菜单。完整步骤见[第一次使用](GUIDE.md#第一次使用)和[菜单栏与设置](GUIDE.md#菜单栏与设置)。
+## 开发与测试
 
-在[「设置 → 关于」](assets/about.png)中，点「反馈」选择对应的 GitHub 表单。反馈公开可见，提交前请去掉个人信息。
+- [贡献指南](CONTRIBUTING.md)
+- [发版与签名说明](HOMEBREW.md#维护者发版)
+- [交互测试方案](qa/plan.md) 与 [体验测试报告](qa/report.md)
+- [工作流复测](qa/pro-workflows.md) 与 [原生界面外观复测](qa/native-appearance.md)
 
-## 开发者与测试记录
+> 历史报告记录的是当时的版本。当前界面和操作见[使用指南](GUIDE.md)。
 
-- [贡献指南](CONTRIBUTING.md)：本地构建环境、代码结构、测试命令与提 PR 前的检查项。
-- [发版与签名说明](HOMEBREW.md#维护者发版)：签名、DMG 校验和 Cask 更新流程。
-- [交互测试方案](qa/plan.md) 与 [体验测试报告](qa/report.md)：手势、事件回放、设置与实机补测项目。
-- [工作流复测](qa/pro-workflows.md) 与 [原生界面外观复测](qa/native-appearance.md)。
+## 动画演示
 
-> 历史测试报告中的截图和数据对应当时的版本；当前界面与操作请以本页上方截图和 [使用指南](GUIDE.md) 为准。
+- [切换桌面](assets/demo-space-switch-zh.svg) · [切换应用](assets/demo-app-switch-zh.svg) · [防误触保护](assets/demo-smart-zone-zh.svg) · [上下边缘搭档](assets/series-companion-zh.svg) · [交互示意图](assets/workflow-diagram.svg)
+- [Switch Spaces](assets/demo-space-switch.svg) · [Switch Apps](assets/demo-app-switch.svg) · [Scroll Guard](assets/demo-smart-zone.svg) · [Companion Suite](assets/series-companion.svg)
 
-## 动效演示素材
+## 同系列应用
 
-- 中文演示：[切换桌面](assets/demo-space-switch-zh.svg) · [切换应用](assets/demo-app-switch-zh.svg) · [防误触保护](assets/demo-smart-zone-zh.svg) · [上下边缘搭档](assets/series-companion-zh.svg) · [交互示意图](assets/workflow-diagram.svg)
-- English Demos: [Switch Spaces](assets/demo-space-switch.svg) · [Switch Apps](assets/demo-app-switch.svg) · [Scroll Guard](assets/demo-smart-zone.svg) · [Companion Suite](assets/series-companion.svg)
+[**DockFlip**](https://github.com/Gotit-zhx/dock-flip) 支持点按程序坞图标隐藏应用或最小化窗口。两款应用都可以独立使用。[下载 DockFlip](https://github.com/Gotit-zhx/dock-flip/releases/latest)
 
 ---
 
-**同系列小工具**：[**DockFlip**](https://github.com/Gotit-zhx/dock-flip) — 再点一下程序坞图标，藏起当前应用或最小化窗口。
+[@Gotit-zhx](https://github.com/Gotit-zhx) · [MIT 协议](../LICENSE)

@@ -1,20 +1,33 @@
 # TopSwitch 使用指南与常见问题
 
-[返回项目主页](../README.md) · [文档目录](README.md) · [Homebrew 安装与升级](HOMEBREW.md) · [安全与隐私](SECURITY.md)
+[项目主页](../README.md) · [文档目录](README.md) · [Homebrew](HOMEBREW.md) · [安全与隐私](SECURITY.md) · [English](GUIDE_EN.md)
+
+[安装与授权](#第一次使用) · [菜单栏](#菜单栏与设置) · [切换方向](#分别调整桌面与应用方向) · [灵敏度](#试滑与灵敏度) · [应用例外](#临时暂停和应用例外) · [常见问题](#切换检查与故障处理) · [反馈](#提问与反馈)
 
 ## 第一次使用
 
 TopSwitch 需要 macOS 的**辅助功能**权限来识别菜单栏滚动并切换桌面或应用。未授权时只能使用授权引导。此时菜单栏和程序坞里没有 TopSwitch 图标，设置和全局快捷键也不可用。
 
+支持 macOS 13 及以上版本，适用于 Apple Silicon 和 Intel Mac。若首次打开时提示「无法验证开发者」，请先查看[安装包校验与安全提示](HOMEBREW.md#安装包校验)。
+
 1. 从[最新发布页](https://github.com/Gotit-zhx/top-switch/releases/latest)下载 `.dmg`，将 `TopSwitch.app` 拖入「应用程序」并打开。用 Homebrew 安装的可直接打开。
-2. 在[欢迎窗口](assets/onboarding-sheet.png)点「前往系统设置授权」或按回车。指引卡会跟随系统设置窗口。
+2. 在欢迎窗口点「前往系统设置授权」或按回车。指引卡会跟随系统设置窗口。
 3. 打开权限列表中 **TopSwitch** 旁的开关。如果列表里没有它，把指引卡里的 TopSwitch 那一行拖进列表，或点列表下方的 `+` 从「应用程序」添加，再确认开关已打开。
 4. 看到「权限已开启」后点「开始使用」。如果之前关了总开关，先点「恢复运行」。出现其他提示时，按窗口中的提示处理。
 5. 在菜单栏直接滚动切换桌面。按住 `⌥ Option` 滚动切换应用，松开确认。只有一个桌面时可以先试切换应用。
 
+<p align="center">
+  <a href="assets/onboarding-sheet.png">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/onboarding-sheet-dark.png">
+      <img src="assets/onboarding-sheet.png" width="480" alt="TopSwitch 欢迎窗口与前往系统设置授权按钮">
+    </picture>
+  </a>
+</p>
+
 **没看到指引卡？** 可在欢迎窗口重新打开系统设置，也可手动前往「系统设置 → 隐私与安全性」。macOS 27 及以上选「设备控制和数据访问」，较早版本选「辅助功能」。
 
-**想稍后授权？** 关闭指引卡只会收起卡片。未授权时，点欢迎窗口的关闭按钮、按 `⌘W` 或在该窗口按 `Esc` 都会退出 TopSwitch，下次打开可继续授权。
+**关闭授权窗口会怎样？** 关闭指引卡只会收起卡片。未授权时，点欢迎窗口的关闭按钮、按 `⌘W` 或在该窗口按 `Esc` 都会退出 TopSwitch，下次打开可继续授权。
 
 已授权时，正常启动会跳过欢迎窗口。如果之后撤销权限，TopSwitch 会在检测到变化后停止监听，关闭设置窗口，隐藏图标并回到授权引导。重新授权后会按原来的偏好恢复。
 
@@ -92,6 +105,15 @@ TopSwitch 需要 macOS 的**辅助功能**权限来识别菜单栏滚动并切�
 
 到「设置 → 灵敏度」，在「手势试用」中选「桌面切换」或「应用切换」，将指针放进虚线框滚动滚轮或双指滑动。**无需按触发键，也不会切走当前窗口**。暂停 TopSwitch 后仍可试滑。点右上角的回转箭头重新试用。
 
+<p align="center">
+  <a href="assets/sensitivity.png">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/sensitivity-dark.png">
+      <img src="assets/sensitivity.png" width="560" alt="手势试用区显示向左切换一次，下方可调节滑动距离和滚轮间隔">
+    </picture>
+  </a>
+</p>
+
 | 调节项 | 默认值 | 怎么调更顺手 |
 | --- | --- | --- |
 | **滑动触发距离** | `22 pt` | 范围 `8–60 pt`。轻轻一蹭就切走了可以往大调（比如先试 `32 pt`）；经常提示滑动距离不够就调小一点（比如 `16 pt`） |
@@ -114,6 +136,15 @@ TopSwitch 需要 macOS 的**辅助功能**权限来识别菜单栏滚动并切�
 | 最近一阵完全不想用 | 点按或右键点按菜单栏图标选「暂停 TopSwitch」，或在「通用」里关闭「启用 TopSwitch」 | 手动重新打开为止（关总开关会结束临时暂停，重启后也保持关闭） |
 
 在「设置 → 应用例外」里选择应用范围。两种模式共用同一份列表，切换模式会改变列表的作用。
+
+<p align="center">
+  <a href="assets/exceptions.png">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/exceptions-dark.png">
+      <img src="assets/exceptions.png" width="560" alt="在地图、预览和照片中停用切换，保留其他应用的切换行为">
+    </picture>
+  </a>
+</p>
 
 | 应用范围 | 加入列表 | 移出列表 |
 | --- | --- | --- |
