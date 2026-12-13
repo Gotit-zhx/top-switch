@@ -76,6 +76,7 @@ final class ShortcutRecorderController: ObservableObject {
     }
 
     func clearFeedback() {
+        guard feedbackTarget != nil || feedbackResult.severity != .none else { return }
         feedbackTarget = nil
         feedbackResult = .ok
     }
@@ -187,77 +188,6 @@ final class ShortcutRecorderController: ObservableObject {
         if feedbackTarget == .globalSettingsHotKey {
             clearFeedback()
         }
-    }
-
-    /// 评估当前全部快捷键配置的静态冲突（用于页面顶部状态条）
-    func overallConflictSummary(
-        settings: TopSwitchSettings,
-        hotKeyRegistrationError: String?
-    ) -> ShortcutConflictResult {
-        if settings.enableSettingsHotKey, settings.settingsHotKey != nil, let regError = hotKeyRegistrationError {
-            return ShortcutConflictResult(severity: .blocking, message: regError)
-        }
-
-        var warningResult: ShortcutConflictResult? = nil
-
-        if settings.enableSpaceSwitching {
-            let spaceCheck = ShortcutConflictDetector.validateSpaceSwitchModifier(
-                settings.spaceSwitchModifier,
-                appSwitchModifier: settings.appSwitchModifier,
-                appSwitchEnabled: settings.optionScrollSwitchesApps,
-                bypassModifier: settings.scrollBypassModifier
-            )
-            if spaceCheck.severity == .blocking {
-                return spaceCheck
-            }
-            if spaceCheck.severity == .warning {
-                warningResult = spaceCheck
-            }
-        }
-
-        if settings.optionScrollSwitchesApps {
-            let appModCheck = ShortcutConflictDetector.validateAppSwitchModifier(
-                settings.appSwitchModifier,
-                spaceSwitchModifier: settings.spaceSwitchModifier,
-                spaceSwitchEnabled: settings.enableSpaceSwitching,
-                bypassModifier: settings.scrollBypassModifier
-            )
-            if appModCheck.severity == .blocking {
-                return appModCheck
-            }
-            if warningResult == nil && appModCheck.severity == .warning {
-                warningResult = appModCheck
-            }
-            if let cancelCode = settings.appSwitchCancelKeyCode {
-                let cancelCheck = ShortcutConflictDetector.validateCancelKeyCode(cancelCode)
-                if cancelCheck.severity == .blocking {
-                    return cancelCheck
-                }
-            }
-        }
-
-        let bypassCheck = ShortcutConflictDetector.validateBypassModifier(
-            settings.scrollBypassModifier,
-            spaceSwitchModifier: settings.spaceSwitchModifier,
-            spaceSwitchEnabled: settings.enableSpaceSwitching,
-            appSwitchModifier: settings.appSwitchModifier,
-            appSwitchEnabled: settings.optionScrollSwitchesApps
-        )
-        if bypassCheck.severity == .blocking {
-            return bypassCheck
-        }
-
-        if settings.enableSettingsHotKey, let hotKey = settings.settingsHotKey {
-            let hotKeyCheck = ShortcutConflictDetector.validateGlobalSettingsHotKey(hotKey)
-            if hotKeyCheck.severity == .blocking {
-                return hotKeyCheck
-            }
-            if warningResult == nil && hotKeyCheck.severity == .warning {
-                warningResult = hotKeyCheck
-            }
-        }
-
-        return warningResult ?? .ok
     }
 
     private func handleLocalEvent(_ event: NSEvent) -> NSEvent? {
@@ -373,11 +303,8 @@ final class ShortcutRecorderController: ObservableObject {
     }
 }
 
-/// Standard buttons preserve the system focus ring, contrast and accent color.
+/// 录制中点击自身或按 Esc 取消。平时显示系统菜单。
 struct ShortcutRecorderButton: View {
-    let keys: [String]
-    let placeholder: String
-    let isRecording: Bool
     let recordingHint: String
     let onTap: () -> Void
     @Environment(\.colorSchemeContrast) private var contrast
@@ -385,24 +312,14 @@ struct ShortcutRecorderButton: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 6) {
-                if isRecording {
-                    Text(recordingHint)
-                    Image(systemName: "escape")
-                        .accessibilityHidden(true)
-                } else if keys.isEmpty {
-                    Text(placeholder)
-                } else {
-                    Text(verbatim: keys.joined())
-                        .font(.body.monospacedDigit())
-                        .lineLimit(1)
-                }
+                Text(recordingHint)
+                Image(systemName: "escape").accessibilityHidden(true)
             }
             .frame(minWidth: 120)
             .fixedSize()
         }
         .buttonStyle(.bordered)
-        .controlSize(.regular)
-        .tint(isRecording && contrast != .increased ? Color.accentColor : nil)
+        .tint(contrast != .increased ? Color.accentColor : nil)
     }
 }
 

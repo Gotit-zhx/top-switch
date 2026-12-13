@@ -2,6 +2,16 @@ import AppKit
 import SwiftUI
 import TopSwitchCore
 
+extension TopSwitchSettings {
+    func triggerSummary(apps: Bool) -> String {
+        let modifier = apps ? appSwitchModifier : spaceSwitchModifier
+        let key = apps ? "shortcuts.app_trigger.subtitle" : "shortcuts.space_trigger.subtitle"
+        guard !modifier.isEmpty else { return L10n.string(key + ".direct") }
+        let name = modifier.keycapSymbols.count > 1 ? modifier.compactSymbols : modifier.displayName
+        return L10n.format(key + ".modifier", name)
+    }
+}
+
 /// 只保留练习状态，不连接系统切换器或全局事件监听。
 @MainActor
 final class GesturePreviewSession: ObservableObject {
@@ -21,7 +31,11 @@ final class GesturePreviewSession: ObservableObject {
         }
     }
 
-    @Published var mode: Mode = .spaces {
+    init(mode: Mode = .spaces) {
+        self.mode = mode
+    }
+
+    @Published var mode: Mode {
         didSet { if mode != oldValue { reset() } }
     }
     @Published private(set) var feedback: Feedback = .idle
@@ -33,8 +47,8 @@ final class GesturePreviewSession: ObservableObject {
     func reset() {
         recognizer.reset()
         switchedDuringSwipe = false
-        feedback = .idle
-        steps = 0
+        if feedback != .idle { feedback = .idle }
+        if steps != 0 { steps = 0 }
     }
 
     func receive(_ event: NSEvent, config: RecognizerConfig, at now: TimeInterval = monotonicUptimeSeconds()) {
@@ -142,7 +156,16 @@ private struct PreviewInput: NSViewRepresentable {
 
 struct GesturePreviewSection: View {
     @ObservedObject var settings: TopSwitchSettings
-    @StateObject private var session = GesturePreviewSession()
+    let preferApps: Bool
+    @StateObject private var session: GesturePreviewSession
+
+    init(settings: TopSwitchSettings, preferApps: Bool = false) {
+        self.settings = settings
+        self.preferApps = preferApps
+        let apps = settings.optionScrollSwitchesApps && (preferApps || !settings.enableSpaceSwitching)
+        _session = StateObject(wrappedValue: GesturePreviewSession(mode: apps ? .apps : .spaces))
+    }
+
     @Environment(\.interfaceDisplay) private var display
 
     private var spaces: Bool { session.mode == .spaces }
@@ -173,42 +196,60 @@ struct GesturePreviewSection: View {
             return "\(distance) / \(Int(settings.swipeThresholdPt)) pt"
         case .filtered where spaces:
             return L10n.string("sensitivity.cooldown.title") + " · \(Int((settings.wheelCooldownSeconds * 1000).rounded())) ms"
-        default:
+        case .space, .app:
+            let active = spaces ? settings.enableSpaceSwitching : settings.optionScrollSwitchesApps
+            guard active else { return L10n.string("preview.disabled") }
+            let blocked = SwitchingStatus.blockedTriggers(in: settings)
+            if spaces ? blocked.spaces : blocked.apps { return L10n.string("status.conflict") }
+            return settings.triggerSummary(apps: !spaces)
+        case .smooth, .filtered:
             return L10n.format("preview.count", session.steps)
         }
     }
 
     var body: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    SettingsRowIcon(symbol: "hand.draw")
-                    Text(L10n.string("preview.title"))
-                    Spacer(minLength: 0)
-                    Picker(L10n.string("preview.title"), selection: $session.mode) {
-                        Text(L10n.string("tab.spaces")).tag(GesturePreviewSession.Mode.spaces)
-                        Text(L10n.string("tab.app_switcher")).tag(GesturePreviewSession.Mode.apps)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .accessibilityLabel(L10n.string("preview.title"))
-                    .frame(width: 176)
-                    Button(action: session.reset) {
-                        Label(L10n.string("preview.reset"), systemImage: "arrow.counterclockwise")
-                            .labelStyle(.iconOnly)
-                            .frame(width: 22, height: 22)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.borderless)
-                    .help(L10n.string("preview.reset"))
-                    .disabled(session.feedback == .idle)
-                }
-                pad
-            }
-            .padding(.vertical, 2)
-        }
+        Section { content }
         .onChange(of: settings.swipeThresholdPt) { _ in session.reset() }
         .onChange(of: settings.wheelCooldownSeconds) { _ in session.reset() }
+        .onChange(of: preferApps) { apps in
+            // 诊断可能晚于首帧完成，用户开始试滑后不再替换练习目标。
+            if apps, settings.optionScrollSwitchesApps, session.feedback == .idle { session.mode = .apps }
+        }
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                SettingsRowIcon(symbol: "hand.draw")
+                Text(L10n.string("preview.title"))
+                Spacer(minLength: 0)
+                Picker(L10n.string("preview.title"), selection: $session.mode) {
+                    Text(L10n.string("tab.spaces")).tag(GesturePreviewSession.Mode.spaces)
+                    Text(L10n.string("tab.app_switcher")).tag(GesturePreviewSession.Mode.apps)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .accessibilityLabel(L10n.string("preview.title"))
+                .frame(maxWidth: 176)
+                Button(action: session.reset) {
+                    Label(L10n.string("preview.reset"), systemImage: "arrow.counterclockwise")
+                        .labelStyle(.iconOnly)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .help(L10n.string("preview.reset"))
+                .disabled(session.feedback == .idle)
+            }
+            pad
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var spokenResult: String {
+        if session.feedback == .idle { return detail }
+        if session.feedback.offset == 0 { return result + " · " + detail }
+        return result + " · " + L10n.format("preview.count", session.steps) + " · " + detail
     }
 
     private var pad: some View {
@@ -234,26 +275,38 @@ struct GesturePreviewSection: View {
             }
             .animation(display.reduceMotion ? nil : .easeOut(duration: 0.14), value: session.feedback.offset)
             VStack(alignment: .leading, spacing: 3) {
-                Text(result)
-                    .font(.body.weight(.medium))
+                HStack(spacing: 6) {
+                    Text(result)
+                        .font(.body.weight(.medium))
+                    if session.feedback.offset != 0 {
+                        Text("× \(session.steps)")
+                            .font(.callout.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Text(session.feedback == .idle ? L10n.string("preview.help") : detail)
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: 72)
         .background(Color(nsColor: display.reduceTransparency ? .textBackgroundColor : .controlBackgroundColor), in: shape)
         .overlay(shape.strokeBorder(outline, style: StrokeStyle(lineWidth: display.highContrast ? 2 : 1, dash: [5, 3])))
         .overlay {
             PreviewInput { event in session.receive(event, config: settings.configSnapshot()) }
         }
-        .onHover { session.isPointerInside = $0 }
+        .onHover { inside in
+            if session.isPointerInside != inside { session.isPointerInside = inside }
+        }
         .help(detail)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.string("preview.prompt"))
-        .accessibilityValue(session.feedback == .idle ? detail : result + " · " + detail)
+        .accessibilityValue(spokenResult)
         .accessibilityHint(L10n.string("preview.help"))
     }
 }

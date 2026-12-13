@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import TopSwitchCore
 
 @MainActor
@@ -96,13 +97,11 @@ func runSessionScenarios(_ check: (String, Bool) -> Void) {
     session.recheckDeadline()
     check("R21 系统时钟大幅回退不导致无限暂停", active())
     let settingsBefore = settings.configSnapshot()
-    var seen = [SettingsTab]()
-    state.onOpenSettingsWindow = { if let tab = $0 { seen.append(tab) } }
-    state.openSettingsWindow(tab: .checks)
-    state.openSettingsWindow(tab: .exclusions)
-    state.openSettingsWindow(tab: .sensitivity)
-    check("R22 菜单栏跳转到指定设置项且不改配置", seen == [.checks, .exclusions, .sensitivity] &&
-          settingsBefore == settings.configSnapshot())
+    state.navigation.selectedTab = .checks
+    let checks = SwitchingChecks(state: state, settings: settings).frame(width: 580, height: 360)
+    check("R22 切换检查直达灵敏度试滑，不改变实际切换配置",
+          pressAccessibleButton(L10n.string("checks.practice"), in: checks) &&
+          state.navigation.selectedTab == .sensitivity && settingsBefore == settings.configSnapshot())
     session.pause(minutes: 15)
     time.addTimeInterval(1000)
     check("R23 重启时丢弃已过期暂停", !SwitchingSession(defaults: defaults, clock: clock).isHeld)

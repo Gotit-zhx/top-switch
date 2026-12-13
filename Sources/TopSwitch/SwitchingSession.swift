@@ -17,19 +17,20 @@ final class SwitchingSession: ObservableObject {
     private var suspended = Set<Suspension>()
     var onChange: (() -> Void)?
 
-    @Published private(set) var excludedAppName: String?
+    @Published private var exclusion: AppExclusions.Exclusion?
+    var excludedAppName: String? { exclusion?.name }
     @Published private(set) var pauseUntil: Date?
 
     var systemSuspended: Bool { !suspended.isEmpty }
-    var isHeld: Bool { systemSuspended || excludedAppName != nil || pauseUntil != nil }
+    var isHeld: Bool { systemSuspended || exclusion != nil || pauseUntil != nil }
 
     init(defaults: UserDefaults = .standard, clock: @escaping () -> Date = Date.init) {
         self.defaults = defaults
         self.clock = clock
         self.exclusions = AppExclusions(defaults: defaults)
-        observation = exclusions.$excludedAppName.removeDuplicates().sink { [weak self] name in
-            guard let self, self.excludedAppName != name else { return }
-            self.excludedAppName = name
+        observation = exclusions.$exclusion.sink { [weak self] reason in
+            guard let self, self.exclusion != reason else { return }
+            self.exclusion = reason
             self.onChange?()
         }
         if let saved = defaults.object(forKey: Self.deadlineKey) as? Date {
@@ -87,7 +88,7 @@ final class SwitchingSession: ObservableObject {
 
     func canResume(trusted: Bool, config: RecognizerConfig) -> Bool {
         trusted && config.isEnabled && (config.enableSpaceSwitching || config.optionScrollSwitchesApps)
-            && !systemSuspended && excludedAppName == nil
+            && !systemSuspended && exclusion == nil
     }
 
     func pauseLabels(trusted: Bool, config: RecognizerConfig) -> (deadline: String, action: String)? {

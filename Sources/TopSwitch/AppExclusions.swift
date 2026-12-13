@@ -9,13 +9,14 @@ final class AppExclusions: ObservableObject {
     struct Application: Identifiable, Equatable {
         let bundleID: String
         let name: String
-        var id: String { bundleID.lowercased() }
+        let id: String
 
         init?(bundleID: String?, name: String?) {
             guard let bundleID, !bundleID.isEmpty,
                   bundleID.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
                   bundleID.rangeOfCharacter(from: .controlCharacters) == nil else { return nil }
             self.bundleID = bundleID
+            self.id = bundleID.lowercased()
             let title = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             self.name = title.isEmpty ? bundleID : title
         }
@@ -24,6 +25,7 @@ final class AppExclusions: ObservableObject {
     private static let defaultsKey = "topswitch.excludedApps"
     private static let allowlistModeKey = "topswitch.exclusionsAllowlistMode"
     private let defaults: UserDefaults
+    private var listedIDs = Set<String>()
     @Published private(set) var applications: [Application] = []
     @Published var isAllowlistMode: Bool = false {
         didSet {
@@ -33,28 +35,54 @@ final class AppExclusions: ObservableObject {
         }
     }
     @Published private(set) var currentApp: Application?
-    @Published private(set) var excludedAppName: String?
+    /// 未识别前台应用时，白名单不能默认放行，也不能提供一个虚假的应用作为操作对象。
+    enum Exclusion: Equatable {
+        case application(String)
+        case unidentified
+        var name: String {
+            switch self {
+            case .application(let name): return name
+            case .unidentified: return L10n.string("exclusions.unidentified")
+            }
+        }
+    }
+    @Published private(set) var exclusion: Exclusion?
+    var excludedAppName: String? { exclusion?.name }
     @Published private(set) var feedbackKey: String?
 
     var currentAppName: String? { currentApp?.name }
 
     /// 保留打开菜单时显示的对象和操作，菜单展开期间切换前台也不会把规则加到其他应用。
-    struct MenuAction {
+    struct MenuAction: Equatable {
         let app: Application
         let remove: Bool
-        var title: String { L10n.format(remove ? "exclusions.remove" : "exclusions.add_named", app.name) }
+        let allowlist: Bool
+
+        // 是否移除只由成员关系决定。名单模式只改变这条规则的效果。
+        var currentlyPaused: Bool { remove != allowlist }
+        var title: String {
+            let key = allowlist
+                ? (remove ? "exclusions.disallow_named" : "exclusions.allow_named")
+                : (remove ? "exclusions.remove" : "exclusions.add_named")
+            return L10n.format(key, app.name)
+        }
+        var shortTitle: String {
+            let key = allowlist
+                ? (remove ? "exclusions.disallow" : "exclusions.allow")
+                : (remove ? "exclusions.remove_short" : "exclusions.add")
+            return L10n.string(key)
+        }
     }
 
     var menuAction: MenuAction? {
-        currentApp.map { MenuAction(app: $0, remove: excludedAppName != nil) }
+        currentApp.map { MenuAction(app: $0, remove: listedIDs.contains($0.id), allowlist: isAllowlistMode) }
     }
 
     func apply(_ action: MenuAction) {
-        if action.remove {
-            remove(action.app)
-        } else if !applications.contains(where: { $0.id == action.app.id }) {
-            addApplications([action.app])
-        }
+        // 菜单打开期间若规则模式/成员发生改变，丢弃已经过期的操作。
+        guard action.allowlist == isAllowlistMode, action.remove == listedIDs.contains(action.app.id) else { return }
+        if action.remove { remove(action.app) }
+        else { addApplications([action.app]) }
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -67,6 +95,8 @@ final class AppExclusions: ObservableObject {
                   !Self.isTopSwitch(app.id), seen.insert(app.id).inserted else { return nil }
             return app
         }.sorted(by: Self.precedes)
+        listedIDs = seen
+        refreshExclusion()
     }
 
     private static func isTopSwitch(_ id: String) -> Bool {
@@ -80,6 +110,7 @@ final class AppExclusions: ObservableObject {
 
     func updateFrontmost(_ app: NSRunningApplication?) {
         guard app?.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
+        if app != nil && app?.bundleIdentifier == nil && !isAllowlistMode { return }
         updateFrontmost(bundleID: app?.bundleIdentifier, name: app?.localizedName)
     }
 
@@ -109,9 +140,13 @@ final class AppExclusions: ObservableObject {
 
     func reset() {
         feedbackKey = nil
+        // 先清空成员，再按重置后的模式计算一次结果，避免短暂停止并重启监听。
+        listedIDs.removeAll()
+        applications = []
+        defaults.removeObject(forKey: Self.defaultsKey)
         isAllowlistMode = false
         defaults.removeObject(forKey: Self.allowlistModeKey)
-        save([])
+        refreshExclusion()
     }
 
     func addApplications(at urls: [URL]) {
@@ -128,7 +163,7 @@ final class AppExclusions: ObservableObject {
     }
 
     private func addApplications(_ selections: [Application?]) {
-        var known = Set(applications.map(\.id))
+        var known = listedIDs
         var additions: [Application] = []
         var error: String?
         for selection in selections {
@@ -155,55 +190,53 @@ final class AppExclusions: ObservableObject {
             defaults.set(Dictionary(uniqueKeysWithValues: apps.map { ($0.bundleID, $0.name) }),
                          forKey: Self.defaultsKey)
         }
+        listedIDs = Set(apps.map(\.id))
         applications = apps
         refreshExclusion()
     }
 
     private func refreshExclusion() {
-        let name = currentApp.flatMap { app -> String? in
-            let listed = applications.contains(where: { $0.id == app.id })
-            if isAllowlistMode {
-                return listed ? nil : app.name
-            }
-            return listed ? app.name : nil
+        let next: Exclusion?
+        if let action = menuAction {
+            next = action.currentlyPaused ? .application(action.app.name) : nil
+        } else {
+            next = isAllowlistMode ? .unidentified : nil
         }
-        if name != excludedAppName { excludedAppName = name }
+        if next != exclusion { exclusion = next }
     }
 }
 
 struct AppExclusionsSection: View {
     @ObservedObject var model: AppExclusions
 
+    @Environment(\.interfaceDisplay) private var display
+    @ViewState private var dragging = false
+    private var editAnimation: Animation? { display.reduceMotion ? nil : .easeInOut(duration: 0.18) }
+
     var body: some View {
         let groups = Dictionary(grouping: model.applications, by: \.name)
         Section {
-            Toggle(isOn: $model.isAllowlistMode) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.string("exclusions.mode.title"))
-                    Text(L10n.string("exclusions.mode.subtitle"))
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text(L10n.string("exclusions.mode.title"))
+                Spacer()
+                Picker(L10n.string("exclusions.mode.title"), selection: $model.isAllowlistMode) {
+                    Text(L10n.string("exclusions.mode.exclude")).tag(false)
+                    Text(L10n.string("exclusions.mode.allow")).tag(true)
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .accessibilityLabel(L10n.string("exclusions.mode.title"))
             }
-            .toggleStyle(.switch)
-        }
-        if let action = model.menuAction {
-            Section {
+
+            if let action = model.menuAction, !action.remove {
                 let app = action.app
-                let ambiguous = groups[app.name]?.contains { $0.id != app.id } == true
+                let ambiguous = groups[app.name] != nil
                 HStack(spacing: 10) {
                     appLabel(app, recent: true, showIdentifier: ambiguous)
                     Spacer(minLength: 6)
-                    if action.remove {
-                        Label(L10n.string("exclusions.active"), systemImage: "checkmark.circle")
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
-                    } else {
-                        Button(L10n.string("exclusions.add")) { model.apply(action) }
-                            .accessibilityLabel(ambiguous ? action.title + " · " + app.bundleID : action.title)
-                            .fixedSize()
-                    }
+                    Button(action.shortTitle) { withAnimation(editAnimation) { model.apply(action) } }
+                        .accessibilityLabel(ambiguous ? action.title + " · " + app.bundleID : action.title)
+                        .fixedSize()
                 }
                 .padding(.vertical, 2)
             }
@@ -211,28 +244,16 @@ struct AppExclusionsSection: View {
 
         Section {
             if model.applications.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "macwindow.on.rectangle")
-                        .font(.largeTitle)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    Text(L10n.string("exclusions.empty")).font(.headline)
-                    Text(L10n.string("exclusions.explainer"))
+                VStack(spacing: 6) {
+                    Text(L10n.string(model.isAllowlistMode ? "exclusions.empty_allow" : "exclusions.empty"))
+                        .fontWeight(.medium)
+                    Text(L10n.string("exclusions.drop_hint"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                    chooseButton
-                        .padding(.top, 4)
-                    Text(L10n.string("exclusions.drop_hint"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-                .padding(16)
-                .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-                    handleAppDrop(providers)
-                }
+                .padding(.vertical, 18)
             }
             if let key = model.feedbackKey {
                 Label(L10n.string(key), systemImage: "info.circle")
@@ -241,12 +262,12 @@ struct AppExclusionsSection: View {
             }
             ForEach(model.applications) { app in
                 let ambiguous = (groups[app.name]?.count ?? 0) > 1
-                let name = ambiguous ? app.name + " · " + app.bundleID : app.name
-                let removeLabel = L10n.format("exclusions.remove", name)
+                let action = AppExclusions.MenuAction(app: app, remove: true, allowlist: model.isAllowlistMode)
+                let removeLabel = ambiguous ? action.title + " · " + app.bundleID : action.title
                 HStack(spacing: 10) {
-                    appLabel(app, recent: false, showIdentifier: ambiguous)
+                    appLabel(app, recent: model.currentApp?.id == app.id, showIdentifier: ambiguous)
                     Spacer()
-                    Button { model.remove(app) } label: {
+                    Button { withAnimation(editAnimation) { model.apply(action) } } label: {
                         Label(removeLabel, systemImage: "minus.circle")
                             .labelStyle(.iconOnly)
                             .frame(width: 22, height: 22)
@@ -255,40 +276,24 @@ struct AppExclusionsSection: View {
                     .buttonStyle(.borderless)
                     .help(removeLabel)
                 }
+                .padding(.vertical, 2)
             }
         } header: {
-            if !model.applications.isEmpty {
-                HStack {
-                    Text(L10n.format("exclusions.list", String(model.applications.count)))
-                    Spacer()
-                    chooseButton
-                }
-            }
-        } footer: {
-            if !model.applications.isEmpty {
-                Text(L10n.string("exclusions.explainer") + " " + L10n.string("exclusions.drop_hint"))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text(L10n.format("exclusions.list", String(model.applications.count)))
+                Spacer()
+                chooseButton
             }
         }
-        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-            handleAppDrop(providers)
-        }
-    }
-
-    private func handleAppDrop(_ providers: [NSItemProvider]) -> Bool {
-        var accepted = false
-        for provider in providers where provider.canLoadObject(ofClass: URL.self) {
-            accepted = true
-            _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                guard let url, url.isFileURL else { return }
-                Task { @MainActor in
-                    model.addApplications(at: [url])
-                }
-            }
-        }
-        return accepted
+        .contentShape(Rectangle())
+        .background(dragging ? Color.accentColor.opacity(0.12) : Color.clear)
+        .animation(display.reduceMotion ? nil : .easeOut(duration: 0.14), value: dragging)
+        .dropDestination(for: URL.self) { urls, _ in
+            guard !urls.isEmpty, urls.allSatisfy(\.isFileURL) else { return false }
+            // 同一次拖入只排序、写偏好和刷新监听一次。
+            withAnimation(editAnimation) { model.addApplications(at: urls) }
+            return true
+        } isTargeted: { dragging = $0 }
     }
 
     private var chooseButton: some View {
@@ -329,14 +334,15 @@ struct AppExclusionsSection: View {
 
     private func chooseApplications() {
         let picker = NSOpenPanel()
-        picker.title = L10n.string("exclusions.choose_title")
+        picker.title = L10n.string(model.isAllowlistMode ? "exclusions.choose_allowed" : "exclusions.choose_title")
         picker.prompt = L10n.string("exclusions.choose_confirm")
         picker.allowedContentTypes = [.applicationBundle]
         picker.allowsMultipleSelection = true
         picker.canChooseDirectories = false
         picker.directoryURL = FileManager.default.urls(for: .applicationDirectory, in: .localDomainMask).first
-        let completion: (NSApplication.ModalResponse) -> Void = { [weak model] response in
-            if response == .OK { model?.addApplications(at: picker.urls) }
+        let completion: (NSApplication.ModalResponse) -> Void = { [weak model, editAnimation] response in
+            guard response == .OK else { return }
+            withAnimation(editAnimation) { model?.addApplications(at: picker.urls) }
         }
         if let window = NSApp.keyWindow {
             picker.beginSheetModal(for: window, completionHandler: completion)
@@ -349,11 +355,12 @@ struct AppExclusionsSection: View {
 /// 只在设置页显示某个条目时查询图标。按标识查找可兼容应用移动或重新安装。
 private struct ExclusionIcon: View {
     let app: AppExclusions.Application
+    @ViewState private var icon: NSImage?
 
     var body: some View {
         Group {
-            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleID) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+            if let icon {
+                Image(nsImage: icon)
                     .resizable()
                     .interpolation(.high)
                     .scaledToFit()
@@ -362,6 +369,10 @@ private struct ExclusionIcon: View {
             }
         }
         .frame(width: 28, height: 28)
+        .task(id: app.id) {
+            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleID)
+            icon = url.map { NSWorkspace.shared.icon(forFile: $0.path) }
+        }
         .accessibilityHidden(true)
     }
 }

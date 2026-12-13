@@ -29,10 +29,9 @@
 
 <br>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/overview-en-dark.jpg">
-  <img src="assets/overview-en-light.jpg" alt="TopSwitch settings window and menu bar popover" width="100%">
-</picture>
+<p align="center">
+  <a href="assets/settings-window-en.png"><img src="assets/settings-window-en.png" alt="TopSwitch Switching settings" width="620"></a>
+</p>
 
 <br>
 
@@ -81,15 +80,13 @@ No. TopSwitch checks **where your scroll began**. If you start scrolling inside 
 
 A few thoughtful touches built right in:
 
-- **Clean 6-tab settings with per-axis popovers** — Common Space and App switching controls live together in one tidy **Switching** tab, while horizontal wheel and trackpad inversions tuck neatly into secondary popovers. Swap triggers with one click in **Shortcuts**.
-- **Built-in gesture sandbox & steppers** — Fine-tune swipe distance and scroll cooldown with sliders + precision steppers in **Sensitivity**, test them immediately in the preview box, and hit **Undo** anytime.
-- **Pause, drag-and-drop exclusions & allowlist mode** — Pause for 5–60 minutes from the menu bar, drag `.app` bundles straight into **App Exceptions**, or toggle **Allowlist Mode** so TopSwitch only runs inside chosen apps.
+- In **Switching**, change the trigger for Spaces or apps directly. Choose **Swap Triggers** to switch apps by scrolling without a key. Click **Directions…** to customize wheel and trackpad directions.
+- In **Sensitivity**, try a gesture in the preview and adjust the sliders. Use the arrows next to each value to make smaller changes. **Undo Changes** restores both values before you close Settings.
+- Right-click the menu bar icon to pause for 5, 15, 30, or 60 minutes. In **Exceptions**, drop in `.app` bundles and choose **Pause in listed apps** or **Only use in listed apps**.
 
-### Built to stay invisible
+### Background activity
 
-- **Nanosecond, zero-allocation hot path** — 99%+ in-window scrolls fast-reject on a dedicated EventTap thread protected by `os_unfair_lock` (`~10 ns/op` menubar hit-test under `-O`, verified with `malloc_logger` **0 heap allocations** in tests).
-- **On-demand listeners & self-lockout guard** — The primary tap subscribes only to scroll events (0 wakeups while typing or clicking), interaction taps activate only during `⌘ Tab` scrubbing, and automatic tap restarts are throttled to never lock input.
-- **Pure AppKit menu bar card** — Clicking the menu bar icon never spins up SwiftUI; welcome animations and Settings release all layers and views immediately on close.
+TopSwitch normally listens only for scrolling. It temporarily listens for other input while you interact with the app switcher and releases the welcome and Settings views when you close them.
 
 ---
 
@@ -130,17 +127,28 @@ For upgrading or uninstalling, see [Homebrew & Verification (中文)](HOMEBREW.m
 
 ## First-time setup
 
-1. **Try gestures first if you like** — First launch opens an animated native welcome window; you can click **Try gestures without granting access** before granting any permissions.
-2. **Side-by-side Accessibility setup** — Click **Open System Settings** and TopSwitch docks neatly beside System Settings as a companion guide. Turn on **TopSwitch** (or drag its icon directly into the list).
-   - On **macOS 27 or later**, look under **Privacy & Security → Device Control and Data Access**.
-   - On **earlier macOS versions**, look under **Privacy & Security → Accessibility**.
-3. **Scroll in the menu bar** — Make sure you have at least two Spaces to test desktop switching (or hold `⌥ Option` and scroll to test app switching right away).
+Until you grant access, only the welcome window is available. Closing it quits TopSwitch.
 
 <p align="center">
-  <img src="assets/onboarding-sheet-en.png" alt="TopSwitch welcome and Accessibility onboarding window" width="440">
+  <img src="assets/onboarding-sheet-en.png" alt="TopSwitch welcome window and access request" width="380">
 </p>
 
-> Press `⌃⌥⌘,` from anywhere to open Settings, or **Option-click** the menu bar icon to jump straight to **Diagnostics** or copy a diagnostic summary.
+1. Click **Allow in System Settings** or press Return.
+2. Turn on **TopSwitch** in the permission list. If it’s missing, drag the TopSwitch row from the guide into the list or click `+` to add the app. Make sure its switch is on.
+3. When you see **Access granted**, click **Get Started**. If you previously paused TopSwitch, click **Resume** first.
+4. Scroll in the menu bar to switch Spaces. Hold `⌥ Option` and scroll to pick an app, then release to confirm. You can try app switching even if you have only one Space.
+
+If the pane doesn’t open, go to **System Settings → Privacy & Security**. Choose **Device Control and Data Access** on macOS 27 or later, or **Accessibility** on earlier versions.
+
+Granting access unlocks Settings. TopSwitch then uses your preferences for its menu bar icon and global shortcut. If you revoke access, TopSwitch stops monitoring, closes Settings, hides its icons, and returns to the welcome window.
+
+### Menu bar controls
+
+- **Click** the icon to pause or resume TopSwitch, open **Settings…** (`⌘,`), or choose **Quit TopSwitch** (`⌘Q`). If monitoring stops unexpectedly, choose **Restart Monitoring**.
+- **Right-click** or **Control-click** to pause for a set time, change the rule for the frontmost app, or choose **Manage App Exceptions…**.
+- **Option-click** to choose **Diagnostics…** or **Copy Diagnostic Summary**.
+
+The default global shortcut for Settings is `⌃⌥⌘,`. If you hide the menu bar icon, you can also reopen TopSwitch from Applications or Spotlight.
 
 ---
 
@@ -151,14 +159,15 @@ For upgrading or uninstalling, see [Homebrew & Verification (中文)](HOMEBREW.m
 
 macOS requires Accessibility access to detect scrolling in the menu bar and trigger system Space or app-switcher shortcuts.
 
-TopSwitch runs **100% locally on your Mac**: no internet access, no analytics, no crash reports, and no logging of keystrokes, scroll history, or screen contents. Full details live in [Security & Privacy (中文)](SECURITY.md).
+TopSwitch runs locally without analytics or automatic crash reporting. It doesn’t record keystrokes, scroll history, or screen contents. For details, see [Security & Privacy (中文)](SECURITY.md).
 
 </details>
 
 <details>
 <summary><strong>Scrolling in the menu bar isn’t switching Spaces — what should I check?</strong></summary>
 
-Open **Settings → Diagnostics** — it immediately shows the two most common reasons:
+Open **Settings → General → Diagnostics** to check the current display and system shortcuts. Press `⌘R` to refresh or `⌘[` to go back.
+
 1. You only have one desktop Space (open Mission Control and click `+` at the top right to add another).
 2. macOS’s Mission Control shortcuts **Move left a space** / **Move right a space** are turned off in **System Settings → Keyboard → Keyboard Shortcuts → Mission Control**. TopSwitch respects your system shortcut choices and never enables them behind your back.
 
@@ -167,7 +176,7 @@ Open **Settings → Diagnostics** — it immediately shows the two most common r
 <details>
 <summary><strong>Can I pause it during meetings, remote desktops, or games?</strong></summary>
 
-Yes. Click or right-click the menu bar icon to pause for 5–60 minutes, or choose **Add to Exceptions** for the active app so TopSwitch pauses automatically whenever that app is in front.
+Right-click the menu bar icon and choose **Pause for** to pause for 5, 15, 30, or 60 minutes. To pause in a specific app, bring it to the front and right-click the menu bar icon. In the default mode, choose **Add … to exceptions**. If you use **Only use in listed apps**, choose **Stop switching in …** to remove that app. An empty list in this mode pauses switching everywhere.
 
 </details>
 
@@ -190,7 +199,7 @@ TopSwitch and [**DockFlip**](https://github.com/Gotit-zhx/dock-flip) are sister 
 
 ## Feedback & docs
 
-Questions, feature ideas, or bug reports are always welcome — open them directly below or from **Settings → About** inside the app (GitHub issues are public, so please leave out personal info):
+Use the links below or choose a form from [**Settings → About**](assets/about.png) under **Feedback**. GitHub issues are public, so please leave out personal information.
 
 - [Ask a question](https://github.com/Gotit-zhx/top-switch/issues/new?template=question.md) · [Suggest a feature](https://github.com/Gotit-zhx/top-switch/issues/new?template=feature_request.md) · [Report a bug](https://github.com/Gotit-zhx/top-switch/issues/new?template=bug_report.md) · [Browse issues](https://github.com/Gotit-zhx/top-switch/issues)
 

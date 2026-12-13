@@ -2,9 +2,7 @@ import AppKit
 import QuartzCore
 import SwiftUI
 
-/// 纯原生 CoreAnimation 两幕 Hero 图标动效（精准复刻 TopSwitch 几何图标，零第三方依赖，关闭即销毁）
-/// Act 1: 蓝色/深色圆角底座展开 → 中央白色胶囊滚轮与三条凹槽依次点亮 → 左右尖括号对称弹簧舒展 + 流光扫过
-/// Act 2: 丝滑归位，触发下方标题与 3 条核心价值卡片交错淡入
+/// 一次性的品牌动效。静置后不再更新图层，状态切换时复用同一图标。
 final class TopSwitchWelcomeArtworkNSView: NSView, NSDraggingSource {
     static let stageSize = NSSize(width: 164, height: 112)
     static let iconSize: CGFloat = 92
@@ -30,7 +28,6 @@ final class TopSwitchWelcomeArtworkNSView: NSView, NSDraggingSource {
     private var dragStart: NSPoint?
     private let appURL: URL
 
-    var onEntranceSettled: (() -> Void)?
 
     init(reduceMotion: Bool, isDark: Bool, slowMotion: Bool = false) {
         self.reduceMotion = reduceMotion
@@ -120,10 +117,9 @@ final class TopSwitchWelcomeArtworkNSView: NSView, NSDraggingSource {
         hasPlayedEntrance = true
         if reduceMotion || window?.isVisible == false {
             snapToSettled()
-            onEntranceSettled?()
             return
         }
-        runTwoActEntrance(speed: slowMotion ? 0.32 : 1.0)
+        runTwoActEntrance(speed: slowMotion ? 0.32 : 1.35)
     }
 
     func replayEntrance(slowMotion: Bool) {
@@ -134,7 +130,7 @@ final class TopSwitchWelcomeArtworkNSView: NSView, NSDraggingSource {
             snapToSettled()
             return
         }
-        runTwoActEntrance(speed: slowMotion ? 0.32 : 1.0)
+        runTwoActEntrance(speed: slowMotion ? 0.32 : 1.35)
     }
 
     func triggerSuccessPulse() {
@@ -149,7 +145,7 @@ final class TopSwitchWelcomeArtworkNSView: NSView, NSDraggingSource {
 
         let scaleAnim = CABasicAnimation(keyPath: "transform.scale")
         scaleAnim.fromValue = 0.96
-        scaleAnim.toValue = 1.28
+        scaleAnim.toValue = 1.12
         scaleAnim.duration = 0.72
         scaleAnim.timingFunction = CAMediaTimingFunction(name: .easeOut)
 
@@ -165,7 +161,7 @@ final class TopSwitchWelcomeArtworkNSView: NSView, NSDraggingSource {
         pulseRingLayer.add(group, forKey: "successPulse")
 
         let pop = CASpringAnimation(keyPath: "transform.scale")
-        pop.fromValue = 1.08
+        pop.fromValue = 1.035
         pop.toValue = 1.0
         pop.mass = 0.75
         pop.stiffness = 280
@@ -424,7 +420,7 @@ final class TopSwitchWelcomeArtworkNSView: NSView, NSDraggingSource {
         let t0 = CACurrentMediaTime()
 
         let hostScale = CAKeyframeAnimation(keyPath: "transform.scale")
-        hostScale.values = [0.74, 1.07, 1.0]
+        hostScale.values = [0.9, 1.018, 1.0]
         hostScale.keyTimes = [0.0, 0.48, 1.0]
         hostScale.timingFunctions = [
             CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0),
@@ -433,7 +429,7 @@ final class TopSwitchWelcomeArtworkNSView: NSView, NSDraggingSource {
         hostScale.duration = 0.88
 
         let hostY = CAKeyframeAnimation(keyPath: "transform.translation.y")
-        hostY.values = [-12.0, -3.0, 0.0]
+        hostY.values = [-7.0, -1.5, 0.0]
         hostY.keyTimes = [0.0, 0.48, 1.0]
         hostY.duration = 0.88
 
@@ -500,11 +496,6 @@ final class TopSwitchWelcomeArtworkNSView: NSView, NSDraggingSource {
         }
 
         triggerSheenSweep(beginTime: t0 + 0.48 / Double(speed), speed: speed)
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.30 / Double(speed)) { [weak self] in
-            guard let self, !self.stopped else { return }
-            self.onEntranceSettled?()
-        }
     }
 
     private func triggerSheenSweep(beginTime: CFTimeInterval, speed: Float) {
@@ -530,143 +521,11 @@ final class TopSwitchWelcomeArtworkNSView: NSView, NSDraggingSource {
     }
 }
 
-/// 零第三方依赖的原生 CAEmitterLayer 双角彩纸庆祝层（严格遵守 Reduce Motion，播完即彻底销毁）
-@MainActor
-final class WelcomeCelebrationOverlay {
-    private var windows: [NSWindow] = []
-    private var finishWork: DispatchWorkItem?
-    private var motionObserver: NSObjectProtocol?
-
-    func celebrate() {
-        stop()
-        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-
-        let targetScreens = NSScreen.screens.isEmpty ? [] : [NSScreen.main ?? NSScreen.screens[0]]
-        for screen in targetScreens {
-            let panel = NonActivatingCelebrationPanel(
-                contentRect: screen.frame,
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
-            panel.backgroundColor = .clear
-            panel.isOpaque = false
-            panel.hasShadow = false
-            panel.ignoresMouseEvents = true
-            panel.level = .statusBar
-            panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
-            panel.isReleasedWhenClosed = false
-
-            let host = NSView(frame: NSRect(origin: .zero, size: screen.frame.size))
-            host.wantsLayer = true
-            host.layer?.backgroundColor = NSColor.clear.cgColor
-            if let rootLayer = host.layer {
-                rootLayer.addSublayer(makeCannon(in: rootLayer.bounds, isLeft: true))
-                rootLayer.addSublayer(makeCannon(in: rootLayer.bounds, isLeft: false))
-            }
-            panel.contentView = host
-            panel.orderFrontRegardless()
-            windows.append(panel)
-        }
-
-        motionObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { self?.stop() }
-            }
-        }
-
-        let stopBirth = DispatchWorkItem { [weak self] in
-            for window in self?.windows ?? [] {
-                for sub in window.contentView?.layer?.sublayers ?? [] {
-                    (sub as? CAEmitterLayer)?.birthRate = 0
-                }
-            }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55, execute: stopBirth)
-
-        let cleanup = DispatchWorkItem { [weak self] in self?.stop() }
-        finishWork = cleanup
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.35, execute: cleanup)
-    }
-
-    func stop() {
-        finishWork?.cancel()
-        finishWork = nil
-        if let observer = motionObserver {
-            NSWorkspace.shared.notificationCenter.removeObserver(observer)
-            motionObserver = nil
-        }
-        for window in windows {
-            window.contentView?.layer?.sublayers?.forEach { $0.removeFromSuperlayer() }
-            window.orderOut(nil)
-            window.contentView = nil
-            window.close()
-        }
-        windows.removeAll()
-    }
-
-    private func makeCannon(in bounds: CGRect, isLeft: Bool) -> CAEmitterLayer {
-        let emitter = CAEmitterLayer()
-        emitter.emitterPosition = CGPoint(x: isLeft ? 24 : bounds.width - 24, y: 24)
-        emitter.emitterSize = CGSize(width: 24, height: 24)
-        emitter.emitterShape = .rectangle
-        emitter.renderMode = .unordered
-
-        let palette: [NSColor] = [
-            NSColor(srgbRed: 0.14, green: 0.68, blue: 1.00, alpha: 1),
-            NSColor(srgbRed: 0.16, green: 0.85, blue: 0.55, alpha: 1),
-            NSColor(srgbRed: 1.00, green: 0.78, blue: 0.18, alpha: 1),
-            NSColor(srgbRed: 1.00, green: 0.36, blue: 0.44, alpha: 1),
-            NSColor(srgbRed: 0.68, green: 0.40, blue: 1.00, alpha: 1)
-        ]
-        let particleImage = Self.confettiParticleCGImage()
-
-        emitter.emitterCells = palette.map { color in
-            let cell = CAEmitterCell()
-            cell.contents = particleImage
-            cell.color = color.cgColor
-            cell.birthRate = 28
-            cell.lifetime = 1.9
-            cell.lifetimeRange = 0.45
-            cell.velocity = 760
-            cell.velocityRange = 220
-            cell.emissionLongitude = isLeft ? (.pi * 0.34) : (.pi * 0.66)
-            cell.emissionRange = .pi * 0.22
-            cell.yAcceleration = -520
-            cell.spin = 3.2
-            cell.spinRange = 5.0
-            cell.scale = 0.65
-            cell.scaleRange = 0.30
-            cell.alphaSpeed = -0.45
-            return cell
-        }
-        return emitter
-    }
-
-    private static func confettiParticleCGImage() -> CGImage? {
-        let size = NSSize(width: 16, height: 8)
-        let image = NSImage(size: size)
-        image.lockFocus()
-        NSColor.white.setFill()
-        NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: 2.5, yRadius: 2.5).fill()
-        image.unlockFocus()
-        return image.cgImage(forProposedRect: nil, context: nil, hints: nil)
-    }
-}
-
-private final class NonActivatingCelebrationPanel: NSPanel {
-    override var canBecomeKey: Bool { false }
-    override var canBecomeMain: Bool { false }
-}
-
 struct TopSwitchWelcomeArtworkRepresentable: NSViewRepresentable {
     let reduceMotion: Bool
     let isDark: Bool
     let isAuthorized: Bool
     let slowMotion: Bool
-    let onEntranceSettled: () -> Void
 
     final class Coordinator {
         var wasAuthorized = false
@@ -676,7 +535,6 @@ struct TopSwitchWelcomeArtworkRepresentable: NSViewRepresentable {
 
     func makeNSView(context: Context) -> TopSwitchWelcomeArtworkNSView {
         let view = TopSwitchWelcomeArtworkNSView(reduceMotion: reduceMotion, isDark: isDark, slowMotion: slowMotion)
-        view.onEntranceSettled = onEntranceSettled
         context.coordinator.wasAuthorized = isAuthorized
         DispatchQueue.main.async { view.playEntranceIfNeeded() }
         return view

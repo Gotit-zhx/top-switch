@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-13
+
+- 首次运行时先完成授权。打开系统设置后，可用旁边的引导卡添加 TopSwitch。未授权时关闭窗口即退出。
+- 菜单栏改用系统菜单。右键可临时暂停或调整应用例外。手势试用与灵敏度设置放在一起。
+- 修复触控板与平滑滚轮交替使用时，旧手势可能误触切换或延迟确认的问题。重新启用桌面切换时不再沿用旧位移。
+- 在应用切换的首次操作发出前，普通按键和点击保持原样，避免意外触发前台应用的快捷键。
+
+First launch now guides you through granting access in System Settings. Right-click the native menu bar item for timed pauses and app exceptions. Try gestures while adjusting sensitivity. Switching between a trackpad and a smooth-scrolling utility no longer carries over motion or delays selection. Keys pressed before the first app switch is sent retain their original modifiers.
+
 ## [1.2.5] - 2026-12-13
 
 - 修复部分设备漏报手势结束后，菜单栏滚动可能长时间无响应的问题。

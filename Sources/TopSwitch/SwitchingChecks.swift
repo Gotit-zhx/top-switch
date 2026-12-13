@@ -54,28 +54,25 @@ struct SwitchingChecks: View {
     @ObservedObject var state: AppState
     @ObservedObject var settings: TopSwitchSettings
 
-    private var status: SwitchingStatus { SwitchingStatus(state) }
-
     var body: some View {
         Section {
             HStack(spacing: 10) {
                 Button {
-                    state.navigation.selectedTab = .general
+                    state.navigation.selectedTab = state.navigation.checksOrigin
                 } label: {
-                    Label(L10n.string("checks.back"), systemImage: "chevron.backward")
+                    Label(L10n.format("checks.back", state.navigation.checksOrigin.windowTitle), systemImage: "chevron.backward")
                 }
                 .controlSize(.small)
                 .fixedSize()
-                Text(L10n.string("checks.read_only"))
-                    .fixedSize(horizontal: false, vertical: true)
+                .keyboardShortcut("[", modifiers: .command)
                 Spacer(minLength: 0)
-                if status == .noActions {
-                    Button(L10n.string("spaces.enable.title")) { state.navigation.selectedTab = .spaces }
-                }
                 Button { state.refreshDisplays() } label: {
                     Label(L10n.string("checks.refresh"), systemImage: "arrow.clockwise")
                 }
                 .fixedSize()
+                .controlSize(.small)
+                .keyboardShortcut("r", modifiers: .command)
+                .help(L10n.string("checks.read_only"))
             }
             .padding(.vertical, 2)
         }
@@ -87,29 +84,15 @@ struct SwitchingChecks: View {
         }
         ForEach(state.displays) { display in
             Section {
-                HStack {
-                    Label(display.name, systemImage: "display")
-                        .font(.headline)
-                        .lineLimit(2)
-                        .truncationMode(.middle)
-                        .help(display.name)
-                    Spacer()
-                    if let position = display.spaces.position, let count = display.spaces.count {
-                        Text(L10n.format("checks.position", String(position), String(count)))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
+                if display.id == state.displays.first?.id || display.issue != nil {
+                    displayTitle(display)
+                    directions(display)
+                } else {
+                    DisclosureGroup {
+                        directions(display)
+                    } label: {
+                        displayTitle(display)
                     }
-                }
-                .accessibilityElement(children: .combine)
-                direction(.left, display.spaces)
-                direction(.right, display.spaces)
-                if let issue = display.issue {
-                    HStack(spacing: 12) {
-                        guidance(issue)
-                    }
-                    .font(.callout)
-                    .padding(.vertical, 2)
                 }
             }
         }
@@ -125,7 +108,41 @@ struct SwitchingChecks: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func displayTitle(_ display: DisplayCheck) -> some View {
+        HStack {
+            Label(display.name, systemImage: "display")
+                .font(.headline)
+                .lineLimit(2)
+                .truncationMode(.middle)
+                .help(display.name)
+            Spacer()
+            if let position = display.spaces.position, let count = display.spaces.count {
+                Text(L10n.format("checks.position", String(position), String(count)))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func directions(_ display: DisplayCheck) -> some View {
+        if let issue = display.issue {
+            HStack(spacing: 12) {
+                guidance(issue)
+            }
+            .font(.callout)
+            .padding(.vertical, 2)
+        }
+        // 单桌面和读取失败时，不再把同一条限制重复呈现在左右方向。
+        if display.issue == .shortcut || display.issue == nil {
+            direction(.left, display.spaces)
+            direction(.right, display.spaces)
         }
     }
 

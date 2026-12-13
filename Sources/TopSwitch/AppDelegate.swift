@@ -16,7 +16,6 @@ final class AppState: ObservableObject {
     var displayIssue: DisplayCheck.Issue? {
         displays.isEmpty && hasReadDisplays ? .unknown : displays.first?.issue
     }
-    var checksSourceID: UInt32?
     var pauseLabels: (deadline: String, action: String)? {
         session.pauseLabels(trusted: isAccessibilityTrusted, config: settings.configSnapshot())
     }
@@ -28,8 +27,6 @@ final class AppState: ObservableObject {
     @Published var isEventTapRunning: Bool = false
     @Published var hotKeyRegistrationError: String? = nil
 
-    var onOpenSettingsWindow: ((SettingsTab?) -> Void)?
-    var onOpenPermissionOnboarding: (() -> Void)?
     var onSuspendGlobalHotKey: ((Bool) -> Void)?
     var onRetryService: (() -> Void)?
     var onQuit: (() -> Void)?
@@ -43,17 +40,8 @@ final class AppState: ObservableObject {
         sessionObservation = session.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
     }
 
-    func openSettingsWindow(tab: SettingsTab? = nil) {
-        onOpenSettingsWindow?(tab)
-    }
-
     func refreshDisplays(preferred: NSScreen? = nil) {
-        var inputs = DisplayCheck.inputs(preferred: preferred)
-        if navigation.selectedTab == .checks, let id = checksSourceID,
-           let index = inputs.firstIndex(where: { $0.id == id }) {
-            let source = inputs.remove(at: index)
-            inputs.insert(source, at: 0)
-        }
+        let inputs = DisplayCheck.inputs(preferred: preferred)
         diagnosticsTask?.cancel()
         diagnosticsTask = Task { [weak self] in
             guard !Task.isCancelled else { return }
@@ -69,10 +57,6 @@ final class AppState: ObservableObject {
         displays = results
     }
 
-    func openPermissionOnboarding() {
-        onOpenPermissionOnboarding?()
-    }
-
     func retryService() {
         onRetryService?()
     }
@@ -83,7 +67,7 @@ final class AppState: ObservableObject {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPopoverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
     private static let reopenExistingInstanceNotification = Notification.Name("com.topswitch.app.reopenExistingInstance")
 
     private lazy var settings = TopSwitchSettings()
@@ -95,9 +79,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var appState: AppState?
     private var permissionOnboarding: PermissionOnboardingController?
     private var statusItem: NSStatusItem?
-    private var popover: NSPopover?
-    private var popoverOutsideClickMonitor: Any?
-    private var lastPopoverCloseTime: TimeInterval = 0
     private var settingsWindow: NSWindow?
     private var settingsToolbar: SettingsToolbar?
 
@@ -111,7 +92,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var terminating = false
     private var deferredLaunch = false
     private var authorizingInSettings = false
-    private var pendingOpenSettingsAfterAuth: Bool = false
+    private var pendingOpenSettingsAfterAuth = false
+    private var didPresentLaunchUI = false
     private var wakeRecoveryWorkItem: DispatchWorkItem?
     private var cancellables = Set<AnyCancellable>()
     private var screenObserver: NSObjectProtocol?
@@ -138,13 +120,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             return
         }
 
-        syncDockIconVisibility(showInDock: settings.showInDock)
-
-        setupMainMenu()
         session.exclusions.updateFrontmost(NSWorkspace.shared.frontmostApplication)
         configureCallbacks()
-        syncStatusItemVisibility(hide: settings.hideStatusBarIcon)
-        syncGlobalHotKey(enabled: settings.enableSettingsHotKey, hotKey: settings.settingsHotKey)
         observeSystemChanges()
         detectSuspensionAtLaunch(CGSessionCopyCurrentDictionary() as? [String: Any])
         guard !session.systemSuspended else {
@@ -173,6 +150,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
     private func presentLaunchUI() {
         deferredLaunch = false
+        didPresentLaunchUI = true
+        syncAccessUI()
         let trusted = isAccessibilityTrusted
         let requestedSettings = CommandLine.arguments.contains("--open-settings")
         #if DEBUG
@@ -195,7 +174,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     private func handleReopenRequest() {
-        // 隐藏图标或暂未授权时，重新打开应用仍能进入设置、授权或退出。
         showSettingsWindow()
     }
 
@@ -203,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         reconcileActiveSession()
         launchAtLogin?.refreshStatus()
         if !isAccessibilityTrusted { checkPermissionOnActivation() }
-        else if recoveryTimer != nil || settingsWindow != nil { pollAccessibilityStatus() }
+        else if recoveryTimer != nil || settingsWindow != nil || permissionOnboarding != nil { pollAccessibilityStatus() }
         if let settingsWindow { appState?.refreshDisplays(preferred: settingsWindow.screen) }
     }
 
@@ -223,7 +201,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         cancelRecovery()
         permissionOnboarding?.closeAll()
         permissionOnboarding = nil
-        closeAndReleasePopover()
+        syncStatusItemVisibility(hide: true)
         closeAndReleaseSettingsWindow()
         hotKeyMonitor?.stop()
         hotKeyMonitor = nil
@@ -248,6 +226,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu(title: L10n.string("app.name"))
+        guard isAccessibilityTrusted else {
+            appMenu.addItem(withTitle: L10n.string("menu.close_window"),
+                            action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+            appMenu.addItem(withTitle: L10n.string("action.quit_app"),
+                            action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            appMenuItem.submenu = appMenu
+            mainMenu.addItem(appMenuItem)
+            NSApp.windowsMenu = nil
+            NSApp.servicesMenu = nil
+            NSApp.mainMenu = mainMenu
+            return
+        }
         appMenu.addItem(withTitle: L10n.string("menu.about"),
                         action: #selector(menuOpenAbout), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
@@ -270,6 +260,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
 
+        let file = NSMenu(title: L10n.string("menu.file"))
+        file.addItem(withTitle: L10n.string("menu.close_window"),
+                     action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let fileMenuItem = NSMenuItem()
+        fileMenuItem.submenu = file
+        mainMenu.addItem(fileMenuItem)
+
         // Route editing shortcuts through the responder chain, including the search field editor.
         let edit = NSMenu(title: L10n.string("menu.edit"))
         edit.addItem(withTitle: L10n.string("menu.undo"), action: Selector(("undo:")), keyEquivalent: "z")
@@ -286,10 +283,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
         let windowMenuItem = NSMenuItem()
         let windowMenu = NSMenu(title: L10n.string("menu.window"))
-        windowMenu.addItem(withTitle: L10n.string("menu.close_window"),
-                           action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowMenu.addItem(withTitle: L10n.string("menu.minimize"),
                            action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: L10n.string("menu.zoom"),
+                           action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        windowMenu.addItem(.separator())
+        windowMenu.addItem(withTitle: L10n.string("menu.front"),
+                           action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
         windowMenuItem.submenu = windowMenu
         mainMenu.addItem(windowMenuItem)
 
@@ -308,14 +308,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             created.isAccessibilityTrusted = isAccessibilityTrusted
             created.isEventTapRunning = isEventTapRunning
             created.hotKeyRegistrationError = hotKeyRegistrationError
-            created.onOpenSettingsWindow = { [weak self] tab in
-                self?.showSettingsWindow(tab: tab)
-            }
-            created.onOpenPermissionOnboarding = { [weak self] in
-                guard let self = self else { return }
-                self.closeAndReleasePopover()
-                self.showPermissionOnboarding()
-            }
             created.onSuspendGlobalHotKey = { [weak self] suspended in
                 guard let self = self else { return }
                 if suspended {
@@ -342,32 +334,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     private func releaseUIContextIfIdle() {
-        guard settingsWindow == nil, popover == nil else { return }
+        guard settingsWindow == nil else { return }
         appState = nil
         launchAtLogin = nil
     }
 
-    private func showPermissionOnboarding() {
+    private func showPermissionOnboarding(activate: Bool = true) {
         let controller = permissionOnboarding ?? {
-            let created = PermissionOnboardingController()
-            created.onTryGestures = { [weak self] in self?.showSettingsWindow(tab: .sensitivity) }
-            created.onAuthorizationRevoked = { [weak self] in self?.pollAccessibilityStatus() }
-            created.onCompletedAuthorization = { [weak self] in
-                guard let self = self else { return }
-                if self.pendingOpenSettingsAfterAuth {
-                    self.pendingOpenSettingsAfterAuth = false
-                    self.showSettingsWindow()
+            let created = PermissionOnboardingController(settings: settings)
+            created.onCheckPermission = { [weak self] in self?.pollAccessibilityStatus() }
+            created.onResolve = { [weak self] action in
+                guard let self else { return }
+                switch action {
+                case .finish: break
+                case .resume: self.settings.isEnabled = true
+                case .retry: self.menuRetry()
+                case .configure: self.showSettingsWindow(tab: .spaces)
+                case .endPause: self.session.resume()
+                case .exceptions: self.showSettingsWindow(tab: .exclusions)
+                case .checks: self.showSettingsWindow(tab: .checks)
+                case .shortcuts: self.showSettingsWindow(tab: .shortcuts)
                 }
             }
-            created.onDidClose = { [weak self] in
-                self?.permissionOnboarding = nil
-                self?.pendingOpenSettingsAfterAuth = false
-                self?.scheduleRecovery()
+            created.onCompletedAuthorization = { [weak self] in
+                guard let self else { return }
+                if self.pendingOpenSettingsAfterAuth { self.showSettingsWindow() }
+            }
+            created.onDidClose = { [weak self, weak created] in
+                guard let self, self.permissionOnboarding === created else { return }
+                self.pendingOpenSettingsAfterAuth = false
+                self.permissionOnboarding = nil
+                guard self.isAccessibilityTrusted else {
+                    self.cancelRecovery()
+                    NSApp.terminate(nil)
+                    return
+                }
+                self.scheduleRecovery()
+                self.releaseUIContextIfIdle()
             }
             permissionOnboarding = created
             return created
         }()
-        controller.showWelcome()
+        controller.showWelcome(activate: activate)
         scheduleRecovery()
     }
 
@@ -378,6 +386,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                 let trusted = EventTapService.isAccessibilityTrusted()
                 guard !trusted || !self.eventTapService.isRunning else { return }
                 self.setStatusFlags(trusted: trusted, running: false)
+                if trusted, let controller = self.permissionOnboarding {
+                    controller.handleAuthorizationGranted(self.permissionResult(displayIssue: controller.displayIssue))
+                }
                 self.updateStatusIconAppearance()
                 self.scheduleRecovery()
             }
@@ -474,7 +485,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private func setStatusFlags(trusted: Bool, running: Bool) {
         if !trusted && isAccessibilityTrusted { permissionOnboarding?.handleAuthorizationRevoked() }
         if trusted { authorizingInSettings = false }
-        if isAccessibilityTrusted != trusted {
+        let accessChanged = isAccessibilityTrusted != trusted
+        if accessChanged {
             isAccessibilityTrusted = trusted
             appState?.isAccessibilityTrusted = trusted
         }
@@ -482,10 +494,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             isEventTapRunning = running
             appState?.isEventTapRunning = running
         }
+        if accessChanged && didPresentLaunchUI {
+            syncAccessUI()
+            if !trusted && permissionOnboarding == nil {
+                showPermissionOnboarding(activate: NSApp.isActive)
+            }
+        }
+    }
+
+    // Only the permission window is available until macOS grants access.
+    private func syncAccessUI() {
+        if !isAccessibilityTrusted { closeAndReleaseSettingsWindow() }
+        setupMainMenu()
+        syncStatusItemVisibility(hide: settings.hideStatusBarIcon)
+        syncGlobalHotKey(enabled: settings.enableSettingsHotKey, hotKey: settings.settingsHotKey)
+        syncDockIconVisibility(showInDock: settings.showInDock)
+    }
+
+    private func allowAppAccess() -> Bool {
+        guard !terminating, !session.systemSuspended else { return false }
+        pollAccessibilityStatus()
+        guard isAccessibilityTrusted else {
+            showPermissionOnboarding()
+            return false
+        }
+        return true
     }
 
     private func syncDockIconVisibility(showInDock: Bool) {
-        let targetPolicy: NSApplication.ActivationPolicy = showInDock ? .regular : .accessory
+        let targetPolicy: NSApplication.ActivationPolicy = isAccessibilityTrusted && showInDock ? .regular : .accessory
         guard NSApp.activationPolicy() != targetPolicy else { return }
 
         let settingsWasVisible = settingsWindow?.isVisible ?? false
@@ -497,9 +534,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     private func syncStatusItemVisibility(hide: Bool) {
-        if hide {
-            closeAndReleasePopover()
+        if !isAccessibilityTrusted || hide {
             if let item = statusItem {
+                item.menu?.cancelTracking()
+                item.menu?.delegate = nil
                 NSStatusBar.system.removeStatusItem(item)
                 statusItem = nil
             }
@@ -521,7 +559,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     private func syncGlobalHotKey(enabled: Bool, hotKey: KeyCombo?) {
-        if enabled, let hotKey {
+        if isAccessibilityTrusted, enabled, let hotKey {
             let registered = ensureHotKeyMonitor().start(hotKey: hotKey)
             // 这里同步的是已保存的组合（如恢复默认）。不让另一组旧键在后台继续工作。
             if !registered { hotKeyMonitor?.stop() }
@@ -540,73 +578,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         if let button = item.button {
             button.setAccessibilityLabel(L10n.string("app.name"))
             button.imagePosition = .imageOnly
-            button.target = self
-            button.action = #selector(handleStatusItemClick(_:))
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
-        self.statusItem = item
-    }
-
-    private func makePopover() -> NSPopover {
-        let (state, _) = ensureUIContext()
-        let pop = NSPopover()
-        pop.behavior = .transient
-        pop.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        pop.delegate = self
-        pop.contentViewController = StatusPopoverViewController(
-            appState: state,
-            settings: settings
-        )
-        return pop
-    }
-
-    private func installPopoverOutsideClickMonitor() {
-        removePopoverOutsideClickMonitor()
-        popoverOutsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            Task { @MainActor in
-                self?.closeAndReleasePopover()
-            }
-        }
-    }
-
-    private func removePopoverOutsideClickMonitor() {
-        if let monitor = popoverOutsideClickMonitor {
-            NSEvent.removeMonitor(monitor)
-            popoverOutsideClickMonitor = nil
-        }
-    }
-
-    private func closeAndReleasePopover() {
-        removePopoverOutsideClickMonitor()
-        guard let pop = popover else { return }
-        pop.delegate = nil
-        if pop.isShown {
-            lastPopoverCloseTime = ProcessInfo.processInfo.systemUptime
-            pop.performClose(nil)
-        }
-        pop.contentViewController = nil
-        popover = nil
-        releaseUIContextIfIdle()
+        let menu = NSMenu(title: L10n.string("app.name"))
+        menu.delegate = self
+        item.menu = menu
+        statusItem = item
     }
 
     private func closeAndReleaseSettingsWindow() {
         appState?.shortcutRecorder.stopRecording()
         guard let window = settingsWindow else { return }
+        if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .cancel) }
         window.delegate = nil
         window.orderOut(nil)
         window.contentViewController = nil
         window.close()
         settingsToolbar = nil
         settingsWindow = nil
-        releaseUIContextIfIdle()
-    }
-
-    func popoverDidClose(_ notification: Notification) {
-        removePopoverOutsideClickMonitor()
-        lastPopoverCloseTime = ProcessInfo.processInfo.systemUptime
-        popover?.contentViewController = nil
-        popover?.delegate = nil
-        popover = nil
         releaseUIContextIfIdle()
     }
 
@@ -623,17 +611,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     func showSettingsWindow(tab: SettingsTab? = nil) {
+        guard allowAppAccess() else { return }
         pendingOpenSettingsAfterAuth = false
         permissionOnboarding?.closeAll()
         permissionOnboarding = nil
-        let sourceID = tab == .checks && popover != nil ? appState?.displays.first?.id : nil
-        closeAndReleasePopover()
 
-        pollAccessibilityStatus()
         let (state, loginManager) = ensureUIContext()
         loginManager.refreshStatus()
         if let tab {
-            state.checksSourceID = sourceID
             state.shortcutRecorder.stopRecording()
             state.navigation.selectedTab = tab
         }
@@ -650,7 +635,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             )
             let window = NSWindow(
                 contentRect: NSRect(origin: .zero, size: SettingsWindowView.preferredSize(for: state.navigation.selectedTab)),
-                styleMask: [.titled, .closable, .resizable],
+                styleMask: [.titled, .closable, .miniaturizable, .resizable],
                 backing: .buffered,
                 defer: false
             )
@@ -667,10 +652,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         }
 
         guard let window = settingsWindow else { return }
+        if window.isMiniaturized { window.deminiaturize(nil) }
         state.refreshDisplays(preferred: window.screen)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
-        window.orderFrontRegardless()
     }
 
     func windowDidEndLiveResize(_ notification: Notification) {
@@ -726,8 +711,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                     guard let self else { return }
                     guard !self.session.systemSuspended else { return }
                     let wasRunning = self.isEventTapRunning
-                    if let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                       app.bundleIdentifier != nil {
+                    if let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
                         self.session.exclusions.updateFrontmost(app)
                         self.checkSettingsTransition(app)
                     } else {
@@ -777,7 +761,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
 
     private func refreshForeground() {
         // 系统唤醒时前台进程可能暂时未知，此时保留原来的例外，等待可靠的前台通知。
-        if let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier != nil {
+        if let app = NSWorkspace.shared.frontmostApplication {
             session.exclusions.updateFrontmost(app)
         }
     }
@@ -885,6 +869,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     private func checkSettingsTransition(_ app: NSRunningApplication) {
+        permissionOnboarding?.frontmostChanged(app.bundleIdentifier)
         let leaving = authorizingInSettings
         authorizingInSettings = !isAccessibilityTrusted && app.bundleIdentifier == "com.apple.systempreferences"
         if leaving || authorizingInSettings { checkPermissionOnActivation() }
@@ -903,10 +888,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         if shouldRun && !isEventTapRunning { refreshMenuBarRegions() }
         eventTapService.setPaused(!shouldRun)
         if !trusted && eventTapService.isRunning { eventTapService.stop() }
-        if trusted { permissionOnboarding?.handleAuthorizationGranted() }
         setStatusFlags(trusted: trusted, running: shouldRun && eventTapService.isRunning)
+        if trusted && !session.systemSuspended, let permissionOnboarding {
+            permissionOnboarding.handleAuthorizationGranted(permissionResult(displayIssue: permissionOnboarding.displayIssue))
+        }
         scheduleRecovery()
         updateStatusIconAppearance()
+    }
+
+    private func permissionResult(displayIssue: DisplayCheck.Issue?) -> PermissionResult {
+        let config = settings.configSnapshot()
+        let status = SwitchingStatus(config: config, trusted: true, running: isEventTapRunning, session: session)
+        switch status {
+        case .paused: return .init(action: .resume, detail: L10n.string("onboarding.paused"))
+        case .timedPause: return .init(action: .endPause, detail: status.text)
+        case .excluded: return .init(action: .exceptions, detail: status.text)
+        case .noActions: return .init(action: .configure, detail: status.text)
+        case .conflict: return .init(action: .shortcuts, detail: status.text)
+        case .active, .spacesOnly, .appsOnly:
+            if status == .spacesOnly, let issue = displayIssue {
+                let key = issue == .single ? "onboarding.single" : "checks.inspect"
+                return .init(action: .checks, detail: L10n.string(key))
+            }
+            let apps = status == .appsOnly || (status == .active && displayIssue != nil)
+            let tip = PermissionOnboardingViewModel.gestureDescription(apps: apps, config: config)
+            return .init(action: .finish, detail: tip)
+        case .singleSpace, .checking, .spaceIssue: return .init(action: .checks, detail: status.text)
+        case .needsPermission, .stopped: return .init(action: .retry, detail: L10n.string("onboarding.stopped"))
+        }
     }
 
     private func updateStatusIconAppearance() {
@@ -921,70 +930,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         } else {
             label = status.text
         }
-        let image = status.menuBarIcon.image
+        let image = status.menuBarIcon?.image
         if button.image !== image { button.image = image }
         button.toolTip = L10n.string("app.name") + " — " + label
         button.setAccessibilityValue(label)
     }
 
-    @objc private func handleStatusItemClick(_ sender: AnyObject?) {
+    private enum StatusMenuMode {
+        case standard, context, diagnostics
+
+        init(event: NSEvent?) {
+            if event?.modifierFlags.contains(.option) == true {
+                self = .diagnostics
+            } else if event?.type == .rightMouseDown || event?.type == .rightMouseUp
+                        || event?.modifierFlags.contains(.control) == true {
+                self = .context
+            } else {
+                self = .standard
+            }
+        }
+    }
+
+    // AppKit owns tracking, focus, keyboard navigation and dismissal.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard menu === statusItem?.menu else { return }
+        let mode = StatusMenuMode(event: NSApp.currentEvent)
         reconcileActiveSession()
+        guard allowAppAccess() else {
+            menu.removeAllItems()
+            menu.cancelTracking()
+            return
+        }
         refreshForeground()
-        guard let event = NSApp.currentEvent else {
-            togglePopover()
-            return
-        }
-
-        if event.modifierFlags.contains(.option) {
-            closeAndReleasePopover()
-            showDiagnosticsMenu()
-        } else if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
-            closeAndReleasePopover()
-            showContextMenu()
-        } else {
-            togglePopover()
-        }
+        populateStatusMenu(menu, mode: mode)
     }
 
-    private func togglePopover() {
-        guard let button = statusItem?.button else { return }
-        if let existing = popover, existing.isShown {
-            closeAndReleasePopover()
-            return
-        }
-        if ProcessInfo.processInfo.systemUptime - lastPopoverCloseTime < 0.2 {
-            return
-        }
-
-        pollAccessibilityStatus()
-        let (state, loginManager) = ensureUIContext()
-        state.checksSourceID = nil
-        state.refreshDisplays(preferred: button.window?.screen)
-        loginManager.refreshStatus()
-        let pop = makePopover()
-        self.popover = pop
-        pop.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        pop.contentViewController?.view.window?.makeKey()
-
-        // 仅在无其他应用窗口且未以常规 Dock 应用运行时轻激活，避免点击状态栏图标时把后台设置窗口拉到前台或切走桌面
-        let hasOtherVisibleWindow = (settingsWindow != nil) || (permissionOnboarding?.isShowingAnyUI ?? false)
-        if !hasOtherVisibleWindow && !settings.showInDock {
-            NSRunningApplication.current.activate(options: [])
-        }
-        installPopoverOutsideClickMonitor()
-    }
-
-    private func showContextMenu() {
-        guard let item = statusItem, let button = item.button else { return }
-        pollAccessibilityStatus()
-        let menu = makeContextMenu()
-        item.menu = menu
-        button.performClick(nil)
-        item.menu = nil
-    }
-
-    private func makeContextMenu() -> NSMenu {
-        let menu = NSMenu()
+    private func populateStatusMenu(_ menu: NSMenu, mode: StatusMenuMode) {
+        menu.removeAllItems()
+        guard isAccessibilityTrusted else { return }
         @discardableResult
         func command(_ title: String, _ symbol: String, _ action: Selector, key: String = "") -> NSMenuItem {
             let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
@@ -993,68 +976,74 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             return item
         }
 
-        if !isAccessibilityTrusted {
-            command(L10n.string("menu.grant_accessibility"), "lock.open", #selector(menuOpenAccessibility))
-        } else if SwitchingStatus(config: settings.configSnapshot(), trusted: true, running: isEventTapRunning,
-                                  session: session) == .stopped {
-            command(L10n.string("action.retry_service"), "arrow.clockwise", #selector(menuRetry))
-        }
-        command(L10n.string(settings.isEnabled ? "menu.pause" : "menu.resume"),
-                settings.isEnabled ? "pause.circle" : "play.circle", #selector(menuToggleEnabled))
-        menu.addItem(.separator())
-
-        if let pause = session.pauseLabels(trusted: isAccessibilityTrusted, config: settings.configSnapshot()) {
-            command(pause.action, "timer", #selector(resumeTemporaryPause))
-        } else if settings.isEnabled {
-            let pauseMenu = NSMenu()
-            for duration in SwitchingSession.durations {
-                let item = NSMenuItem(title: L10n.format("pause.minutes", String(duration)),
-                                      action: #selector(menuPause(_:)), keyEquivalent: "")
-                item.tag = duration
-                item.target = self
-                pauseMenu.addItem(item)
+        if mode == .diagnostics {
+            command(L10n.string("menu.diagnostics"), SettingsTab.checks.symbol, #selector(menuOpenDiagnostics))
+            command(L10n.string("menu.copy_diagnostics"), "doc.on.doc", #selector(menuCopyDiagnostics))
+        } else {
+            let config = settings.configSnapshot()
+            let status = SwitchingStatus(config: config, trusted: true, running: isEventTapRunning, session: session)
+            let pause = session.pauseLabels(trusted: true, config: config)
+            let exception = session.exclusions.menuAction
+            switch status {
+            case .stopped:
+                command(L10n.string("menu.retry"), "arrow.clockwise", #selector(menuRetry))
+            case .conflict:
+                command(L10n.string("menu.shortcuts"), SettingsTab.shortcuts.symbol, #selector(menuOpenShortcuts))
+            case .noActions:
+                command(L10n.string("menu.switching"), SettingsTab.spaces.symbol, #selector(menuOpenSwitching))
+            case .excluded where mode == .standard:
+                if let exception, exception.currentlyPaused {
+                    command(exception.title, exception.remove ? "minus.circle" : "plus.circle",
+                            #selector(menuChangeException(_:))).representedObject = exception
+                }
+            default: break
             }
-            let item = menu.addItem(withTitle: L10n.string("pause.title"), action: nil, keyEquivalent: "")
-            item.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
-            item.submenu = pauseMenu
+            if let pause, mode == .standard {
+                command(pause.action, "timer", #selector(resumeTemporaryPause)).toolTip = pause.deadline
+            } else {
+                command(L10n.string(settings.isEnabled ? "menu.pause" : "menu.resume"),
+                        settings.isEnabled ? "pause.circle" : "play.circle", #selector(menuToggleEnabled))
+            }
+            if mode == .context {
+                menu.addItem(.separator())
+                if let pause {
+                    command(pause.action, "timer", #selector(resumeTemporaryPause)).toolTip = pause.deadline
+                } else if settings.isEnabled {
+                    let pauseMenu = NSMenu(title: L10n.string("pause.title"))
+                    for duration in SwitchingSession.durations {
+                        let item = pauseMenu.addItem(withTitle: L10n.format("pause.minutes", String(duration)),
+                                                     action: #selector(menuPause(_:)), keyEquivalent: "")
+                        item.tag = duration
+                        item.target = self
+                    }
+                    let item = menu.addItem(withTitle: pauseMenu.title, action: nil, keyEquivalent: "")
+                    item.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
+                    item.submenu = pauseMenu
+                }
+                if let exception {
+                    command(exception.title, exception.remove ? "minus.circle" : "plus.circle",
+                            #selector(menuChangeException(_:))).representedObject = exception
+                }
+                command(L10n.string("exclusions.manage"), SettingsTab.exclusions.symbol, #selector(menuOpenExclusions))
+            }
         }
-        if let action = session.exclusions.menuAction {
-            command(action.title, action.remove ? SettingsTab.exclusions.symbol : "plus.circle",
-                    #selector(menuChangeException(_:))).representedObject = action
-        }
-        command(L10n.string("exclusions.manage"), SettingsTab.exclusions.symbol, #selector(menuOpenExclusions))
-
         menu.addItem(.separator())
         command(L10n.string("menu.settings"), "gearshape", #selector(menuOpenSettingsWindow), key: ",")
-        command(L10n.string("menu.about"), SettingsTab.about.symbol, #selector(menuOpenAbout))
+        if mode == .context {
+            command(L10n.string("menu.about"), SettingsTab.about.symbol, #selector(menuOpenAbout))
+        }
         command(L10n.string("action.quit_app"), "power", #selector(menuQuit), key: "q")
-        return menu
     }
 
-    private func showDiagnosticsMenu() {
-        guard let item = statusItem, let button = item.button else { return }
-        pollAccessibilityStatus()
-        let menu = NSMenu()
-        func add(_ title: String, _ symbol: String, _ action: Selector) {
-            let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
-            entry.target = self
-            entry.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-        }
-        add(L10n.string("menu.diagnostics"), SettingsTab.checks.symbol, #selector(menuOpenDiagnostics))
-        add(L10n.string("menu.copy_diagnostics"), "doc.on.doc", #selector(menuCopyDiagnostics))
-        menu.addItem(.separator())
-        add(L10n.string("menu.settings"), "gearshape", #selector(menuOpenSettingsWindow))
-        add(L10n.string("action.quit_app"), "power", #selector(menuQuit))
-        item.menu = menu
-        button.performClick(nil)
-        item.menu = nil
-    }
+    @objc private func menuOpenSwitching() { showSettingsWindow(tab: .spaces) }
+    @objc private func menuOpenShortcuts() { showSettingsWindow(tab: .shortcuts) }
 
     @objc private func menuOpenDiagnostics() {
         showSettingsWindow(tab: .checks)
     }
 
     @objc private func menuCopyDiagnostics() {
+        guard isAccessibilityTrusted else { return }
         let config = settings.configSnapshot()
         let taps = EventTapOrderInspector.evaluate(taps: EventTapOrderInspector.currentSystemTaps(), ownPID: getpid())
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
@@ -1084,18 +1073,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         showSettingsWindow()
     }
 
-    @objc private func menuPause(_ item: NSMenuItem) { session.pause(minutes: item.tag) }
+    @objc private func menuPause(_ item: NSMenuItem) {
+        guard isAccessibilityTrusted else { return }
+        session.pause(minutes: item.tag)
+    }
+
     @objc private func menuChangeException(_ item: NSMenuItem) {
+        guard isAccessibilityTrusted else { return }
         if let action = item.representedObject as? AppExclusions.MenuAction { session.exclusions.apply(action) }
     }
-    @objc private func resumeTemporaryPause() { session.resume() }
-
-    @objc private func menuToggleEnabled() {
-        settings.isEnabled.toggle()
+    @objc private func resumeTemporaryPause() {
+        guard isAccessibilityTrusted else { return }
+        session.resume()
     }
 
-    @objc private func menuOpenAccessibility() {
-        showPermissionOnboarding()
+    @objc private func menuToggleEnabled() {
+        guard isAccessibilityTrusted else { return }
+        settings.isEnabled.toggle()
     }
 
     @objc private func menuQuit() {

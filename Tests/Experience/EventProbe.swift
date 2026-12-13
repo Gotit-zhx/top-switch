@@ -7,8 +7,15 @@ private final class RecordingSwitcher: AppSwitching, SpaceSwitching, @unchecked 
     private let lock = NSLock()
     private var steps = [String]()
     private var rejectNext = false
+    private var beforeStep: (() -> Void)?
+    func beforeNextStep(_ block: @escaping () -> Void) { lock.withLock { beforeStep = block } }
     func failNextStep() { lock.withLock { rejectNext = true } }
     func requestStep(_ direction: AppSwitchDirection) -> Bool {
+        let block = lock.withLock { () -> (() -> Void)? in
+            defer { beforeStep = nil }
+            return beforeStep
+        }
+        block?()
         let failed = lock.withLock { () -> Bool in
             defer { rejectNext = false }
             return rejectNext
@@ -34,6 +41,7 @@ extension EventTapService {
         let settings: TopSwitchSettings
         let tap: EventTapService
         func failNextStep() { recorder.failNextStep() }
+        func beforeNextStep(_ block: @escaping () -> Void) { recorder.beforeNextStep(block) }
         var trace: [String] {
             tap.appSwitchQueue.sync {}
             tap.switchQueue.sync {}
@@ -59,13 +67,14 @@ extension EventTapService {
         // true 表示事件已透传。传入相位即可构造触控板帧。
         @discardableResult
         func scroll(_ flags: CGEventFlags = [], x: Int = 50, y: Int = 10, delta: Int64 = 30,
-                    phase: CGScrollPhase? = nil, momentum: Int64 = 0, session: Bool = false, timestamp: UInt64? = nil) -> Bool {
+                    phase: CGScrollPhase? = nil, momentum: Int64 = 0, session: Bool = false,
+                    timestamp: UInt64? = nil, synthetic: Bool = false) -> Bool {
             let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
                                 wheel1: Int32(delta), wheel2: 0, wheel3: 0)!
             event.flags = flags
             event.location = CGPoint(x: x, y: y)
             if let timestamp { event.timestamp = timestamp }
-            event.setIntegerValueField(.eventSourceUnixProcessID, value: 0)
+            event.setIntegerValueField(.eventSourceUnixProcessID, value: synthetic ? 123 : 0)
             event.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: delta)
             event.setIntegerValueField(.scrollWheelEventIsContinuous, value: phase == nil && momentum == 0 ? 0 : 1)
             event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase?.rawValue ?? 0))
@@ -154,6 +163,7 @@ extension EventTapService {
             let r = Replay()
             r.settings.appSwitchModifier = [.control, .option]
             r.scroll([.maskControl, option])
+            _ = r.trace
             let flags = r.interact(.flagsChanged, flags: [.maskControl, option, .maskShift])
             let held = r.trace == ["prev"] && flags == [.maskCommand, .maskShift]
             r.interact(.flagsChanged, flags: option)
@@ -162,6 +172,7 @@ extension EventTapService {
         do {
             let r = Replay()
             r.scroll(option)
+            _ = r.trace
             let flags = [12, 4, 48].flatMap { code in
                 [CGEventType.keyDown, .keyUp].map { r.interact($0, code: Int64(code), flags: option) }
             }
@@ -218,6 +229,7 @@ extension EventTapService {
         do {
             let r = Replay(direct: true)
             r.scroll()
+            _ = r.trace
             r.interact(.leftMouseDown)
             r.interact(.leftMouseUp)
             r.scroll()
@@ -265,6 +277,7 @@ extension EventTapService {
         do {
             let r = Replay(direct: true)
             r.scroll()
+            _ = r.trace
             let down = r.interact(.leftMouseDown)
             let up = r.interact(.leftMouseUp)
             Thread.sleep(forTimeInterval: 0.08)
@@ -441,7 +454,7 @@ extension EventTapService {
             r.tap.appSwitchQueue.suspend()
             r.scroll(phase: .began)
             r.scroll(phase: .changed)
-            r.interact(.leftMouseUp)
+            r.interact(.keyDown, code: 36)
             r.scroll(phase: .began)
             r.tap.appSwitchQueue.resume()
             _ = r.trace
@@ -477,6 +490,7 @@ extension EventTapService {
         do {
             let r = Replay(direct: true)
             r.scroll()
+            _ = r.trace
             let down = r.interact(.keyDown, code: 13)
             let up = r.interact(.keyUp, code: 13)
             expect("E46 选应用时输入 W 不合成关闭窗口命令", r, ["prev", "cancel"],
@@ -485,6 +499,7 @@ extension EventTapService {
         do {
             let r = Replay()
             r.scroll(option)
+            _ = r.trace
             let down = r.interact(.keyDown, code: 1, flags: [option, .maskShift])
             expect("E47 普通键保留用户原有的 Option 和 Shift", r, ["prev", "cancel"],
                    also: down == [option, .maskShift])
@@ -522,6 +537,7 @@ extension EventTapService {
         do {
             let r = Replay()
             r.scroll(option)
+            _ = r.trace
             r.interact(.leftMouseUp)
             r.interact(.tapDisabledByUserInput)
             r.tap.stateLock.withLock { r.tap.flushClickLocked() }
@@ -545,6 +561,122 @@ extension EventTapService {
             let outside = r.scroll(y: 120, phase: .changed)
             let entering = r.scroll(phase: .changed)
             expect("E53 长时间窗口滚动进入菜单栏，快速透传也保留手势归属", r, [], also: outside && entering)
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: 18, phase: .began)
+            let stray = r.scroll(delta: -40, phase: .changed, session: true, synthetic: true)
+            let notYet = r.trace.isEmpty
+            r.scroll(delta: 4, phase: .changed)
+            expect("E54 平滑软件迟到的反向位移不能加入触控板手势", r, ["left@50,10"], also: stray && notYet)
+        }
+        do {
+            let r = Replay()
+            r.scroll(option, delta: 12, phase: .began, session: true, synthetic: true)
+            let stray = r.scroll(option, delta: 0, phase: .ended)
+            r.scroll(option, delta: 8, phase: .changed, session: true, synthetic: true)
+            expect("E55 触控板抬手不打断平滑滚轮正在累积的 20 pt", r, ["prev"], also: stray)
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: 20, phase: .began)
+            r.settings.enableSpaceSwitching = false
+            r.tap.cancelSpaceSwitching()
+            r.settings.enableSpaceSwitching = true
+            let tail = r.scroll(delta: 2, phase: .changed)
+            let notYet = r.trace.isEmpty
+            r.scroll(delta: -22, phase: .began)
+            expect("E56 关闭再开启桌面切换，旧手势余帧透传，新起手可立即切换", r, ["right@50,10"],
+                   also: tail && notYet)
+        }
+        do {
+            let r = Replay()
+            r.scroll(option, delta: 20, phase: .began)
+            r.settings.enableSpaceSwitching = false
+            r.tap.cancelSpaceSwitching()
+            r.scroll(option, delta: 2, phase: .changed)
+            expect("E57 关闭桌面切换保留进行中的应用手势", r, ["prev"])
+        }
+        do {
+            let r = Replay(direct: true)
+            r.scroll(delta: 22, phase: .began)
+            let deadline = r.tap.stateLock.withLock { r.tap.idleCommitDeadline }
+            let stray = r.scroll(delta: -30, phase: .changed, session: true, synthetic: true)
+            let unchanged = r.tap.stateLock.withLock { r.tap.idleCommitDeadline == deadline }
+            r.scroll(delta: 1, phase: .changed)
+            let extended = r.tap.stateLock.withLock { r.tap.idleCommitDeadline > deadline }
+            expect("E58 免按键选取只让同源 1 pt 主动移动续期，拦下异源余帧不延后确认", r, ["prev"],
+                   also: !stray && unchanged && extended)
+        }
+        do {
+            let r = Replay()
+            let first = r.scroll(y: 300, delta: 5, phase: .began, session: true, synthetic: true)
+            let second = r.scroll(y: 300, delta: 1, phase: .began)
+            let outside = r.scroll(y: 300, delta: 5, phase: .changed, session: true, synthetic: true)
+            r.scroll(y: 300, delta: 0, phase: .ended)
+            let entering = r.scroll(delta: 30, phase: .changed, session: true, synthetic: true)
+            let fresh = r.scroll(delta: -30, phase: .began, session: true, synthetic: true)
+            expect("E59 两路窗口滚动交错时，快速路径保留各自归属，进入菜单栏后新起手才接管", r,
+                   ["right@50,10"], also: first && second && outside && entering && !fresh)
+        }
+        do {
+            let r = Replay(direct: true)
+            r.failNextStep()
+            r.tap.appSwitchQueue.suspend()
+            r.scroll()
+            let q = r.interact(.keyDown, code: 12)
+            r.tap.appSwitchQueue.resume()
+            expect("E60 首步排队时 Q 原样传递，不合成退出命令，撤销尚未开始的选择", r, [],
+                   also: q == [] && !r.tap.appSwitchSessionActive)
+        }
+        do {
+            let valid = [4, 12, 48, 49, 123, 124, 125, 126].allSatisfy { key in
+                let r = Replay()
+                r.tap.appSwitchQueue.suspend()
+                r.scroll(option)
+                let held = r.interact(.flagsChanged, flags: [option, .maskShift])
+                let down = r.interact(.keyDown, code: Int64(key), flags: option)
+                let up = r.interact(.keyUp, code: Int64(key), flags: option)
+                r.tap.appSwitchQueue.resume()
+                return held == [option, .maskShift] && down == option && up == option && r.trace.isEmpty
+            }
+            check("E61 首步排队时保留按键和修饰键原有状态", valid)
+        }
+        do {
+            let r = Replay(direct: true)
+            r.tap.appSwitchQueue.suspend()
+            r.scroll()
+            let down = r.interact(.leftMouseDown)
+            let up = r.interact(.leftMouseUp)
+            r.tap.appSwitchQueue.resume()
+            expect("E62 首步前点击不添加 Command，不留下延迟确认", r, [],
+                   also: down == [] && up == [] && r.tap.pendingClickCommit == nil && !r.tap.appSwitchSessionActive)
+        }
+        do {
+            let r = Replay(direct: true)
+            let entered = DispatchSemaphore(value: 0), allow = DispatchSemaphore(value: 0)
+            r.beforeNextStep { entered.signal(); _ = allow.wait(timeout: .now() + 2) }
+            r.scroll(phase: .began)
+            let started = entered.wait(timeout: .now() + 1) == .success
+            let q = r.interact(.keyDown, code: 12)
+            r.scroll(phase: .began)
+            allow.signal()
+            _ = r.trace
+            let transferred = r.interact(.keyDown, code: 4)
+            r.interact(.keyDown, code: 36)
+            expect("E63 首步发送中输入 Q 时原样放行，旧选择只撤销一次，不影响新选择", r,
+                   ["prev", "cancel", "prev", "commit"], also: started && q == [] && transferred == .maskCommand)
+        }
+        do {
+            let r = Replay(direct: true)
+            r.tap.appSwitchQueue.suspend()
+            r.scroll()
+            let first = r.interact(.keyDown, code: 36)
+            r.scroll()
+            let second = r.interact(.keyDown, code: 4)
+            r.tap.appSwitchQueue.resume()
+            expect("E64 取消另一轮未发出的选择不影响上一轮已排队的确认", r, ["prev", "commit"],
+                   also: first == nil && second == [])
         }
     }
 }

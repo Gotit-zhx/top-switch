@@ -8,7 +8,7 @@
 
 ## 非代码贡献同样欢迎
 
-- **反馈问题与建议**：可以直接从软件里的「设置 → 关于 → 帮助与反馈」打开入口，或者在 [GitHub Issues](https://github.com/Gotit-zhx/top-switch/issues/new/choose) 用中文或英文留言。描述问题时顺手附上 TopSwitch 与 macOS 版本、输入设备、复现步骤和菜单栏状态，截图前记得遮掉个人隐私信息。
+- 可从「设置 → 关于 → 反馈」提问或建议，也可以在 [GitHub Issues](https://github.com/Gotit-zhx/top-switch/issues/new/choose) 用中文或英文留言。描述问题时顺手附上 TopSwitch 与 macOS 版本、输入设备、复现步骤和菜单栏状态，截图前记得遮掉个人隐私信息。
 - **文档与翻译改进**：如果你发现引导里有看不懂的说法，或英文文案不够地道，直接提 Issue 或 PR 即可。
 - **安全漏洞**：请勿发公开 Issue，详见 [安全与隐私说明](SECURITY.md#反馈与安全漏洞报告)。
 
@@ -52,8 +52,8 @@ make build
 ## 代码结构与提交约定
 
 - **[TopSwitchCore](../Sources/TopSwitchCore/)**：偏好模型、快捷键、菜单栏命中、手势识别、事件监听、桌面与应用切换。调整触发条件时，请同步在 [TopSwitchTests](../Sources/TopSwitchTests/) 补充鼠标与触控板场景。
-- **[TopSwitch](../Sources/TopSwitch/)**：应用生命周期、菜单栏卡片、设置窗口、手势试用、切换检查、应用例外、权限引导与热键。试滑区使用独立识别器，不应触发真实系统切换。
+- **[TopSwitch](../Sources/TopSwitch/)** 管理应用生命周期、菜单栏的原生菜单、权限引导、设置和热键。应用例外菜单保留打开时的目标应用和操作。试滑区使用独立识别器，不触发真实切换。
 - **体验测试探针同步**：[体验测试脚本](../scripts/test_experience.sh)会把探针追加到临时包源文件中调用私有方法；改动菜单、监听或录制器接口后请确认探针仍可正常编译通过。
 - **中英文文案同步**：界面文案集中在 [语言资源](../Sources/TopSwitchCore/Resources/)，修改时请同步维护 `en.lproj` 和 `zh-Hans.lproj` 的键名与占位符，并检查浅深色模式、键盘导航和辅助功能标签。
-- **兼容性与构建路径**：调用新系统 API 时做好 `@available` 检查并保留 macOS 13 路径；视图状态沿用 `@StateObject` 和 `@ObservedObject`（不引入仅限 Xcode 的 `@State` 宏），保持纯命令行工具环境可编译；避免在事件回调里同步阻塞主线程，关闭后的卡片或设置窗口也不应常驻。
+- 使用新 API 时通过 `@available` 检查版本并兼容 macOS 13。视图状态可参考 [`ViewState`](../Sources/TopSwitch/DesignComponents.swift)，兼容独立命令行工具。避免在事件回调中同步等待主线程，关闭后要释放授权指引和设置窗口。
 - **提交 PR 前**：至少运行 `make test` 和 `make build`，按需补充测试；如果改动影响了用户可见行为，请顺手更新中英文 README、[使用指南](GUIDE.md)和[更新日志](CHANGELOG.md)，并按 [PR 模板](../.github/PULL_REQUEST_TEMPLATE.md) 说明验证情况。

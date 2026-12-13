@@ -188,4 +188,60 @@ func runExtraGestureScenarios(_ check: (String, Bool) -> Void) {
     let entering = scroll(10.1, 4, 38, app: false)
     check("F23 空闲后在窗口内继续滚动，滑入菜单栏仍透传",
           outsideAgain == .passThrough && entering == .passThrough && scroll(11.1, 4, 38, app: false) == left)
+
+    recognizer.reset()
+    scroll(0, 1, 22, app: false)
+    let cancelledElsewhere = scroll(0.1, 16, 0, app: false, synthetic: true)
+    let sameTouch = scroll(0.25, 4, 25, app: false)
+    let freshSmooth = scroll(0.3, 1, -20, synthetic: true)
+    check("F24 异源取消不解除本次手势的单切限制，另一起手仍可立即接管",
+          cancelledElsewhere == .passThrough && sameTouch == .consumeOnly && freshSmooth == next)
+
+    recognizer.reset()
+    scroll(0, 1, 18)
+    let otherStream = scroll(0.02, 0, -60, synthetic: true)
+    let step = scroll(0.03, 4, 4)
+    let strayDuringSelection = scroll(0.15, 4, -30, active: true, synthetic: true)
+    let reverseStep = scroll(0.16, 4, -22, active: true)
+    check("F25 无相位回声不串用位移，选应用时拦下异源余帧且不跳选",
+          otherStream == .passThrough && step == previous && strayDuringSelection == .consumeOnly && reverseStep == next)
+
+    recognizer.reset()
+    scroll(0, 1, 5, app: false, inside: false, synthetic: true)
+    scroll(0.05, 1, 1, app: false)
+    scroll(0.06, 4, 5, app: false, inside: false, synthetic: true)
+    scroll(0.07, 8, 0, app: false)
+    let incoming = scroll(0.08, 4, 30, app: false, synthetic: true)
+    let incomingInertia = scroll(0.09, 0, 30, app: false, synthetic: true, momentum: 1)
+    let explicitStart = scroll(0.1, 1, 30, app: false, synthetic: true)
+    check("F26 异源起手并结束后仍透传窗口滚动及其惯性，新起手可用",
+          incoming == .passThrough && incomingInertia == .passThrough && explicitStart == left)
+
+    recognizer.reset()
+    scroll(0, 0, 5, app: false, inside: false, synthetic: true)
+    scroll(0.01, 1, 1, app: false)
+    scroll(0.02, 16, 0, app: false)
+    let shortGap = scroll(0.29, 0, 30, app: false, synthetic: true)
+    let anotherTail = scroll(0.58, 0, 30, app: false, synthetic: true)
+    let longGap = scroll(0.89, 0, 30, app: false, synthetic: true)
+    check("F27 异源取消不改变无相位余帧归属，超过 300 ms 空闲后恢复",
+          shortGap == .passThrough && anotherTail == .passThrough && longGap == left)
+
+    recognizer.reset()
+    scroll(0, 1, 5, app: false, inside: false)
+    scroll(0.01, 1, 1, app: false, synthetic: true)
+    scroll(0.02, 8, 0, app: false, synthetic: true)
+    scroll(0.03, 0, 0, app: false, synthetic: true, momentum: 8)
+    let hardwareTail = scroll(0.79, 4, 30, app: false)
+    let missingStart = scroll(1.60, 4, 30, app: false)
+    check("F28 合成惯性结束不解除窗口触控板归属，超过 800 ms 仍允许缺起始帧的手势",
+          hardwareTail == .passThrough && missingStart == left)
+
+    recognizer.reset()
+    scroll(0, 1, 5, app: false, inside: false, synthetic: true)
+    let detent = ScrollSample(timestamp: 0.05, scrollingDeltaY: 1, isContinuous: false, isInMenuBar: true)
+    let triggered = recognizer.process(detent, config: config)
+    let residual = scroll(0.4, 4, 30, app: false, synthetic: true)
+    check("F29 独立滚轮刻度可切换，窗口内已透传的平滑滚动移入菜单栏后不会再切一次",
+          triggered == left && residual == .passThrough)
 }

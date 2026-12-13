@@ -84,7 +84,7 @@ func renderInterfaceScenarios(at directory: URL) throws {
             throw NSError(domain: "TopSwitch.Layout", code: 1,
                           userInfo: [NSLocalizedDescriptionKey: "\(name) 期望 \(size)，得到 \(host.bounds.size)"])
         }
-        if name.hasPrefix("V01-"), name.hasSuffix("-shortcuts") {
+        if name.hasPrefix("V01-"), name.hasSuffix("-shortcuts") || name.hasSuffix("-spaces") {
             state.shortcutRecorder.swapSpaceAndAppModifiers()
             try save(frameView, name + "-direct")
             state.shortcutRecorder.startRecording(for: .appSwitchModifier)
@@ -141,9 +141,6 @@ func renderInterfaceScenarios(at directory: URL) throws {
                                        navigation: state.navigation, recorder: state.shortcutRecorder),
                     name, size: size ?? SettingsWindowView.preferredSize(for: tab), dark: dark)
     }
-    func card(_ name: String) throws {
-        try capture(SettingsPopoverView(appState: state, settings: settings, launchAtLogin: login).background(Color(nsColor: .windowBackgroundColor)), name)
-    }
     state.isAccessibilityTrusted = true
     state.isEventTapRunning = true
     let local = DisplayCheck.inputs(preferred: nil).map {
@@ -156,7 +153,6 @@ func renderInterfaceScenarios(at directory: URL) throws {
             try page(tab, "V01-\(language)-\(tab.rawValue)", dark: language == "en")
         }
     }
-    try card("V09-local")
     state.navigation.tune(settings, threshold: 31, cooldown: 0.48)
     try page(.sensitivity, "V10-adjusted")
     settings.appLanguage = "en"
@@ -164,18 +160,13 @@ func renderInterfaceScenarios(at directory: URL) throws {
     settings.appLanguage = "zh-Hans"
     state.navigation.restore(.defaults, to: settings)
     state.displays = []
-    state.isAccessibilityTrusted = false
     state.isEventTapRunning = false
-    try card("V02-unauthorized")
-    state.isAccessibilityTrusted = true
-    try card("V02-stopped")
+    try page(.general, "V02-stopped")
     settings.isEnabled = false
-    try card("V02-paused")
+    try page(.general, "V02-paused")
     settings.isEnabled = true
     state.isEventTapRunning = true
-    try card("V02-running")
     let enhanced = InterfaceDisplay(highContrast: true, reduceTransparency: true, reduceMotion: true)
-    let running = SettingsPopoverView(appState: state, settings: settings, launchAtLogin: login)
     try capture(IconComparison(), "V11-icons")
     let templates = HStack(spacing: 0) {
         ForEach(StatusItemIcon.allCases, id: \.self) { item in
@@ -187,14 +178,6 @@ func renderInterfaceScenarios(at directory: URL) throws {
         try capture(templates, "V11-templates-\(appearance)", dark: dark)
         try page(.general, "V11-general-\(appearance)", dark: dark)
     }
-    try capture(running.background(Color(nsColor: .windowBackgroundColor)), "V11-menu-light")
-    try capture(running.background(Color(nsColor: .windowBackgroundColor)), "V11-menu-dark", dark: true)
-    settings.appLanguage = "en"
-    try capture(running.background(Color(nsColor: .windowBackgroundColor)), "V11-menu-en-light")
-    try capture(running.background(Color(nsColor: .windowBackgroundColor)), "V11-menu-en-dark", dark: true)
-    settings.appLanguage = "zh-Hans"
-    try capture(running.environment(\.interfaceDisplay, enhanced), "V11-contrast-light")
-    try capture(running.environment(\.interfaceDisplay, enhanced), "V11-contrast-dark", dark: true)
     state.navigation.selectedTab = .spaces
     let settingsView = SettingsWindowView(appState: state, settings: settings, launchAtLogin: login,
                                           navigation: state.navigation, recorder: state.shortcutRecorder)
@@ -207,9 +190,12 @@ func renderInterfaceScenarios(at directory: URL) throws {
     settings.appLanguage = "zh-Hans"
     try capture(settingsView.tint(.purple), "V11-accent", size: compact, dark: true)
     state.navigation.selectedTab = .sensitivity
-    try capture(settingsView.environment(\.interfaceDisplay, enhanced), "V11-practice",
-                size: SettingsWindowView.defaultSize, dark: true)
+    for dark in [false, true] {
+        try capture(settingsView.environment(\.interfaceDisplay, enhanced), "V11-practice-" + (dark ? "dark" : "light"),
+                    size: SettingsWindowView.preferredSize(for: .sensitivity), dark: dark)
+    }
     let onboarding = PermissionOnboardingViewModel()
+    onboarding.settings = settings
     let guide = PermissionSheetView(viewModel: onboarding).background(Color(nsColor: .windowBackgroundColor))
     try capture(guide, "V03-permission")
     try capture(guide, "V03-permission-dark", dark: true)
@@ -218,7 +204,15 @@ func renderInterfaceScenarios(at directory: URL) throws {
     settings.appLanguage = "zh-Hans"
     try capture(PermissionSheetView(viewModel: onboarding).environment(\.interfaceDisplay, enhanced),
                 "V11-onboarding-dark", dark: true)
-    onboarding.isAuthorized = true
+    onboarding.guide = .positioned(.below)
+    try capture(PermissionGuide(model: onboarding).frame(width: 400, height: 138), "V03-card")
+    onboarding.settingsBehind = true
+    onboarding.guide = .positioned(.right)
+    try capture(PermissionGuide(model: onboarding, compact: true).frame(width: 252, height: 182), "V03-compact", dark: true)
+    onboarding.guide = .manual
+    try capture(guide, "V03-manual")
+    onboarding.guide = nil
+    onboarding.result = .init(action: .finish, detail: L10n.string("onboarding.spaces"))
     try capture(guide, "V03-success")
     settings.enableSettingsHotKey = false
     settings.hideStatusBarIcon = true
@@ -231,7 +225,7 @@ func renderInterfaceScenarios(at directory: URL) throws {
     try page(.shortcuts, "V05-shortcuts")
     settings.enableSpaceSwitching = false
     settings.optionScrollSwitchesApps = false
-    try card("V06-off")
+    try page(.spaces, "V06-off")
     state.hotKeyRegistrationError = nil
     state.isEventTapRunning = false
     try page(.general, "V08-disabled-general")
@@ -240,20 +234,18 @@ func renderInterfaceScenarios(at directory: URL) throws {
     settings.spaceSwitchModifier = settings.appSwitchModifier
     try page(.spaces, "V08-reenable-spaces")
     try page(.shortcuts, "V08-conflict-shortcuts")
-    try card("V08-apps-only")
     settings.spaceSwitchModifier = []
     settings.enableSpaceSwitching = true
     settings.spaceSwitchModifier = settings.appSwitchModifier
-    try card("V08-legacy-conflict")
+    try page(.general, "V08-legacy-conflict")
     settings.spaceSwitchModifier = []
     settings.appLanguage = "en"
     state.isAccessibilityTrusted = false
     state.isEventTapRunning = false
-    try card("V08-permission-en")
     try capture(PermissionSheetView(viewModel: PermissionOnboardingViewModel())
         .background(Color(nsColor: .windowBackgroundColor)), "V08-onboarding-en", dark: true)
     state.isAccessibilityTrusted = true
-    try card("V08-stopped-en")
+    try page(.general, "V08-stopped-en")
     state.isEventTapRunning = true
     session.exclusions.updateFrontmost(bundleID: "com.apple.finder", name: "Finder")
     session.exclusions.addCurrent()
@@ -263,23 +255,24 @@ func renderInterfaceScenarios(at directory: URL) throws {
     try page(.exclusions, "V09-exceptions")
     session.exclusions.addCurrent()
     state.isEventTapRunning = false
-    try card("V09-excluded")
+    try page(.general, "V09-excluded")
     session.pause(minutes: 15)
-    try card("V10-both")
+    try page(.general, "V10-both")
     settings.appLanguage = "en"
-    try card("V10-both-en")
+    try page(.general, "V10-both-en")
     session.exclusions.updateFrontmost(bundleID: "org.test.remote", name: "Remote Desktop Client for Production Studio — Shared Session 07")
     session.exclusions.addCurrent()
-    try card("V10-long-en")
+    session.resume()
+    try page(.exclusions, "V10-long-en")
+    session.pause(minutes: 15)
     try page(.shortcuts, "V10-small-shortcuts", dark: true, size: SettingsWindowView.minimumSize)
     try page(.exclusions, "V10-wide", size: CGSize(width: 900, height: 720))
     settings.appLanguage = "zh-Hans"
     session.exclusions.updateFrontmost(bundleID: "com.apple.Safari", name: "Safari")
-    try card("V09-temporary")
+    try page(.general, "V09-temporary")
     session.resume()
     state.isEventTapRunning = true
     settings.appLanguage = "en"
-    try card("V09-resume-en")
     let disabled = SpaceHotKeyBinding(hotKeyID: 79, keyCode: 123, flags: [.maskControl], isEnabled: false)
     let enabled = SpaceHotKeyBinding(hotKeyID: 81, keyCode: 124, flags: [.maskControl], isEnabled: true)
     let spaces = SpaceDiagnostics(currentSpaceID: 5, spaceIDs: [2,5,8], left: disabled, right: enabled)
@@ -287,7 +280,7 @@ func renderInterfaceScenarios(at directory: URL) throws {
     try page(.checks, "V09-disabled-en", dark: true)
     settings.appLanguage = "zh-Hans"
     try page(.checks, "V09-disabled")
-    try card("V09-disabled-card")
+    try page(.spaces, "V09-disabled-switching")
     print("REVIEW V01–V11 逐图检查 \(directory.path)")
 }
 

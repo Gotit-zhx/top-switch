@@ -74,11 +74,11 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
           toolbar.displayMode == .iconAndLabel && !toolbar.allowsUserCustomization &&
           toolbar.items.map { $0.itemIdentifier.rawValue } == SettingsTab.toolbarTabs.map(\.rawValue))
     func selected(_ tab: SettingsTab) -> Bool {
-        let expectedTitle = tab == .spaces ? L10n.string("tab.switching") : tab.title
+        let expectedTitle = tab.windowTitle
         return state.navigation.selectedTab == tab && toolbar.selectedItemIdentifier?.rawValue == tab.toolbarRepresentative.rawValue &&
         window.title == expectedTitle
     }
-    check("H02 初次打开默认选中桌面切换", selected(.spaces))
+    check("H02 初次打开默认选中切换行为", selected(.spaces))
     let works = zip(SettingsTab.toolbarTabs, toolbar.items).allSatisfy { tab, item in
         guard let action = item.action, item.isEnabled, item.image != nil else { return false }
         return NSApp.sendAction(action, to: controller, from: item) && selected(tab)
@@ -89,15 +89,31 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
     state.navigation.selectedTab = .sensitivity
     check("H04 从试用链接跳转和重新打开都保留灵敏度页",
           selected(.sensitivity) && SettingsNavigationState(defaults: defaults).selectedTab == .sensitivity)
+    state.navigation.selectedTab = .checks
+    check("H25 诊断可返回来源，关窗后仍恢复原页",
+          selected(.checks) && state.navigation.checksOrigin == .sensitivity &&
+          SettingsNavigationState(defaults: defaults).selectedTab == .sensitivity)
+    performKeys(SwitchingChecks(state: state, settings: settings).frame(width: 560, height: 320), [("[", 33, .command)])
+    check("H27 切换检查可用键盘返回来源页", selected(.sensitivity))
+    state.navigation.selectedTab = .spaces
+    let panel = state.navigation.showingDirections(for: .spaces)
+    panel.wrappedValue = true
+    let presented = panel.wrappedValue
+    state.navigation.selectedTab = .appSwitch
+    check("H26 切页收起方向面板，旧应用入口与合并页标题一致",
+          presented && !panel.wrappedValue && selected(.appSwitch) &&
+          window.title == L10n.string("tab.switching") &&
+          SettingsNavigationState(defaults: defaults).selectedTab == .spaces)
+    state.navigation.selectedTab = .sensitivity
     let oldTitle = window.title
     settings.appLanguage = "en"
     controller.refreshLanguage()
     check("H05 原窗口切换语言后保留选中项并更新标题、图标和说明", selected(.sensitivity) && oldTitle != window.title &&
           zip(SettingsTab.toolbarTabs, toolbar.items).allSatisfy { tab, item in
-              item.label == tab.toolbarTitle && item.toolTip == tab.title && item.image?.accessibilityDescription == tab.title
+              item.label == tab.toolbarTitle && item.toolTip == tab.windowTitle && item.image?.accessibilityDescription == tab.windowTitle
           })
     let icons = StatusItemIcon.allCases
-    check("H06 四种菜单栏状态使用相同尺寸的可着色模板", icons.count == 4 &&
+    check("H06 三种菜单栏状态使用相同尺寸的可着色模板", icons.count == 3 &&
           icons.allSatisfy { $0.image.isTemplate && $0.image.size == CGSize(width: 22, height: 18) })
     for scale in [1, 2] {
         let masks = icons.compactMap { statusMask($0, scale: scale) }
@@ -118,8 +134,11 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
     let mono = Bundle.main.url(forResource: "AppIconMono", withExtension: "icns").flatMap(NSImage.init(contentsOf:))
     check("H10 单色模板包含全部倍率", mono.map(hasScales) == true)
 
-    let card = SettingsPopoverView(appState: state, settings: settings, launchAtLogin: login)
-    let host = NSHostingController(rootView: card.background(Color(nsColor: .windowBackgroundColor)))
+    state.isAccessibilityTrusted = true
+    state.isEventTapRunning = true
+    let permission = PermissionOnboardingViewModel()
+    let welcome = PermissionSheetView(viewModel: permission)
+    let host = NSHostingController(rootView: welcome.background(Color(nsColor: .windowBackgroundColor)))
     window.contentViewController = host
     defer { window.contentViewController = nil }
 
@@ -139,13 +158,13 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
               let color = bitmap.colorAt(x: 5, y: 5)?.usingColorSpace(.sRGB) else { return false }
         return color.alphaComponent > 0.95 && (dark ? color.greenComponent < 0.45 : color.greenComponent > 0.65)
     }
-    check("H11 同窗浅色卡片", matches(.aqua, dark: false))
+    check("H11 欢迎页浅色外观", matches(.aqua, dark: false))
     check("H12 同窗切入深色", matches(.darkAqua, dark: true))
     check("H13 同窗恢复浅色", matches(.aqua, dark: false))
     func contrastDrawing(dark: Bool) -> Bool {
         func content(_ increased: Bool) -> some View {
             let preferences = InterfaceDisplay(highContrast: increased, reduceTransparency: true, reduceMotion: true)
-            return card.environment(\.interfaceDisplay, preferences).background(Color(nsColor: .magenta))
+            return welcome.environment(\.interfaceDisplay, preferences).background(Color(nsColor: .magenta))
         }
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         // A solid window background should mask the magenta backing even at an empty corner.
@@ -170,28 +189,15 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
         }
         return false
     }
-    check("H14 浅色卡片增强对比度时字色加深并遮挡背板", contrastDrawing(dark: false))
-    check("H15 深色卡片增强对比度时字色提亮并遮挡背板", contrastDrawing(dark: true))
-    var opened = 0, quit = 0, authorize = 0, dismiss = 0
-    state.onOpenSettingsWindow = { _ in opened += 1 }
-    state.onQuit = { quit += 1 }
-    performKeys(card, [(",", 43, .command), ("q", 12, .command)])
-    check("H16 卡片 ⌘, 和 ⌘Q 分别执行一次", opened == 1 && quit == 1)
-    let permission = PermissionOnboardingViewModel()
+    check("H14 浅色引导增强对比度时字色加深并遮挡背板", contrastDrawing(dark: false))
+    check("H15 深色引导增强对比度时字色提亮并遮挡背板", contrastDrawing(dark: true))
+    var authorize = 0
     permission.onOpenSystemSettings = { authorize += 1 }
-    permission.onDismiss = { dismiss += 1 }
-    performKeys(PermissionSheetView(viewModel: permission), [("\r", 36, []), ("\u{001b}", 53, [])])
-    check("H17 引导回车和 Esc 分别执行一次", authorize == 1 && dismiss == 1)
-
-    state.isAccessibilityTrusted = false
-    state.onOpenPermissionOnboarding = { authorize += 1 }
-    performKeys(card, [("\r", 36, [])])
-    check("H23 未授权卡片按回车进入授权引导", authorize == 2)
-    check("H24 菜单栏卡片与权限引导使用系列统一宽度", ["zh-Hans", "en"].allSatisfy { language in
+    performKeys(welcome, [("\r", 36, [])])
+    check("H17 欢迎页回车只请求一次授权", authorize == 1)
+    check("H24 中英文授权引导尺寸一致", ["zh-Hans", "en"].allSatisfy { language in
         settings.appLanguage = language
-        let sheet = NSHostingView(rootView: PermissionSheetView(viewModel: permission)).fittingSize
-        return sheet.width == PermissionSheetView.size.width && sheet.height >= PermissionSheetView.size.height &&
-            NSHostingView(rootView: card).fittingSize.width == 320
+        return NSHostingView(rootView: PermissionSheetView(viewModel: permission)).fittingSize == PermissionSheetView.size
     })
 
     window.contentViewController = nil
@@ -212,7 +218,7 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
           [SwitchingStatus.active, .spacesOnly, .appsOnly, .checking].allSatisfy { $0.menuBarIcon == .active })
     check("H21 手动、计时、例外和两项全关均显示暂停符号",
           [SwitchingStatus.paused, .timedPause, .excluded, .noActions].allSatisfy { $0.menuBarIcon == .paused })
-    check("H22 未授权显示锁，监听失败、按键冲突和桌面异常显示提醒符号",
-          SwitchingStatus.needsPermission.menuBarIcon == .permissionNeeded &&
+    check("H22 未授权不显示图标，监听失败、按键冲突和桌面异常显示提醒符号",
+          SwitchingStatus.needsPermission.menuBarIcon == nil &&
           [SwitchingStatus.stopped, .conflict, .spaceIssue].allSatisfy { $0.menuBarIcon == .attention })
 }

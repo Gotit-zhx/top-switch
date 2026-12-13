@@ -41,18 +41,32 @@ func openInstalledApp(_ args: [String]) throws -> NSRunningApplication {
 }
 
 // Inspect only this app's window bounds. No screenshot or Accessibility access.
-func expectWindow(_ app: NSRunningApplication, _ description: String, width: ClosedRange<CGFloat>) throws {
+// A delayed reopen notification must not slip through after the old guide is first observed.
+func expectOnlyGuide(_ app: NSRunningApplication, _ description: String) throws {
     var sizes = [CGSize]()
+    var stableSince: TimeInterval?
     do {
         try eventually(description) {
             guard !app.isTerminated,
                   let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] else { return false }
             sizes = list.compactMap { item in
                 guard item[kCGWindowOwnerPID as String] as? Int32 == app.processIdentifier,
-                      let bounds = item[kCGWindowBounds as String] as? NSDictionary else { return nil }
-                return CGRect(dictionaryRepresentation: bounds)?.size
+                      item[kCGWindowLayer as String] as? Int == 0,
+                      let bounds = item[kCGWindowBounds as String] as? NSDictionary,
+                      let rect = CGRect(dictionaryRepresentation: bounds), rect.height > 150 else { return nil }
+                return rect.size
             }
-            return sizes.contains { width.contains($0.width) && $0.height > 250 }
+            let processes = NSRunningApplication.runningApplications(withBundleIdentifier: "com.topswitch.app")
+                .filter { !$0.isTerminated }
+            guard processes.count == 1, processes.first?.processIdentifier == app.processIdentifier,
+                  sizes.count == 1, (400...450).contains(sizes[0].width), sizes[0].height > 250 else {
+                stableSince = nil
+                return false
+            }
+            let now = ProcessInfo.processInfo.systemUptime
+            if let stableSince { return now - stableSince >= 1 }
+            stableSince = now
+            return false
         }
     } catch {
         print("App stopped:", app.isTerminated, "Launched:", app.isFinishedLaunching, "App window sizes:", sizes)
@@ -64,7 +78,7 @@ func testInstall() throws {
     print("Test host Accessibility:", AXIsProcessTrusted(), "Displays:", NSScreen.screens.count)
     let first = try openInstalledApp([])
     defer { if !first.isTerminated { first.terminate() } }
-    try expectWindow(first, "Fresh launch opens the permission guide", width: 400...450)
+    try expectOnlyGuide(first, "Fresh launch opens only the permission guide")
 
     // Only the duplicate needs to bypass LaunchServices to exercise the single-instance guard.
     let reopen = Process()
@@ -73,12 +87,12 @@ func testInstall() throws {
     try reopen.run()
     defer { if reopen.isRunning { reopen.terminate() } }
     try eventually("Duplicate launch exits cleanly") { !reopen.isRunning && reopen.terminationStatus == 0 }
-    try expectWindow(first, "Original process opens Settings", width: 680...CGFloat.greatestFiniteMagnitude)
+    try expectOnlyGuide(first, "Duplicate settings request stays in the original permission guide")
     first.terminate()
     try eventually("Test process stops") { first.isTerminated }
     let next = try openInstalledApp(["--open-settings"])
     defer { if !next.isTerminated { next.terminate() } }
-    try expectWindow(next, "Reopen after quit displays the permission guide", width: 400...450)
+    try expectOnlyGuide(next, "Reopen after quit displays only the permission guide")
 }
 
 do { try testInstall() } catch {

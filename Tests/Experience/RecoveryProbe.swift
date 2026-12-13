@@ -1,7 +1,8 @@
 
 // 与真实 AppDelegate 同文件编译，监听只记录状态，不接触系统权限或全局输入。
 @MainActor
-private final class RecoveryTap {
+final class RecoveryTap {
+    static var didQuit = false
     static var trusted = false
     static var checks = 0
     static func isAccessibilityTrusted() -> Bool { checks += 1; return trusted }
@@ -72,6 +73,7 @@ extension AppDelegate {
         check("Z06 最后一个挂起状态退出后仅尝试启动一次", work != nil && wakeRecoveryWorkItem === work
               && eventTapService.starts == 1 && retryReason == .listener)
         for _ in 0..<8 { recoveryTimer?.fire() }
+        check("Z17 监听失败时显示重试", permissionResult(displayIssue: nil).action == .retry)
         check("Z07 启动反复失败时退避", (recoveryTimer?.fireDate.timeIntervalSinceNow ?? 0) > 299)
         eventTapService.mayStart = true
         recoveryTimer?.fire()
@@ -88,5 +90,24 @@ extension AppDelegate {
         RecoveryTap.trusted = true
         checkPermissionOnActivation()
         check("Z12 再次激活后立即恢复", isEventTapRunning && recoveryTimer == nil)
+
+        RecoveryTap.trusted = false
+        showSettingsWindow(tab: .sensitivity)
+        let welcome = permissionOnboarding?.qaWindow
+        _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: true)
+        menuOpenAbout()
+        menuOpenSettingsWindow()
+        menuOpenExclusions()
+        menuOpenDiagnostics()
+        check("Z18 未授权的重开、设置、关于、例外和检查请求都停留在同一欢迎窗",
+              welcome != nil && permissionOnboarding?.qaWindow === welcome && settingsWindow == nil
+              && appState == nil && !isEventTapRunning && !isAccessibilityTrusted)
+        if let welcome, let escape = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                timestamp: 0, windowNumber: welcome.windowNumber, context: nil,
+                characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53) {
+            _ = welcome.performKeyEquivalent(with: escape)
+        }
+        check("Z19 未授权时 Esc 关闭欢迎窗并请求退出，不留计时器",
+              RecoveryTap.didQuit && permissionOnboarding == nil && recoveryTimer == nil && settingsWindow == nil)
     }
 }

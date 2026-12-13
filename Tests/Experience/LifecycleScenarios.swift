@@ -26,36 +26,47 @@ func runLifecycleScenarios(_ check: (String, Bool) -> Void) {
     func canListen(_ state: AppState) -> Bool {
         state.session.shouldListen(trusted: state.isAccessibilityTrusted, config: state.settings.configSnapshot())
     }
-    func cardAction(_ state: AppState, _ key: String) -> Bool {
-        let card = SettingsPopoverView(appState: state, settings: state.settings, launchAtLogin: state.launchAtLogin)
-        return pressAccessibleButton(L10n.string(key), in: card)
+    func generalAction(_ state: AppState, _ key: String) -> Bool {
+        let pane = SettingsWindowView(appState: state, settings: state.settings, launchAtLogin: state.launchAtLogin,
+                                      navigation: state.navigation, recorder: state.shortcutRecorder).generalSection
+        return pressAccessibleButton(L10n.string(key), in: pane.frame(width: 580, height: 400))
     }
 
-    // 新装 → 先试用 → 稍后授权 → 从卡片重试 → 授权但监听启动失败 → 恢复。
+    // 新装 → 请求授权 → 授权但监听启动失败 → 恢复。
+    let primary = CGRect(x: 0, y: 0, width: 1440, height: 900)
+    let second = CGRect(x: -1280, y: 100, width: 1280, height: 800)
+    var positionID = 23
+    for (r, expected): (CGRect, GuidePlacement.Side) in [
+        (CGRect(x: 200, y: 160, width: 800, height: 660), .below),
+        (CGRect(x: 200, y: 30, width: 780, height: 820), .right),
+        (CGRect(x: 450, y: 30, width: 780, height: 820), .left),
+        (CGRect(x: 100, y: 30, width: 1200, height: 680), .above),
+        (CGRect(x: -1020, y: 120, width: 740, height: 730), .right)
+    ] {
+        let result = GuidePlacement.beside(r, screens: [primary, second])
+        let valid = result.map { $0.side == expected && !$0.frame.intersects(r)
+            && (r.minX < 0 ? second : primary).contains($0.frame) } ?? false
+        check("L\(positionID) 授权卡片位于 \(expected) 且不遮挡列表", valid)
+        positionID += 1
+    }
+    let noRoom = GuidePlacement.beside(primary, screens: [primary, second]) == nil
+    check("L28 空间不足时退回手动路径", noRoom)
     var state = launch()
     check("L01 全新偏好域启动前无授权、暂停、例外或历史页签",
           !canListen(state) && SwitchingStatus(state) == .needsPermission &&
           !state.session.isHeld && state.session.exclusions.applications.isEmpty &&
           state.navigation.selectedTab == .spaces && state.settings.configSnapshot() == RecognizerConfig())
     let guide = PermissionOnboardingViewModel()
-    var attempts = 0, deferred = 0, trials = 0, requests = 0
+    var attempts = 0
     guide.onOpenSystemSettings = { attempts += 1 }
-    guide.onDismiss = { deferred += 1 }
-    guide.onTryGestures = { trials += 1 }
     let sheet = PermissionSheetView(viewModel: guide)
-    check("L02 未授权点试用只调用试用入口", pressAccessibleButton(L10n.string("onboarding.try"), in: sheet) &&
-          trials == 1 && attempts == 0 && deferred == 0 && !canListen(state))
-    state.navigation.selectedTab = .sensitivity
-    state.navigation.tune(state.settings, threshold: 34, cooldown: 0.42)
-    check("L03 点击稍后再说不打开系统设置或改变授权",
-          pressAccessibleButton(L10n.string("action.later"), in: sheet) && deferred == 1 &&
-          attempts == 0 && !guide.isAuthorized && !canListen(state))
+    check("L02 欢迎页没有设置入口", !pressAccessibleButton(L10n.string("menu.settings"), in: sheet)
+          && !canListen(state) && attempts == 0)
+    guide.dropped = true
+    check("L03 拖入应用不代表已经授权", !guide.isAuthorized && attempts == 0 && !canListen(state))
     state = launch()
-    check("L04 未授权重开保留试用手感与所在页，不保留撤回历史",
-          !canListen(state) && state.navigation.selectedTab == .sensitivity &&
-          state.settings.sensitivity == .init(threshold: 34, cooldown: 0.42) && state.navigation.previousSensitivity == nil)
-    state.onOpenPermissionOnboarding = { requests += 1 }
-    check("L05 菜单授权入口仅请求一次引导", cardAction(state, "action.authorize") && requests == 1 && attempts == 0)
+    check("L04 未授权重启不会启用功能或改变手感", !canListen(state)
+          && state.settings.configSnapshot() == RecognizerConfig() && state.navigation.previousSensitivity == nil)
     check("L06 点开系统设置仅请求一次，等待用户确认期间不提前启用",
           pressAccessibleButton(L10n.string("onboarding.open_settings"), in: sheet.environment(\.controlActiveState, .key)) &&
           attempts == 1 && !canListen(state) && SwitchingStatus(state) == .needsPermission)
@@ -63,14 +74,18 @@ func runLifecycleScenarios(_ check: (String, Bool) -> Void) {
     var retries = 0
     state.onRetryService = { retries += 1 }
     check("L07 授权后监听尚未启动，点重试仍等待监听状态",
-          canListen(state) && SwitchingStatus(state) == .stopped && cardAction(state, "action.retry_service") &&
+          canListen(state) && SwitchingStatus(state) == .stopped && generalAction(state, "action.retry_service") &&
           retries == 1 && SwitchingStatus(state).menuBarIcon == .attention)
     state.isEventTapRunning = true
-    var opened = [SettingsTab?]()
-    state.onOpenSettingsWindow = { opened.append($0) }
-    check("L08 恢复后点设置保留上次页面，点切换检查直达诊断",
-          SwitchingStatus(state) == .active && cardAction(state, "menu.settings") && cardAction(state, "tab.checks") &&
-          opened == [nil, .checks])
+    var confirmations = 0
+    guide.onConfirm = { confirmations += 1 }
+    guide.result = .init(action: .finish, detail: L10n.string("onboarding.spaces"))
+    check("L05 授权成功后等待用户点开始使用，不重复发起授权",
+          confirmations == 0 && pressAccessibleButton(L10n.string("onboarding.finish"), in: sheet) &&
+          confirmations == 1 && attempts == 1)
+    check("L08 恢复运行后不再显示重试或结束计时",
+          SwitchingStatus(state) == .active && !generalAction(state, "action.retry_service") &&
+          !generalAction(state, "pause.end_timer") && retries == 1)
 
     // 暂停期间重启、撤权和恢复叠加。临时状态不能替代新的系统信任结果。
     state.settings.appLanguage = "en"
@@ -80,8 +95,9 @@ func runLifecycleScenarios(_ check: (String, Bool) -> Void) {
     let deadline = now.addingTimeInterval(300)
     var quit = 0
     state.onQuit = { quit += 1 }
-    check("L09 英文暂停卡片点退出一次，不清空例外与倒计时",
-          cardAction(state, "action.quit_app") && quit == 1 &&
+    state.settings.hideStatusBarIcon = true
+    check("L09 隐藏菜单图标后从通用页退出一次，不清空例外与倒计时",
+          generalAction(state, "action.quit_app") && quit == 1 &&
           state.session.excludedAppName == "Presenter" && state.session.pauseUntil == deadline)
     now.addTimeInterval(60)
     state = launch()
@@ -91,15 +107,15 @@ func runLifecycleScenarios(_ check: (String, Bool) -> Void) {
           state.session.exclusions.currentApp == nil && SwitchingStatus(state) == .needsPermission && !canListen(state))
     state.session.exclusions.updateFrontmost(bundleID: "org.test.presenter", name: "Presenter")
     state.isAccessibilityTrusted = true
-    check("L11 再次授权后从卡片结束计时，仍尊重前台例外",
-          SwitchingStatus(state) == .timedPause && cardAction(state, "pause.end_timer") &&
+    check("L11 再次授权后从通用页结束计时，仍尊重前台例外",
+          SwitchingStatus(state) == .timedPause && generalAction(state, "pause.end_timer") &&
           state.session.pauseUntil == nil && !canListen(state) && SwitchingStatus(state) == .excluded)
     state.session.exclusions.updateFrontmost(bundleID: "org.test.editor", name: "Editor")
     state.isEventTapRunning = true
     check("L12 离开例外应用并收到运行信号后恢复", canListen(state) && SwitchingStatus(state) == .active)
     state.isAccessibilityTrusted = false
     check("L13 运行中撤权立即压过旧运行信号",
-          !canListen(state) && SwitchingStatus(state) == .needsPermission && SwitchingStatus(state).menuBarIcon == .permissionNeeded)
+          !canListen(state) && SwitchingStatus(state) == .needsPermission && SwitchingStatus(state).menuBarIcon == nil)
     state.settings.isEnabled = false
     state = launch()
     state.isAccessibilityTrusted = true
@@ -156,11 +172,10 @@ func runLifecycleScenarios(_ check: (String, Bool) -> Void) {
           defaults.object(forKey: "topswitch.appSwitchCancelKeyCode") as? Int == 12)
     state.isAccessibilityTrusted = true
     state.isEventTapRunning = true
-    opened = []
-    state.onOpenSettingsWindow = { opened.append($0) }
-    check("L20 旧触发键冲突从卡片直达快捷键，保留原配置直到用户修改",
-          SwitchingStatus(state) == .conflict && cardAction(state, "action.edit_shortcuts") &&
-          opened == [.shortcuts] && state.settings.spaceSwitchModifier == .option)
+    state.navigation.selectedTab = .general
+    check("L20 旧触发键冲突从通用页直达快捷键，保留原配置直到用户修改",
+          SwitchingStatus(state) == .conflict && generalAction(state, "action.edit_shortcuts") &&
+          state.navigation.selectedTab == .shortcuts && state.settings.spaceSwitchModifier == .option)
     state.shortcutRecorder.applySpaceSwitchModifier(.control)
     state = launch()
     state.isAccessibilityTrusted = true

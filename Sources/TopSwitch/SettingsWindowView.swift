@@ -18,7 +18,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         }
     }
 
-    /// 精简后的 6 个顶部主工具栏 Tab（桌面切换与应用切换合并于切换行为，切换检查收纳进诊断入口与 Option 菜单）
+    /// 保留旧页签标识，兼容偏好和菜单中的分项入口。
     static let toolbarTabs: [SettingsTab] = [.general, .spaces, .sensitivity, .shortcuts, .exclusions, .about]
 
     var toolbarRepresentative: SettingsTab {
@@ -27,6 +27,10 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .checks: return .general
         default: return self
         }
+    }
+
+    var windowTitle: String {
+        toolbarRepresentative == .spaces ? L10n.string("tab.switching") : title
     }
 
     var toolbarTitle: String {
@@ -63,17 +67,33 @@ final class SettingsNavigationState: ObservableObject {
 
     init(defaults: UserDefaults? = nil) {
         self.defaults = defaults
-        selectedTab = defaults?.string(forKey: Self.paneKey).flatMap(SettingsTab.init(rawValue:)) ?? .spaces
+        let saved = defaults?.string(forKey: Self.paneKey).flatMap(SettingsTab.init(rawValue:))
+        selectedTab = saved?.toolbarRepresentative ?? .spaces
     }
 
+    private(set) var checksOrigin: SettingsTab = .general
     @Published var selectedTab: SettingsTab {
         didSet {
-            if selectedTab != oldValue { defaults?.set(selectedTab.rawValue, forKey: Self.paneKey) }
+            guard selectedTab != oldValue else { return }
+            if directions != nil { directions = nil }
+            if selectedTab == .checks {
+                // 诊断是临时详情。关闭窗口后仍从原页恢复。
+                checksOrigin = oldValue
+            } else {
+                defaults?.set(selectedTab.toolbarRepresentative.rawValue, forKey: Self.paneKey)
+            }
         }
     }
     @Published var pendingReset: ResetScope?
-    @Published var showingSpacesAxesPopover = false
-    @Published var showingAppsAxesPopover = false
+
+    @Published private var directions: SettingsTab?
+
+    func showingDirections(for tab: SettingsTab) -> Binding<Bool> {
+        Binding(get: { self.directions == tab }, set: { show in
+            if show { self.directions = tab }
+            else if self.directions == tab { self.directions = nil }
+        })
+    }
 
     struct Sensitivity: Equatable {
         let threshold: Double
@@ -87,8 +107,8 @@ final class SettingsNavigationState: ObservableObject {
     /// 只记住本次调整前的手感，两根滑杆共用一个还原点。关闭设置后不保存历史。
     func tune(_ settings: TopSwitchSettings, threshold: Double? = nil, cooldown: TimeInterval? = nil) {
         let original = previousSensitivity ?? settings.sensitivity
-        if let threshold { settings.swipeThresholdPt = threshold }
-        if let cooldown { settings.wheelCooldownSeconds = cooldown }
+        if let threshold, threshold != settings.swipeThresholdPt { settings.swipeThresholdPt = threshold }
+        if let cooldown, cooldown != settings.wheelCooldownSeconds { settings.wheelCooldownSeconds = cooldown }
         let restore = original == settings.sensitivity ? nil : original
         if previousSensitivity != restore { previousSensitivity = restore }
     }
@@ -109,14 +129,16 @@ extension TopSwitchSettings {
 /// AppKit hosts the pane selector and title. Forms inherit the window’s appearance.
 struct SettingsWindowView: View {
     static let defaultSize = CGSize(width: 600, height: 470)
-    static let minimumSize = CGSize(width: 580, height: 392)
+    static let minimumSize = CGSize(width: 580, height: 166)
     static func preferredSize(for tab: SettingsTab) -> CGSize {
         switch tab {
-        case .general, .about: return CGSize(width: defaultSize.width, height: 420)
-        case .spaces, .appSwitch: return CGSize(width: defaultSize.width, height: 492)
-        case .sensitivity: return CGSize(width: defaultSize.width, height: 500)
-        case .shortcuts: return CGSize(width: defaultSize.width, height: 560)
-        default: return defaultSize
+        case .general: return CGSize(width: defaultSize.width, height: 376)
+        case .about: return CGSize(width: defaultSize.width, height: 204)
+        case .spaces, .appSwitch: return CGSize(width: defaultSize.width, height: 178)
+        case .sensitivity: return CGSize(width: defaultSize.width, height: 360)
+        case .shortcuts: return CGSize(width: defaultSize.width, height: 390)
+        case .exclusions: return CGSize(width: defaultSize.width, height: 330)
+        case .checks: return CGSize(width: defaultSize.width, height: 346)
         }
     }
 
@@ -125,6 +147,7 @@ struct SettingsWindowView: View {
     @ObservedObject var launchAtLogin: LaunchAtLoginManager
     @ObservedObject var navigation: SettingsNavigationState
     @ObservedObject var recorder: ShortcutRecorderController
+    @Environment(\.interfaceDisplay) private var display
 
     private var status: SwitchingStatus { SwitchingStatus(appState) }
 
@@ -167,11 +190,8 @@ struct SettingsWindowView: View {
                 case .spaces, .appSwitch:
                     unifiedSwitchingSections
                 case .sensitivity:
+                    GesturePreviewSection(settings: settings, preferApps: appState.displayIssue == .single)
                     sensitivitySection
-                    GesturePreviewSection(settings: settings)
-                    if navigation.previousSensitivity != nil || settings.sensitivity != .defaults {
-                        sensitivityActions
-                    }
                 case .exclusions:
                     AppExclusionsSection(model: appState.session.exclusions)
                 case .checks:
@@ -186,8 +206,8 @@ struct SettingsWindowView: View {
             }
             .formStyle(.grouped)
             .id(navigation.selectedTab)
-            Divider()
-            settingsFooter
+            .transition(.opacity)
+            .animation(display.reduceMotion ? nil : .easeOut(duration: 0.14), value: navigation.selectedTab)
         }
         .id(settings.appLanguage)
         .frame(minWidth: Self.minimumSize.width, idealWidth: Self.defaultSize.width, maxWidth: .infinity,
@@ -231,134 +251,92 @@ struct SettingsWindowView: View {
         return (L10n.string("general.launch_at_login.open"), { launchAtLogin.openLoginItems() })
     }
 
-    private func triggerSummary(apps: Bool) -> String {
-        let modifier = apps ? settings.appSwitchModifier : settings.spaceSwitchModifier
-        let key = apps ? "shortcuts.app_trigger.subtitle" : "shortcuts.space_trigger.subtitle"
-        return modifier.isEmpty ? L10n.string(key + ".direct") : L10n.format(key + ".modifier", modifier.displayName)
-    }
-
-    /// 合并后的「切换行为」视图：主页面保留桌面/应用开关与高频垂直反转，低频水平/触控板细分轴向收进二级详情 Popover（参考 Mos）
-    @ViewBuilder
-    private var unifiedSwitchingSections: some View {
-        compactSwitchingCard(apps: false, showAxesPopover: $navigation.showingSpacesAxesPopover)
-        compactSwitchingCard(apps: true, showAxesPopover: $navigation.showingAppsAxesPopover)
-    }
-
-    @ViewBuilder
-    private func compactSwitchingCard(apps: Bool, showAxesPopover: Binding<Bool>) -> some View {
-        let enabled = apps ? $settings.optionScrollSwitchesApps : $settings.enableSpaceSwitching
-        let conflict = apps ? settings.appActivationConflict : settings.spaceActivationConflict
-        let prefix = apps ? "apps" : "spaces"
+    var unifiedSwitchingSections: some View {
         Section {
-            settingsToggleRow(
-                symbol: apps ? SettingsTab.appSwitch.symbol : SettingsTab.spaces.symbol,
-                title: L10n.string(prefix + ".enable.title"),
-                subtitle: conflict?.message ?? triggerSummary(apps: apps),
-                subtitleIsError: conflict != nil,
-                link: conflict == nil ? nil : editShortcutsLink,
-                disableToggle: !enabled.wrappedValue && conflict != nil,
-                isOn: enabled
-            )
-
-            Group {
-                directionRow(apps: apps, wheel: true, vertical: true,
-                             inverted: apps ? $settings.invertAppSwitchWheelVertical : $settings.invertWheelVertical)
-
-                HStack(spacing: 10) {
-                    SettingsRowIcon(symbol: "slider.horizontal.below.rectangle")
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(L10n.string("direction.more_axes"))
-                        Text(L10n.string("direction.more_axes.help"))
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 8)
-                    Button(L10n.string("direction.more_axes.button")) {
-                        showAxesPopover.wrappedValue.toggle()
-                    }
-                    .controlSize(.small)
-                    .popover(isPresented: showAxesPopover, arrowEdge: .trailing) {
-                        axesDetailPopover(apps: apps)
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-            .disabled(!enabled.wrappedValue)
+            switchingRow(apps: false)
+            switchingRow(apps: true)
         } footer: {
-            if apps && conflict == nil {
-                Button(editShortcutsLink.title, action: editShortcutsLink.action)
-                    .buttonStyle(.link)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+            if recorder.feedbackTarget == .scrollBypassModifier, recorder.feedbackResult.severity == .blocking {
+                // A swap can be blocked by the bypass key, edited on the Shortcuts pane.
+                HStack {
+                    ShortcutFeedbackBanner(result: recorder.feedbackResult)
+                    Button(editShortcutsLink.title, action: editShortcutsLink.action).buttonStyle(.link)
+                }
             }
         }
     }
 
-    private func axesDetailPopover(apps: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private func switchingRow(apps: Bool) -> some View {
+        let tab: SettingsTab = apps ? .appSwitch : .spaces
+        let target: ShortcutRecordingTarget = apps ? .appSwitchModifier : .spaceSwitchModifier
+        let modifier = apps ? settings.appSwitchModifier : settings.spaceSwitchModifier
+        let enabled = apps ? $settings.optionScrollSwitchesApps : $settings.enableSpaceSwitching
+        let conflict = apps ? settings.appActivationConflict : settings.spaceActivationConflict
+        let blocked = !enabled.wrappedValue && conflict != nil
+        let shown = navigation.showingDirections(for: tab)
+        let title = L10n.string(apps ? "shortcuts.app_trigger.title" : "shortcuts.space_trigger.title")
+        let hint = settings.triggerSummary(apps: apps)
+        let recording = recorder.activeTarget == target
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 14) {
+                HStack(spacing: 10) {
+                    SettingsRowIcon(symbol: tab.symbol)
+                    Text(title)
+                    Spacer(minLength: 0)
+                }
+                .accessibilityHidden(true)
+                .help(hint)
+
+                shortcutControl(target, title: title, modifier: modifier, inline: true)
+                Button(L10n.string("direction.more_axes.button")) { shown.wrappedValue = true }
+                    .controlSize(.small)
+                    .accessibilityLabel(L10n.string(apps ? "apps.section.direction" : "spaces.section.direction"))
+                    .disabled(!enabled.wrappedValue)
+                    .popover(isPresented: shown, arrowEdge: .bottom) { axesDetailPopover(apps: apps) }
+                Toggle(L10n.string(apps ? "apps.enable.title" : "spaces.enable.title"), isOn: enabled)
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .accessibilityHint(conflict?.message ?? hint)
+                    .disabled(blocked)
+            }
+            shortcutNotice(target)
+            if !apps, enabled.wrappedValue, conflict == nil,
+               let issue = appState.displayIssue, recorder.activeTarget != target {
+                Button(L10n.string(issue == .single ? "checks.add_space" : "checks.inspect")) {
+                    navigation.selectedTab = .checks
+                }
+                .buttonStyle(.link)
+                .font(.callout)
+                .padding(.leading, 32)
+            }
+        }
+        .padding(.vertical, 5)
+        .onChange(of: enabled.wrappedValue) { _ in recorder.clearFeedback() }
+        .animation(display.reduceMotion ? nil : .easeOut(duration: 0.12), value: recording)
+    }
+
+    func axesDetailPopover(apps: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L10n.string(apps ? "apps.section.direction" : "spaces.section.direction"))
+                .font(.headline)
             Label(L10n.string("direction.column.mouse"), systemImage: "computermouse")
-                .font(.caption.weight(.semibold))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(.secondary)
+            directionRow(apps: apps, wheel: true, vertical: true,
+                         inverted: apps ? $settings.invertAppSwitchWheelVertical : $settings.invertWheelVertical)
             directionRow(apps: apps, wheel: true, vertical: false,
                          inverted: apps ? $settings.invertAppSwitchWheelHorizontal : $settings.invertWheelHorizontal)
-
             Divider()
-
             Label(L10n.string("direction.column.trackpad"), systemImage: "hand.draw")
-                .font(.caption.weight(.semibold))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(.secondary)
             directionRow(apps: apps, wheel: false, vertical: true,
                          inverted: apps ? $settings.invertAppSwitchSwipeVertical : $settings.invertSwipeVertical)
             directionRow(apps: apps, wheel: false, vertical: false,
                          inverted: apps ? $settings.invertAppSwitchSwipeHorizontal : $settings.invertSwipeHorizontal)
         }
-        .padding(16)
-        .frame(width: 460)
-    }
-
-    @ViewBuilder
-    private func switchingSections(apps: Bool) -> some View {
-        let enabled = apps ? $settings.optionScrollSwitchesApps : $settings.enableSpaceSwitching
-        let conflict = apps ? settings.appActivationConflict : settings.spaceActivationConflict
-        let prefix = apps ? "apps" : "spaces"
-        Section {
-            settingsToggleRow(
-                symbol: apps ? SettingsTab.appSwitch.symbol : SettingsTab.spaces.symbol,
-                title: L10n.string(prefix + ".enable.title"),
-                subtitle: conflict?.message ?? triggerSummary(apps: apps),
-                subtitleIsError: conflict != nil,
-                link: conflict == nil ? nil : editShortcutsLink,
-                disableToggle: !enabled.wrappedValue && conflict != nil,
-                isOn: enabled
-            )
-        }
-
-        Section {
-            directionRow(apps: apps, wheel: true, vertical: true,
-                         inverted: apps ? $settings.invertAppSwitchWheelVertical : $settings.invertWheelVertical)
-            directionRow(apps: apps, wheel: true, vertical: false,
-                         inverted: apps ? $settings.invertAppSwitchWheelHorizontal : $settings.invertWheelHorizontal)
-        } header: {
-            Label(L10n.string("direction.column.mouse"), systemImage: "computermouse")
-        }
-        .disabled(!enabled.wrappedValue)
-
-        Section {
-            Group {
-                directionRow(apps: apps, wheel: false, vertical: true,
-                             inverted: apps ? $settings.invertAppSwitchSwipeVertical : $settings.invertSwipeVertical)
-                directionRow(apps: apps, wheel: false, vertical: false,
-                             inverted: apps ? $settings.invertAppSwitchSwipeHorizontal : $settings.invertSwipeHorizontal)
-            }
-            .disabled(!enabled.wrappedValue)
-        } header: {
-            Label(L10n.string("direction.column.trackpad"), systemImage: "hand.draw")
-        } footer: {
-            if conflict == nil {
-                Button(editShortcutsLink.title, action: editShortcutsLink.action)
-                    .buttonStyle(.link)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-        }
+        .padding(18)
+        .frame(width: 464)
     }
 
     private func directionRow(apps: Bool, wheel: Bool, vertical: Bool, inverted: Binding<Bool>) -> some View {
@@ -375,30 +353,32 @@ struct SettingsWindowView: View {
         let b = L10n.string(input + second)
         let targetA = inverted.wrappedValue ? next : previous
         let targetB = inverted.wrappedValue ? previous : next
-        return HStack(spacing: 12) {
-            Text(L10n.string("direction.reverse." + device + "." + axis))
+        return Toggle(isOn: inverted) {
+            HStack(spacing: 12) {
+                Text(L10n.string("direction.reverse." + device + "." + axis))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Group {
+                    mapping(first, action: a, target: targetA)
+                    mapping(second, action: b, target: targetB)
+                }
+                .animation(display.reduceMotion ? nil : .easeOut(duration: 0.12), value: inverted.wrappedValue)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Group {
-                mapping(first, action: a, target: targetA)
-                mapping(second, action: b, target: targetB)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHidden(true)
-            Toggle(title, isOn: inverted)
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .accessibilityHint("\(a) → \(targetA), \(b) → \(targetB)")
         }
+        .toggleStyle(.switch)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+        .accessibilityHint("\(a) → \(targetA), \(b) → \(targetB)")
         .padding(.vertical, 3)
     }
 
     private func mapping(_ arrow: String, action: String, target: String) -> some View {
         HStack(spacing: 5) {
             Image(systemName: "arrow." + arrow).frame(width: 14).foregroundStyle(.tint)
-            Text(action).foregroundStyle(.secondary)
-            Image(systemName: "chevron.forward").imageScale(.small).foregroundStyle(.secondary)
-            Text(target)
+            Text(target).fixedSize(horizontal: false, vertical: true)
         }
+        .help(action + " → " + target)
         .font(.callout)
     }
 
@@ -437,373 +417,252 @@ struct SettingsWindowView: View {
 
     private var sensitivitySection: some View {
         Section {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 10) {
-                    SettingsRowIcon(symbol: "arrow.left.and.right")
-                    Text(L10n.string("sensitivity.threshold.title"))
-                    Spacer()
-                    Text("\(Int(round(settings.swipeThresholdPt))) pt")
-                        .monospacedDigit().foregroundStyle(.secondary)
-                        .frame(minWidth: 44, alignment: .trailing)
-                    Stepper("", value: thresholdBinding, in: RecognizerConfig.swipeThresholdRange, step: 1)
-                        .labelsHidden()
-                        .controlSize(.small)
-                }
-
-                VStack(spacing: 2) {
-                    sensitivitySlider(thresholdBinding, in: RecognizerConfig.swipeThresholdRange,
-                                      title: L10n.string("sensitivity.threshold.title"), unit: "pt")
-                        .help(L10n.string("sensitivity.threshold.subtitle"))
-                        .accessibilityHint(L10n.string("sensitivity.threshold.subtitle"))
-
-                    HStack {
-                        Text(L10n.string("sensitivity.threshold.min"))
-                        Spacer()
-                        Text(L10n.string("sensitivity.threshold.max"))
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                }
-                .padding(.leading, 32)
-            }
-            .padding(.vertical, 2)
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 10) {
-                    SettingsRowIcon(symbol: "timer")
-                    Text(L10n.string("sensitivity.cooldown.title"))
-                    Spacer()
-                    Text("\(Int(round(settings.wheelCooldownSeconds * 1000))) ms")
-                        .monospacedDigit().foregroundStyle(.secondary)
-                        .frame(minWidth: 52, alignment: .trailing)
-                    Stepper("", value: cooldownMillisecondsBinding, in: 100...600, step: 10)
-                        .labelsHidden()
-                        .controlSize(.small)
-                }
-
-                VStack(spacing: 2) {
-                    sensitivitySlider(cooldownMillisecondsBinding, in: 100...600,
-                                      title: L10n.string("sensitivity.cooldown.title"), unit: "ms")
-                        .help(L10n.string("sensitivity.cooldown.subtitle"))
-                        .accessibilityHint(L10n.string("sensitivity.cooldown.subtitle"))
-
-                    HStack {
-                        Text(L10n.string("sensitivity.cooldown.min"))
-                        Spacer()
-                        Text(L10n.string("sensitivity.cooldown.max"))
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                }
-                .padding(.leading, 32)
-            }
-            .padding(.vertical, 2)
-
+            sensitivityRow("threshold", symbol: "arrow.left.and.right", value: thresholdBinding,
+                           range: RecognizerConfig.swipeThresholdRange, step: 1, unit: "pt")
+            sensitivityRow("cooldown", symbol: "timer", value: cooldownMillisecondsBinding,
+                           range: 100...600, step: 10, unit: "ms")
             settingsToggleRow(
                 symbol: "hand.raised",
                 title: L10n.string("sensitivity.consume.title"),
-                subtitle: L10n.string("sensitivity.consume.subtitle"),
+                hint: L10n.string("sensitivity.consume.subtitle"),
                 isOn: $settings.consumeScrollEvent
             )
+        } footer: {
+            if navigation.previousSensitivity != nil || settings.sensitivity != .defaults {
+                sensitivityActions.padding(.top, 5)
+            }
         }
+    }
+
+    private func sensitivityRow(_ key: String, symbol: String, value: Binding<Double>,
+                                range: ClosedRange<Double>, step: Double, unit: String) -> some View {
+        let prefix = "sensitivity." + key
+        let title = L10n.string(prefix + ".title")
+        let hint = L10n.string(prefix + ".subtitle")
+        let reading = "\(Int(value.wrappedValue.rounded())) \(unit)"
+        return HStack(spacing: 10) {
+            SettingsRowIcon(symbol: symbol)
+            Text(title)
+                .frame(width: 138, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            sensitivitySlider(value, in: range, title: title, unit: unit)
+                .help(hint)
+                .accessibilityHint(hint)
+                .frame(minWidth: 72, maxWidth: .infinity)
+            Text(reading)
+                .monospacedDigit()
+                .frame(width: 54, alignment: .trailing)
+                .accessibilityHidden(true)
+            Stepper(title, value: value, in: range, step: step)
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
+                .accessibilityRepresentation {
+                    Stepper(title + " · " + L10n.string("sensitivity.fine"), value: value, in: range, step: step)
+                        .accessibilityValue(reading)
+                }
+        }
+        .padding(.vertical, 4)
     }
 
     // MARK: - 快捷键
 
-    private func shortcutButton(
-        _ target: ShortcutRecordingTarget,
-        title: String,
-        keys: [String],
-        spokenValue: String? = nil
-    ) -> some View {
-        let placeholder = L10n.string(target == .spaceSwitchModifier || target == .appSwitchModifier
-            ? "shortcuts.placeholder.none" : "shortcuts.placeholder.not_set")
-        let recording = recorder.activeTarget == target
-        let preview = recorder.liveModifierPreview
-        let hint: String
-        switch target {
-        case .appSwitchCancelKey:
-            hint = L10n.string("shortcuts.recording.key")
-        case .globalSettingsHotKey:
-            hint = preview.isEmpty ? L10n.string("shortcuts.recording.combo") : "\(preview.compactSymbols) + ?"
-        default:
-            hint = preview.isEmpty ? L10n.string("shortcuts.recording.modifier") : preview.compactSymbols
-        }
+    @ViewState private var systemShortcutConflict: ShortcutConflictResult?
 
-        let current = keys.isEmpty ? placeholder : (spokenValue ?? keys.joined(separator: " "))
-        let live = preview.isEmpty ? hint : preview.displayName
-        return ShortcutRecorderButton(keys: keys, placeholder: placeholder, isRecording: recording, recordingHint: hint) {
-            recorder.toggleRecording(for: target)
+    private func checkSystemShortcut() {
+        guard settings.enableSettingsHotKey, let shortcut = settings.settingsHotKey else {
+            systemShortcutConflict = nil
+            return
         }
-        .help(recording ? L10n.string("shortcuts.recording.cancel") : title)
-        .accessibilityLabel(title)
-        .accessibilityValue(Text(verbatim: recording ? live : current).speechAlwaysIncludesPunctuation())
-        .accessibilityHint(recording ? L10n.string("shortcuts.recording.cancel") : "")
+        // 系统键位查询涉及动态库。录制中的每次按键和普通布局刷新都无需重读。
+        let result = ShortcutConflictDetector.validateGlobalSettingsHotKey(shortcut)
+        systemShortcutConflict = result.severity == .blocking ? result : nil
     }
 
-    private func shortcutLabel(_ target: ShortcutRecordingTarget, title: String, detail: String?) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(L10n.string(title))
-            Group {
-                if recorder.activeTarget == target {
-                    Text(L10n.string("shortcuts.recording.cancel"))
-                } else if recorder.feedbackTarget == target, recorder.feedbackResult.severity == .warning,
-                          let message = recorder.feedbackResult.message {
-                    Text(message)
-                } else if let detail {
-                    Text(detail)
+    @ViewBuilder private var shortcutsSection: some View {
+        Section {
+            shortcutRow(.spaceSwitchModifier, title: "shortcuts.space_trigger.title", symbol: SettingsTab.spaces.symbol,
+                        modifier: settings.spaceSwitchModifier)
+            shortcutRow(.appSwitchModifier, title: "shortcuts.app_trigger.title", symbol: SettingsTab.appSwitch.symbol,
+                        modifier: settings.appSwitchModifier)
+            shortcutRow(.scrollBypassModifier, title: "shortcuts.bypass.title", symbol: "hand.raised.slash",
+                        modifier: settings.scrollBypassModifier)
+            shortcutRow(.appSwitchCancelKey, title: "shortcuts.cancel.title", symbol: "escape")
+        } header: {
+            HStack {
+                Text(L10n.string("shortcuts.section.menubar"))
+                Spacer()
+                Menu {
+                    Button(L10n.string("shortcuts.swap_triggers")) { recorder.swapSpaceAndAppModifiers() }
+                    Divider()
+                    Button(L10n.string("action.reset_shortcuts") + "…") {
+                        recorder.stopRecording()
+                        navigation.pendingReset = .shortcuts
+                    }
+                } label: {
+                    Label(L10n.string("shortcuts.options"), systemImage: "ellipsis.circle")
+                        .labelStyle(.iconOnly)
                 }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help(L10n.string("shortcuts.options"))
             }
-            .font(.callout)
-            .foregroundStyle(.secondary)
         }
-    }
 
-    private var shortcutsSection: some View {
-        let summary = shortcutSummary
-        return Group {
-            if summary.severity != .none && summary.message != settingsHotKeyFeedback?.message {
-                Section { ShortcutFeedbackBanner(result: summary) }
-            }
-
-            Section {
-                // 1. 桌面切换触发方式
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        SettingsRowIcon(symbol: SettingsTab.spaces.symbol)
-                        shortcutLabel(.spaceSwitchModifier, title: "shortcuts.space_trigger.title", detail: nil)
-                        Spacer(minLength: 8)
-                        shortcutButton(
-                            .spaceSwitchModifier,
-                            title: L10n.string("shortcuts.space_trigger.title"),
-                            keys: settings.spaceSwitchModifier.keycapSymbols,
-                            spokenValue: settings.spaceSwitchModifier.displayName
-                        )
-                        if !settings.spaceSwitchModifier.isEmpty {
-                            clearShortcutButton(help: L10n.string("shortcuts.clear.modifier_to_direct")) {
-                                recorder.applySpaceSwitchModifier([])
-                            }
-                        }
-                    }
-
-                    modifierPresets(title: L10n.string("shortcuts.space_trigger.title"),
-                                    current: settings.spaceSwitchModifier,
-                                    apply: recorder.applySpaceSwitchModifier)
-
-                    if recorder.feedbackTarget == .spaceSwitchModifier, recorder.feedbackResult.severity == .blocking {
-                        ShortcutFeedbackBanner(result: recorder.feedbackResult)
-                            .padding(.leading, 32)
-                    }
-                }
-                .padding(.vertical, 2)
-
-                // 2. 应用切换触发方式
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        SettingsRowIcon(symbol: SettingsTab.appSwitch.symbol)
-                        shortcutLabel(.appSwitchModifier, title: "shortcuts.app_trigger.title",
-                                      detail: L10n.string(settings.appSwitchModifier.isEmpty
-                                          ? "conflict.app_direct_info" : "shortcuts.app_trigger.release"))
-                        Spacer(minLength: 8)
-                        shortcutButton(
-                            .appSwitchModifier,
-                            title: L10n.string("shortcuts.app_trigger.title"),
-                            keys: settings.appSwitchModifier.keycapSymbols,
-                            spokenValue: settings.appSwitchModifier.displayName
-                        )
-                        if !settings.appSwitchModifier.isEmpty {
-                            clearShortcutButton(help: L10n.string("shortcuts.clear.modifier_to_direct")) {
-                                recorder.applyAppSwitchModifier([])
-                            }
-                        }
-                    }
-
-                    modifierPresets(title: L10n.string("shortcuts.app_trigger.title"),
-                                    current: settings.appSwitchModifier,
-                                    apply: recorder.applyAppSwitchModifier)
-
-                    if recorder.feedbackTarget == .appSwitchModifier, recorder.feedbackResult.severity == .blocking {
-                        ShortcutFeedbackBanner(result: recorder.feedbackResult)
-                            .padding(.leading, 32)
-                    }
-                }
-                .padding(.vertical, 2)
-
-                // 3. 临时跳过菜单栏切屏修饰键
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        SettingsRowIcon(symbol: "hand.raised.slash")
-                        shortcutLabel(.scrollBypassModifier, title: "shortcuts.bypass.title", detail: L10n.string("shortcuts.bypass.subtitle"))
-                        Spacer(minLength: 8)
-                        shortcutButton(
-                            .scrollBypassModifier,
-                            title: L10n.string("shortcuts.bypass.title"),
-                            keys: settings.scrollBypassModifier.keycapSymbols,
-                            spokenValue: settings.scrollBypassModifier.displayName
-                        )
-                        if !settings.scrollBypassModifier.isEmpty {
-                            clearShortcutButton(help: L10n.string("shortcuts.clear.modifier")) {
-                                recorder.applyBypassModifier([])
-                            }
-                        }
-                    }
-
-                    if recorder.feedbackTarget == .scrollBypassModifier {
-                        ShortcutFeedbackBanner(result: recorder.feedbackResult)
-                            .padding(.leading, 32)
-                    }
-                }
-                .padding(.vertical, 2)
-
-                // 4. 取消应用切换按键
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        SettingsRowIcon(symbol: "escape")
-                        shortcutLabel(.appSwitchCancelKey, title: "shortcuts.cancel.title", detail: nil)
-                        Spacer(minLength: 8)
-                        shortcutButton(
-                            .appSwitchCancelKey,
-                            title: L10n.string("shortcuts.cancel.title"),
-                            keys: settings.appSwitchCancelKeyCode.map { [KeyCodeFormatter.displaySymbol(for: $0)] } ?? []
-                        )
-                        if settings.appSwitchCancelKeyCode != nil {
-                            clearShortcutButton(help: L10n.string("shortcuts.clear.cancel_key")) {
-                                recorder.clearCancelKey()
-                            }
-                        }
-                    }
-
-                    if settings.appSwitchCancelKeyCode != RecognizerConfig.defaultAppSwitchCancelKeyCode {
-                        Button(L10n.string("shortcuts.restore_esc")) {
-                            recorder.restoreCancelKey()
-                        }
-                        .buttonStyle(.link)
-                        .font(.callout)
-                        .padding(.leading, 32)
-                    }
-                    if recorder.feedbackTarget == .appSwitchCancelKey {
-                        ShortcutFeedbackBanner(result: recorder.feedbackResult)
-                            .padding(.leading, 32)
-                    }
-                }
-                .padding(.vertical, 2)
-            } header: {
-                HStack {
-                    Text(L10n.string("shortcuts.section.menubar"))
-                    Spacer()
-                    Button {
-                        recorder.swapSpaceAndAppModifiers()
-                    } label: {
-                        HStack(spacing: 3) {
-                            Image(systemName: "arrow.up.arrow.down")
-                                .font(.system(size: 9.5, weight: .semibold))
-                            Text(L10n.string("shortcuts.swap_triggers"))
-                                .font(.callout)
-                        }
-                    }
-                    .buttonStyle(.link)
-                }
-            }
-
-            Section {
-                // 5. 全局打开设置窗口快捷键
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        SettingsRowIcon(symbol: "keyboard")
-                        Text(L10n.string("shortcuts.global_settings.title"))
-                        Spacer(minLength: 8)
-                        shortcutButton(
-                            .globalSettingsHotKey,
-                            title: L10n.string("shortcuts.recording.label"),
-                            keys: settings.settingsHotKey?.keycapSymbols ?? []
-                        )
-                        .disabled(!settings.enableSettingsHotKey)
-
-                        if settings.settingsHotKey != nil {
-                            clearShortcutButton(help: L10n.string("shortcuts.clear.global_hotkey")) {
-                                recorder.clearGlobalSettingsHotKey()
-                            }
-                            .disabled(!settings.enableSettingsHotKey)
-                        }
-
-                        Toggle(L10n.string("shortcuts.global_settings.title"), isOn: $settings.enableSettingsHotKey)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                    }
-
-                    if let feedback = settingsHotKeyFeedback {
-                        ShortcutFeedbackBanner(result: feedback)
-                            .padding(.leading, 32)
-                    }
-                }
-                .padding(.vertical, 2)
+        Section(L10n.string("shortcuts.section.global")) {
+            shortcutRow(.globalSettingsHotKey, title: "shortcuts.global_settings.title", symbol: "keyboard")
+                .onAppear { checkSystemShortcut() }
+                .onChange(of: settings.settingsHotKey) { _ in checkSystemShortcut() }
                 .onChange(of: settings.enableSettingsHotKey) { enabled in
+                    checkSystemShortcut()
                     guard !enabled else { return }
                     if recorder.activeTarget == .globalSettingsHotKey { recorder.stopRecording() }
                     if recorder.feedbackTarget == .globalSettingsHotKey { recorder.clearFeedback() }
                 }
-            } header: {
-                HStack {
-                    Text(L10n.string("shortcuts.section.global"))
-                    Spacer()
-                    Button(L10n.string("action.reset_shortcuts")) {
-                        recorder.stopRecording()
-                        navigation.pendingReset = .shortcuts
-                    }
-                    .buttonStyle(.link)
-                    .font(.callout)
-                }
-            } footer: {
-                if recorder.activeTarget == .globalSettingsHotKey {
-                    Text(L10n.string("shortcuts.recording.cancel"))
-                } else if settings.enableSettingsHotKey && settings.settingsHotKey == nil {
-                    Text(L10n.string("shortcuts.global_settings.unset"))
-                }
-            }
         }
     }
 
-    private var settingsHotKeyFeedback: ShortcutConflictResult? {
-        guard settings.enableSettingsHotKey else { return nil }
-        // 行内优先解释新组合为何未被接受。页首仍反映已保存组合的注册状态。
-        if recorder.feedbackTarget == .globalSettingsHotKey, recorder.feedbackResult.severity != .none {
+    private func shortcutRow(_ target: ShortcutRecordingTarget, title key: String, symbol: String,
+                             modifier: ModifierKeyMask? = nil) -> some View {
+        let title = L10n.string(key)
+        let global = target == .globalSettingsHotKey
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 10) {
+                SettingsRowIcon(symbol: symbol)
+                Text(title)
+                Spacer(minLength: 8)
+                shortcutControl(target, title: title, modifier: modifier)
+                    .disabled(global && !settings.enableSettingsHotKey)
+                if global {
+                    Toggle(title, isOn: $settings.enableSettingsHotKey)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+            }
+            shortcutNotice(target)
+        }
+        .padding(.vertical, 3)
+        .animation(display.reduceMotion ? nil : .easeOut(duration: 0.12), value: recorder.activeTarget == target)
+    }
+
+    @ViewBuilder private func shortcutControl(_ target: ShortcutRecordingTarget, title: String,
+                                              modifier: ModifierKeyMask?, inline: Bool = false) -> some View {
+        if recorder.activeTarget == target {
+            ShortcutRecorderButton(recordingHint: recordingHint(for: target)) { recorder.stopRecording() }
+                .accessibilityLabel(title)
+                .accessibilityValue(recordingHint(for: target))
+                .accessibilityHint(L10n.string("shortcuts.recording.cancel"))
+        } else if target == .globalSettingsHotKey, settings.settingsHotKey == nil {
+            Button(L10n.string("shortcuts.record")) { recorder.startRecording(for: target) }
+                .accessibilityLabel(L10n.string("shortcuts.recording.label"))
+        } else {
+            shortcutMenu(target, title: title, modifier: modifier, inline: inline)
+        }
+    }
+
+    @ViewBuilder private func shortcutNotice(_ target: ShortcutRecordingTarget) -> some View {
+        if recorder.activeTarget == target {
+            Text(L10n.string("shortcuts.recording.cancel"))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 32)
+        } else if let feedback = shortcutFeedback(for: target) {
+            ShortcutFeedbackBanner(result: feedback).padding(.leading, 32)
+        }
+    }
+
+    private func recordingHint(for target: ShortcutRecordingTarget) -> String {
+        let preview = recorder.liveModifierPreview
+        switch target {
+        case .appSwitchCancelKey:
+            return L10n.string("shortcuts.recording.key")
+        case .globalSettingsHotKey:
+            return preview.isEmpty ? L10n.string("shortcuts.recording.combo") : "\(preview.compactSymbols) + ?"
+        default:
+            return preview.isEmpty ? L10n.string("shortcuts.recording.modifier") : preview.compactSymbols
+        }
+    }
+
+    private func shortcutFeedback(for target: ShortcutRecordingTarget) -> ShortcutConflictResult? {
+        if recorder.feedbackTarget == target, recorder.feedbackResult.severity != .none {
             return recorder.feedbackResult
         }
-        return appState.hotKeyRegistrationError.map { ShortcutConflictResult(severity: .blocking, message: $0) }
+        switch target {
+        case .spaceSwitchModifier:
+            return settings.spaceActivationConflict
+        case .appSwitchModifier:
+            // 重复的触发键只在被挡住的一行显示。应用切换优先于桌面切换。
+            if settings.enableSpaceSwitching, settings.optionScrollSwitchesApps,
+               settings.appSwitchModifier == settings.spaceSwitchModifier { return nil }
+            return settings.appActivationConflict
+        case .globalSettingsHotKey where settings.enableSettingsHotKey:
+            return appState.hotKeyRegistrationError.map { ShortcutConflictResult(severity: .blocking, message: $0) }
+                ?? systemShortcutConflict
+        default:
+            return nil
+        }
     }
 
-    private var shortcutSummary: ShortcutConflictResult {
-        let active = recorder.overallConflictSummary(
-            settings: settings,
-            hotKeyRegistrationError: appState.hotKeyRegistrationError
-        )
-        // 触发方式的使用提示留在对应行。页首只提示当前冲突或阻止重新启用的冲突。
-        if active.severity == .blocking { return active }
-        if !settings.enableSpaceSwitching, let message = settings.spaceActivationConflict?.message {
-            return ShortcutConflictResult(severity: .warning, message: L10n.string("shortcuts.space_trigger.title") + " · " + message)
+    private func shortcutMenu(_ target: ShortcutRecordingTarget, title: String,
+                              modifier: ModifierKeyMask?, inline: Bool) -> some View {
+        let global = target == .globalSettingsHotKey
+        let bypass = target == .scrollBypassModifier
+        let empty = L10n.string(inline ? "switching.direct"
+            : (modifier != nil && !bypass ? "shortcuts.placeholder.none" : "shortcuts.placeholder.not_set"))
+        let value: String
+        if let modifier { value = modifier.isEmpty ? empty : modifier.displayName }
+        else if global { value = settings.settingsHotKey?.displayString ?? empty }
+        else { value = settings.appSwitchCancelKeyCode.map(KeyCodeFormatter.displaySymbol(for:)) ?? empty }
+        let label: String
+        if inline, let modifier {
+            label = modifier.isEmpty ? empty : L10n.format("switching.modified", modifier.compactSymbols)
+        } else {
+            label = modifier.map { $0.keycapSymbols.count > 1 ? $0.compactSymbols : value } ?? value
         }
-        if !settings.optionScrollSwitchesApps, let message = settings.appActivationConflict?.message {
-            return ShortcutConflictResult(severity: .warning, message: L10n.string("shortcuts.app_trigger.title") + " · " + message)
-        }
-        return .ok
-    }
-
-    private func modifierPresets(title: String, current: ModifierKeyMask,
-                                 apply: @escaping (ModifierKeyMask) -> Void) -> some View {
-        let standard: [ModifierKeyMask] = [[], .option, .control, .shift, .command]
-        return Picker(title, selection: Binding(get: { current }, set: apply)) {
-            Text(L10n.string("shortcuts.modifier.none_compact")).tag(ModifierKeyMask())
-            ForEach(Array(standard.dropFirst()), id: \.self) { key in
-                Text(key.displayName).tag(key)
+        let hint = inline ? settings.triggerSummary(apps: target == .appSwitchModifier)
+            : (bypass ? L10n.string("shortcuts.bypass.subtitle") : title)
+        return Menu {
+            if let modifier {
+                let presets: [ModifierKeyMask] = [[], .option, .control, .shift, .command]
+                Picker(title, selection: Binding(get: { modifier }, set: { selected in
+                    switch target {
+                    case .spaceSwitchModifier: recorder.applySpaceSwitchModifier(selected)
+                    case .appSwitchModifier: recorder.applyAppSwitchModifier(selected)
+                    default: recorder.applyBypassModifier(selected)
+                    }
+                })) {
+                    Text(empty).tag(ModifierKeyMask())
+                    ForEach(presets.dropFirst(), id: \.self) { key in Text(key.displayName).tag(key) }
+                    if !presets.contains(modifier) { Text(modifier.displayName).tag(modifier) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                Divider()
             }
-            if !standard.contains(current) {
-                Text(current.compactSymbols).tag(current)
+            Button(L10n.string("shortcuts.record")) { recorder.startRecording(for: target) }
+            if inline, settings.appSwitchModifier != settings.spaceSwitchModifier {
+                Button(L10n.string("shortcuts.swap_triggers")) { recorder.swapSpaceAndAppModifiers() }
             }
+            if global, settings.settingsHotKey != nil {
+                Button(L10n.string("shortcuts.clear")) { recorder.clearGlobalSettingsHotKey() }
+            }
+            if target == .appSwitchCancelKey {
+                if settings.appSwitchCancelKeyCode != nil {
+                    Button(L10n.string("shortcuts.clear")) { recorder.clearCancelKey() }
+                }
+                if settings.appSwitchCancelKeyCode != RecognizerConfig.defaultAppSwitchCancelKeyCode {
+                    Button(L10n.string("shortcuts.restore_esc")) { recorder.restoreCancelKey() }
+                }
+            }
+        } label: {
+            Text(verbatim: label).monospacedDigit()
         }
-        .labelsHidden()
-        .pickerStyle(.segmented)
-        .controlSize(.small)
-        .padding(.leading, 32)
+        .fixedSize()
+        .help(hint)
+        .accessibilityLabel(title)
+        .accessibilityValue(Text(verbatim: value).speechAlwaysIncludesPunctuation())
+        .accessibilityHint(inline || bypass ? hint : "")
     }
 
     // MARK: - 通用与状态栏
@@ -815,30 +674,23 @@ struct SettingsWindowView: View {
             }
             return L10n.format("general.hide_menubar.subtitle.hotkey", key.displayString)
         }
-        return L10n.string(settings.showInDock
-            ? "general.hide_menubar.subtitle.dock"
-            : "general.hide_menubar.subtitle.no_hotkey")
+        return L10n.string("general.hide_menubar.subtitle.no_hotkey")
     }
 
-    @ViewBuilder private var generalSection: some View {
+    @ViewBuilder var generalSection: some View {
         let shortcutUnavailable = settings.enableSettingsHotKey && appState.hotKeyRegistrationError != nil
         Section {
-            HStack(spacing: 10) {
-                AppBrandIconView(size: 48)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(L10n.string("app.name")).font(.headline)
-                    if let appVersionText { Text(appVersionText).font(.callout).foregroundStyle(.secondary) }
-                }
-                Spacer()
-                Button(L10n.string("action.quit_app")) { appState.quitApp() }
-                    .help(L10n.string("general.quit.subtitle"))
-            }
-        }
-        Section {
-            languageSelectorRow
-
             settingsToggleRow(
                 symbol: "power",
+                title: L10n.string("switching.master"),
+                subtitle: serviceDetail,
+                subtitleIsError: status == .stopped || status == .conflict,
+                link: serviceAction,
+                isOn: $settings.isEnabled
+            )
+
+            settingsToggleRow(
+                symbol: "person.crop.circle",
                 title: L10n.string("general.launch_at_login.title"),
                 subtitle: launchAtLogin.lastErrorMessage ?? (launchAtLogin.requiresApproval
                     ? L10n.string("general.launch_at_login.pending") : nil),
@@ -865,18 +717,45 @@ struct SettingsWindowView: View {
             )
         }
         Section {
-            HStack(spacing: 10) {
-                SettingsRowIcon(symbol: SettingsTab.checks.symbol)
-                Text(L10n.string("general.diagnostics.title"))
-                Spacer(minLength: 10)
-                Button(L10n.string("general.diagnostics.action")) {
-                    appState.refreshDisplays()
-                    navigation.selectedTab = .checks
+            languageSelectorRow
+
+            Button {
+                appState.refreshDisplays()
+                navigation.selectedTab = .checks
+            } label: {
+                HStack(spacing: 10) {
+                    SettingsRowIcon(symbol: SettingsTab.checks.symbol)
+                    Text(L10n.string("tab.checks"))
+                    Spacer(minLength: 10)
+                    Image(systemName: "chevron.forward")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                 }
-                .controlSize(.small)
+                .contentShape(Rectangle())
+                .padding(.vertical, 2)
             }
-            .padding(.vertical, 2)
+            .buttonStyle(.plain)
+            .help(L10n.string("general.diagnostics.title"))
+        } footer: {
+            generalActions
+                .padding(.top, 8)
         }
+    }
+
+    private var generalActions: some View {
+        HStack {
+            if settings.hideStatusBarIcon {
+                Button(L10n.string("action.quit_app")) { appState.quitApp() }
+                    .help(L10n.string("general.quit.subtitle"))
+            }
+            Spacer()
+            Button(L10n.string("action.reset_all_defaults") + "…") {
+                recorder.stopRecording()
+                navigation.pendingReset = .all
+            }
+        }
+        .controlSize(.small)
     }
 
     private var languageSelectorRow: some View {
@@ -895,7 +774,7 @@ struct SettingsWindowView: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            .frame(width: 142)
+            .fixedSize()
             .help(settings.appLanguage == L10n.systemLanguageOption
                 ? L10n.format("general.language.subtitle.system", L10n.nativeDisplayName(forLocalization: L10n.systemResolvedLanguageCode))
                 : L10n.string("general.language.subtitle.manual"))
@@ -903,54 +782,26 @@ struct SettingsWindowView: View {
         .padding(.vertical, 2)
     }
 
-    // MARK: - Persistent service controls
-
-    private var statusAction: RowLink? {
+    // Only interruptions need additional detail next to the master switch.
+    private var serviceDetail: String? {
         switch status {
-        case .needsPermission:
-            return (L10n.string("action.authorize"), { appState.openPermissionOnboarding() })
-        case .stopped:
-            return (L10n.string("action.retry_service"), { appState.retryService() })
+        case .timedPause: return appState.pauseLabels?.deadline
+        case .excluded, .stopped, .conflict, .noActions: return status.text
+        default: return nil
+        }
+    }
+
+    private var serviceAction: RowLink? {
+        switch status {
+        case .stopped: return (L10n.string("action.retry_service"), { appState.retryService() })
         case .timedPause:
             if let pause = appState.pauseLabels { return (pause.action, { appState.session.resume() }) }
-        case .excluded where navigation.selectedTab != .exclusions:
-            return (L10n.string("pause.manage"), { navigation.selectedTab = .exclusions })
-        case .conflict where navigation.selectedTab != .shortcuts:
-            return editShortcutsLink
-        case .singleSpace, .spaceIssue:
-            guard navigation.selectedTab != .checks else { return nil }
-            return (L10n.string("tab.checks"), { navigation.selectedTab = .checks })
+        case .excluded: return (L10n.string("pause.manage"), { navigation.selectedTab = .exclusions })
+        case .conflict: return editShortcutsLink
+        case .noActions: return (L10n.string("tab.switching"), { navigation.selectedTab = .spaces })
         default: break
         }
         return nil
-    }
-
-    private var settingsFooter: some View {
-        HStack(spacing: 10) {
-            if appState.isAccessibilityTrusted {
-                Toggle(L10n.string("switching.master"), isOn: $settings.isEnabled)
-                    .toggleStyle(.switch)
-                    .accessibilityLabel(L10n.string("switching.master"))
-                    .help(settings.isEnabled ? L10n.string("popover.toggle.pause_help") : L10n.string("popover.toggle.resume_help"))
-                Divider().frame(height: 14)
-            }
-            Label(status == .timedPause ? appState.pauseLabels?.deadline ?? status.text : status.text,
-                  systemImage: status.symbol)
-                .labelStyle(StatusLabelStyle(color: status.color))
-            if let link = statusAction {
-                Button(link.title, action: link.action)
-            }
-            Spacer(minLength: 4)
-            Button(L10n.string("action.reset_all_defaults") + "…") {
-                recorder.stopRecording()
-                navigation.pendingReset = .all
-            }
-            .fixedSize()
-        }
-        .font(.callout)
-        .controlSize(.small)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
     }
 
     private struct StatusLabelStyle: LabelStyle {
@@ -967,19 +818,6 @@ struct SettingsWindowView: View {
 
     // MARK: - 通用分组行
 
-    private func clearShortcutButton(help: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "xmark.circle.fill")
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .frame(width: 20, height: 20)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.borderless)
-        .help(help)
-        .accessibilityLabel(help)
-    }
-
     @ViewBuilder private func settingsToggleRow(
         symbol: String,
         title: String,
@@ -987,16 +825,24 @@ struct SettingsWindowView: View {
         subtitleIsError: Bool = false,
         hint: String? = nil,
         link: RowLink? = nil,
-        disableToggle: Bool = false,
         isOn: Binding<Bool>
     ) -> some View {
-        let row = HStack(spacing: 10) {
-            SettingsRowIcon(symbol: symbol)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.body)
-                if let subtitle = subtitle, !subtitle.isEmpty {
-                    Group {
+        let row = VStack(alignment: .leading, spacing: 2) {
+            Toggle(isOn: isOn) {
+                HStack(spacing: 10) {
+                    SettingsRowIcon(symbol: symbol)
+                    Text(title)
+                    Spacer(minLength: 0)
+                }
+            }
+            .toggleStyle(.switch)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(title)
+            .accessibilityHint(hint ?? "")
+
+            if subtitle != nil || link != nil {
+                HStack(spacing: 8) {
+                    if let subtitle {
                         if subtitleIsError {
                             Label(subtitle, systemImage: "exclamationmark.triangle.fill")
                                 .labelStyle(StatusLabelStyle(color: .orange))
@@ -1004,25 +850,18 @@ struct SettingsWindowView: View {
                             Text(subtitle).foregroundStyle(.secondary)
                         }
                     }
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
+                    if let link {
+                        Button(link.title, action: link.action)
+                            .buttonStyle(.link)
+                            .fixedSize()
+                    }
                 }
-                if let link {
-                    Button(link.title, action: link.action)
-                        .buttonStyle(.link)
-                        .font(.callout)
-                        .padding(.top, 3)
-                }
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 32)
             }
-            Spacer(minLength: 10)
-            Toggle(title, isOn: isOn)
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .accessibilityHint(subtitle ?? hint ?? "")
-                .disabled(disableToggle)
         }
         .padding(.vertical, 2)
-
         if let hint { row.help(hint) } else { row }
     }
 }

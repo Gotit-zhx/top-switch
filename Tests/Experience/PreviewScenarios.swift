@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import TopSwitchCore
 
 /// 使用本进程的鼠标滚轮事件与独立识别器，不调用系统事件投递或全局监听。
@@ -120,4 +121,15 @@ func runPreviewScenarios(_ check: (String, Bool) -> Void) {
     navigation.forgetSensitivity()
     check("P18 清除还原点不覆盖已保存的值", navigation.previousSensitivity == nil &&
           TopSwitchSettings(userDefaults: defaults).swipeThresholdPt == 19)
+    settings.appSwitchModifier = [.control, .shift]
+    let keys = settings.appSwitchModifier.compactSymbols
+    check("P21 实际操作提示复用当前触发键，组合键紧凑显示",
+          settings.triggerSummary(apps: true) == L10n.format("shortcuts.app_trigger.subtitle.modifier", keys))
+    settings.appSwitchModifier = []
+    check("P22 直接切应用的提示说明停滚确认",
+          settings.triggerSummary(apps: true) == L10n.string("shortcuts.app_trigger.subtitle.direct"))
+    var changes = 0
+    let observation = settings.objectWillChange.sink { changes += 1 }
+    navigation.tune(settings, threshold: settings.swipeThresholdPt, cooldown: settings.wheelCooldownSeconds)
+    check("P23 滑杆停留在同一刻度时不重发设置变更", withExtendedLifetime(observation) { changes == 0 })
 }

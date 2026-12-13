@@ -2,7 +2,7 @@ import AppKit
 import Combine
 import TopSwitchCore
 
-/// Keep all entry points (toolbar, popover, onboarding and links) on the same navigation state.
+/// Keep the toolbar, menu and settings links on the same navigation state.
 @MainActor
 final class SettingsToolbar: NSObject, NSToolbarDelegate {
     private let navigation: SettingsNavigationState
@@ -26,9 +26,10 @@ final class SettingsToolbar: NSObject, NSToolbarDelegate {
         window.toolbarStyle = .preference
         window.toolbar = toolbar
         window.collectionBehavior = [.fullScreenNone]
-        window.standardWindowButton(.zoomButton)?.isEnabled = false
+        window.showsToolbarButton = false
         selection = navigation.$selectedTab.removeDuplicates().sink { [weak self] tab in
             self?.recorder.stopRecording()
+            self?.recorder.clearFeedback()
             self?.select(tab)
             self?.fitPane(tab)
         }
@@ -47,8 +48,15 @@ final class SettingsToolbar: NSObject, NSToolbarDelegate {
         }
         guard abs(old.height - height) > 0.5 else { return }
         let frame = CGRect(x: old.minX, y: bottom, width: old.width, height: height)
-        let animate = window.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        window.setFrame(frame, display: window.isVisible, animate: animate)
+        guard window.isVisible, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            window.setFrame(frame, display: window.isVisible)
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.16
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            window.animator().setFrame(frame, display: true)
+        }
     }
 
     func refreshLanguage() {
@@ -60,15 +68,15 @@ final class SettingsToolbar: NSObject, NSToolbarDelegate {
 
     private func configure(_ item: NSToolbarItem, for tab: SettingsTab) {
         item.label = tab.toolbarTitle
-        item.paletteLabel = tab.title
-        item.toolTip = tab.title
-        item.image = NSImage(systemSymbolName: tab.symbol, accessibilityDescription: tab.title)
+        item.paletteLabel = tab.windowTitle
+        item.toolTip = tab.windowTitle
+        item.image = NSImage(systemSymbolName: tab.symbol, accessibilityDescription: tab.windowTitle)
     }
 
     private func select(_ tab: SettingsTab) {
         let toolbarTab = tab.toolbarRepresentative
         toolbar.selectedItemIdentifier = .init(toolbarTab.rawValue)
-        window?.title = tab == .spaces ? L10n.string("tab.switching") : tab.title
+        window?.title = tab.windowTitle
     }
 
     @objc private func openPane(_ sender: NSToolbarItem) {

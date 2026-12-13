@@ -2,20 +2,18 @@ import AppKit
 
 /// Status items are masks. AppKit supplies the ink for the current menu bar and highlight.
 enum StatusItemIcon: CaseIterable {
-    case active, paused, permissionNeeded, attention
+    case active, paused, attention
 
     var image: NSImage {
         switch self {
         case .active: return Self.activeImage
         case .paused: return Self.pausedImage
-        case .permissionNeeded: return Self.permissionImage
         case .attention: return Self.attentionImage
         }
     }
 
     private static let activeImage = active.makeImage()
     private static let pausedImage = paused.makeImage()
-    private static let permissionImage = permissionNeeded.makeImage()
     private static let attentionImage = attention.makeImage()
 
     private func makeImage() -> NSImage {
@@ -47,11 +45,6 @@ enum StatusItemIcon: CaseIterable {
             case .paused:
                 capsule(7.2, 3.5, 2.8, 11)
                 capsule(12, 3.5, 2.8, 11)
-            case .permissionNeeded:
-                capsule(8.5, 7, 5, 7)
-                context.strokePath()
-                context.addPath(CGPath(roundedRect: CGRect(x: 7, y: 3, width: 8, height: 7),
-                                       cornerWidth: 1.6, cornerHeight: 1.6, transform: nil))
             case .attention:
                 capsule(9.5, 7, 3, 9)
                 capsule(9.5, 2.5, 3, 3)

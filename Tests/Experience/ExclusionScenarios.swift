@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import TopSwitchCore
 
 /// 只向临时偏好域写入模拟应用，不激活其他应用或调用系统选择面板。
 @MainActor
@@ -38,7 +39,7 @@ func runExclusionScenarios(_ check: (String, Bool) -> Void) {
     check("X09 没有前台应用时不残留例外", reloaded.currentAppName == nil && reloaded.excludedAppName == nil)
 
     var transitions: [String?] = []
-    let token = reloaded.$excludedAppName.dropFirst().sink { transitions.append($0) }
+    let token = reloaded.$exclusion.dropFirst().sink { transitions.append($0?.name) }
     for index in 0..<100 {
         reloaded.updateFrontmost(bundleID: remoteID, name: "Remote")
         reloaded.updateFrontmost(bundleID: remoteID, name: "Remote")
@@ -101,4 +102,71 @@ func runExclusionScenarios(_ check: (String, Bool) -> Void) {
           reloaded.applications.map(\.name) == ["Remote"] && reloaded.excludedAppName == "Remote")
     reloaded.updateFrontmost(nil)
     check("X16 没有可识别的前台应用时不提供快捷操作", reloaded.menuAction == nil)
+
+    let session = SwitchingSession(defaults: defaults)
+    let settings = TopSwitchSettings(userDefaults: defaults)
+    let state = AppState(settings: settings, launchAtLogin: LaunchAtLoginManager(), session: session,
+                         navigationDefaults: defaults)
+    state.isAccessibilityTrusted = true
+    let rules = session.exclusions
+    func listening() -> Bool { session.shouldListen(trusted: true, config: settings.configSnapshot()) }
+
+    // 成员关系决定添加或移除，名单模式决定切换是否可用。
+    let cases = [
+        (false, false, "exclusions.add_named", "X17 排除名单外的应用加入列表后暂停"),
+        (false, true, "exclusions.remove", "X18 排除名单内的应用移出列表后恢复"),
+        (true, false, "exclusions.allow_named", "X19 白名单外的应用加入列表后恢复"),
+        (true, true, "exclusions.disallow_named", "X20 白名单内的应用移出列表后暂停")
+    ]
+    for (allow, listed, key, name) in cases {
+        rules.reset()
+        rules.updateFrontmost(bundleID: remoteID, name: "Remote")
+        rules.isAllowlistMode = allow
+        if listed { rules.addCurrent() }
+        let enabled = allow == listed
+        state.isEventTapRunning = enabled
+        let action = rules.menuAction
+        let before = listening() == enabled && SwitchingStatus(state) == (enabled ? .active : .excluded)
+        let labelled = action?.title == L10n.format(key, "Remote") && action?.remove == listed &&
+            action?.currentlyPaused == !enabled
+        if let action { rules.apply(action) }
+        state.isEventTapRunning = !enabled
+        let reopened = AppExclusions(defaults: defaults)
+        reopened.updateFrontmost(bundleID: remoteID.lowercased(), name: "Remote")
+        check(name, before && labelled && listening() != enabled &&
+              SwitchingStatus(state) == (enabled ? .excluded : .active) &&
+              reopened.isAllowlistMode == allow && reopened.menuAction?.remove == !listed &&
+              reopened.excludedAppName == rules.excludedAppName)
+    }
+    rules.updateFrontmost(nil)
+    check("X21 白名单模式不放行未识别的前台应用，并隐藏快捷操作",
+          !listening() && rules.menuAction == nil && !SwitchingSession(defaults: defaults)
+              .shouldListen(trusted: true, config: settings.configSnapshot()))
+    rules.updateFrontmost(bundleID: remoteID, name: "Remote")
+    let savedAction = rules.menuAction
+    rules.isAllowlistMode = false
+    if let savedAction { rules.apply(savedAction) }
+    check("X22 切换模式后丢弃菜单里的旧动作", savedAction != nil && rules.applications.isEmpty && listening())
+    rules.isAllowlistMode = true
+    rules.addCurrent()
+    var resetChanges = 0
+    session.onChange = { resetChanges += 1 }
+    rules.reset()
+    check("X23 从允许当前应用的白名单恢复默认时，不会短暂停止监听", listening() && resetChanges == 0)
+
+    // 恢复操作锁定调用时显示的应用，不应改动新前台应用。
+    rules.addCurrent()
+    state.isEventTapRunning = false
+    let recovery = rules.menuAction
+    rules.updateFrontmost(bundleID: "org.test.editor", name: "Editor")
+    rules.addCurrent()
+    if let recovery { rules.apply(recovery) }
+    check("X24 恢复操作不会误改新前台应用", recovery?.currentlyPaused == true &&
+          rules.applications.map(\.name) == ["Editor"] && !listening())
+    rules.removeCurrent()
+    state.isEventTapRunning = true
+    let recovered = listening() && SwitchingStatus(state) == .active
+    settings.isEnabled = false
+    check("X25 例外解除后可恢复，之后主动暂停仍优先于旧的运行信号",
+          recovered && !listening() && SwitchingStatus(state) == .paused)
 }

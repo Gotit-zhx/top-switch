@@ -13,7 +13,14 @@ tests=Tests/Experience
 cat "$tests/EventProbe.swift" >> "$package/Sources/TopSwitchCore/EventTapService.swift"
 cat "$tests/RecorderProbe.swift" >> "$app/ShortcutRecorderComponents.swift"
 cat "$tests/ContextMenuProbe.swift" >> "$app/AppDelegate.swift"
-sed -i "" "s/EventTapService/RecoveryTap/g" "$app/AppDelegate.swift"
+# 同时隔离授权窗的显示、系统信任查询和退出，验证真实的未授权入口。
+sed -i "" -e 's/EventTapService/RecoveryTap/g' \
+    -e 's/NSApp.terminate(nil)/RecoveryTap.didQuit = true/g' \
+    -e '/NSApp.activate(ignoringOtherApps: true)/d' \
+    -e 's/window.makeKeyAndOrderFront(nil)/window.layoutIfNeeded()/g' \
+    -e 's/window.orderFront(nil)/window.layoutIfNeeded()/g' \
+    "$app/AppDelegate.swift" "$app/PermissionOnboardingController.swift"
+echo 'extension PermissionOnboardingController { var qaWindow: NSWindow? { permissionWindow } }' >> "$app/PermissionOnboardingController.swift"
 cat "$tests/RecoveryProbe.swift" >> "$app/AppDelegate.swift"
 echo 'extension SettingsWindowView { var qaSensitivitySection: some View { sensitivitySection } }' >> "$app/SettingsWindowView.swift"
 cp "$tests/"*Scenarios.swift "$tests/main.swift" "$app/"

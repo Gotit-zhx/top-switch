@@ -2,6 +2,9 @@ import AppKit
 import SwiftUI
 import TopSwitchCore
 
+// Swift 6.4 命令行工具不附带 SwiftUIMacros，显式使用兼容旧系统的属性包装器。
+typealias ViewState<Value> = SwiftUI.State<Value>
+
 /// Resolve system preferences at render time, including when a visible window changes appearance.
 /// A preview can supply the same values locally without writing the user's accessibility settings.
 struct InterfaceDisplay: Equatable {
@@ -88,7 +91,7 @@ enum SwitchingStatus {
         return (spaces, apps)
     }
 
-    /// The status item is always present, even when no settings window or popover exists.
+    /// Derive menu state without allocating a settings window or its view model.
     @MainActor
     init(config: RecognizerConfig, trusted: Bool, running: Bool, session: SwitchingSession) {
         let blocked = Self.blockedTriggers(in: config)
@@ -114,9 +117,9 @@ enum SwitchingStatus {
         else if let issue = state.displayIssue { self = issue == .single ? .singleSpace : .spaceIssue }
     }
 
-    var menuBarIcon: StatusItemIcon {
+    var menuBarIcon: StatusItemIcon? {
         switch self {
-        case .needsPermission: return .permissionNeeded
+        case .needsPermission: return nil
         case .stopped, .conflict, .spaceIssue: return .attention
         case .paused, .noActions, .timedPause, .excluded: return .paused
         case .active, .appsOnly, .spacesOnly, .checking, .singleSpace: return .active
@@ -138,38 +141,6 @@ enum SwitchingStatus {
         case .singleSpace: return L10n.string("checks.only_one")
         case .spaceIssue: return L10n.string("checks.inspect")
         case .checking: return L10n.string("checks.loading")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .needsPermission: return "lock.fill"
-        case .paused: return "pause.circle.fill"
-        case .timedPause: return "timer"
-        case .excluded: return "pause.rectangle.fill"
-        case .checking: return "magnifyingglass"
-        case .noActions: return "minus.circle"
-        case .stopped, .spaceIssue, .conflict: return "exclamationmark.triangle.fill"
-        case .singleSpace: return "info.circle.fill"
-        case .spacesOnly, .appsOnly, .active: return "checkmark.circle.fill"
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .needsPermission, .stopped, .conflict, .spaceIssue: return .orange
-        case .singleSpace, .timedPause, .excluded: return .accentColor
-        case .noActions, .paused, .checking: return .secondary
-        default: return .green
-        }
-    }
-
-    var nsColor: NSColor {
-        switch self {
-        case .needsPermission, .stopped, .conflict, .spaceIssue: return .systemOrange
-        case .singleSpace, .timedPause, .excluded: return .controlAccentColor
-        case .noActions, .paused, .checking: return .secondaryLabelColor
-        default: return .systemGreen
         }
     }
 }

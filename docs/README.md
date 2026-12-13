@@ -11,9 +11,9 @@
 | 辅助功能权限具体用来干什么、本地存了哪些数据 | [安全与隐私](SECURITY.md) |
 | 提问、提新想法，或反馈遇到的 Bug | [GitHub Issues](https://github.com/Gotit-zhx/top-switch/issues/new/choose) |
 
-也可以直接在软件里打开「设置 → 关于」，点「帮助与反馈」里的对应入口（会在浏览器打开 GitHub 公开表单，提交前记得去掉个人信息）。
+首次打开请先在[欢迎窗口](assets/onboarding-sheet.png)完成授权。授权后，点按菜单栏图标可暂停或恢复、打开[设置](assets/settings-window.png)或退出。右键点按打开快捷菜单。完整步骤见[第一次使用](GUIDE.md#第一次使用)和[菜单栏与设置](GUIDE.md#菜单栏与设置)。
 
-[权限引导截图](assets/onboarding-sheet.png) · [菜单栏卡片](assets/popover-card.png) · [设置窗口](assets/settings-window.png) · [关于页面](assets/about.png)
+在[「设置 → 关于」](assets/about.png)中，点「反馈」选择对应的 GitHub 表单。反馈公开可见，提交前请去掉个人信息。
 
 ## 开发者与测试记录
 
