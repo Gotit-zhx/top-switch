@@ -1,6 +1,61 @@
 import CoreGraphics
+import Darwin
 import Foundation
+import os
 import TopSwitchCore
+
+private typealias MallocLoggerFn = @convention(c) (
+    UInt32, UInt, UInt, UInt, UInt, UInt32
+) -> Void
+
+private struct ThreadAllocState {
+    var active: Int32 = 0
+    var count: Int64 = 0
+    var targetThread: pthread_t? = nil
+    var prev: MallocLoggerFn? = nil
+}
+
+private let threadAllocStatePtr: UnsafeMutablePointer<ThreadAllocState> = {
+    let p = UnsafeMutablePointer<ThreadAllocState>.allocate(capacity: 1)
+    p.initialize(to: ThreadAllocState())
+    return p
+}()
+
+private var threadAllocLock = os_unfair_lock_s()
+
+private let countingMallocLogger: MallocLoggerFn = { typeFlags, a1, a2, a3, res, frames in
+    let st = threadAllocStatePtr
+    if let prev = st.pointee.prev { prev(typeFlags, a1, a2, a3, res, frames) }
+    if st.pointee.active != 0 && (typeFlags & 2) != 0,
+       let target = st.pointee.targetThread,
+       pthread_equal(pthread_self(), target) != 0 {
+        st.pointee.count &+= 1
+    }
+}
+
+private func countThreadHeapAllocations(_ body: () -> Void) -> UInt64? {
+    guard let sym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "malloc_logger") else { return nil }
+    let loggerPtr = sym.assumingMemoryBound(to: MallocLoggerFn?.self)
+    os_unfair_lock_lock(&threadAllocLock)
+    defer { os_unfair_lock_unlock(&threadAllocLock) }
+    let st = threadAllocStatePtr
+    st.pointee.targetThread = pthread_self()
+    st.pointee.count = 0
+    st.pointee.prev = loggerPtr.pointee
+    OSMemoryBarrier()
+    st.pointee.active = 1
+    OSMemoryBarrier()
+    loggerPtr.pointee = countingMallocLogger
+    body()
+    st.pointee.active = 0
+    OSMemoryBarrier()
+    loggerPtr.pointee = st.pointee.prev
+    OSMemoryBarrier()
+    let total = UInt64(max(0, st.pointee.count))
+    st.pointee.prev = nil
+    st.pointee.targetThread = nil
+    return total
+}
 
 private var passedCount = 0
 private var failedCount = 0
@@ -1150,6 +1205,59 @@ runTest("Localization: manual language switching, canonicalization, native names
     settings.resetToDefaults()
     try expectEqual(settings.appLanguage, L10n.systemLanguageOption)
     try expectEqual(L10n.preferredLanguageOverride, nil)
+}
+
+runTest("Hot-path performance guardrails: TapAutoRestartThrottle & 0-heap-allocation recognizer") {
+    var throttle = TapAutoRestartThrottle(windowSeconds: 60, maxRestarts: 3)
+    try expectTrue(throttle.shouldAllowRestart(at: 10), "1st restart allowed")
+    try expectTrue(throttle.shouldAllowRestart(at: 20), "2nd restart allowed")
+    try expectTrue(throttle.shouldAllowRestart(at: 30), "3rd restart allowed")
+    try expectFalse(throttle.shouldAllowRestart(at: 40), "4th restart within 60s must throttle")
+    try expectTrue(throttle.shouldAllowRestart(at: 71), "Restart allowed after window expiry")
+    throttle.reset()
+    try expectTrue(throttle.shouldAllowRestart(at: 72), "Reset clears throttle")
+
+    let regions = MenuBarHitTester.regions(from: [
+        ScreenDescriptor(
+            cocoaFrame: CGRect(x: 0, y: 0, width: 1512, height: 982),
+            visibleFrame: CGRect(x: 0, y: 0, width: 1512, height: 945),
+            safeAreaTop: 37,
+            statusBarThickness: 24
+        )
+    ])
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig()
+    var ts = 100.0
+    for _ in 0..<10 {
+        _ = MenuBarHitTester.isPointInMenuBar(CGPoint(x: 600, y: 400), regions: regions)
+        ts += 0.30
+        let sample = ScrollSample(
+            timestamp: ts, scrollingDeltaX: 0, scrollingDeltaY: 12,
+            fixedPtDeltaX: 0, fixedPtDeltaY: 0, isContinuous: false,
+            isDirectionInvertedFromDevice: false, phaseRaw: 0, momentumPhaseRaw: 0,
+            isSyntheticEvent: false, spaceTriggerMatched: true, optionKeyHeld: false,
+            bypassKeyHeld: false, isInMenuBar: true, isAppSwitchSessionActive: false
+        )
+        _ = recognizer.process(sample, config: config)
+    }
+    if let allocs = countThreadHeapAllocations({
+        var i = 0
+        while i < 2_000 {
+            _ = MenuBarHitTester.isPointInMenuBar(CGPoint(x: Double(i % 1500), y: 400), regions: regions)
+            ts += 0.30
+            let sample = ScrollSample(
+                timestamp: ts, scrollingDeltaX: 0, scrollingDeltaY: 12,
+                fixedPtDeltaX: 0, fixedPtDeltaY: 0, isContinuous: false,
+                isDirectionInvertedFromDevice: false, phaseRaw: 0, momentumPhaseRaw: 0,
+                isSyntheticEvent: false, spaceTriggerMatched: true, optionKeyHeld: false,
+                bypassKeyHeld: false, isInMenuBar: true, isAppSwitchSessionActive: false
+            )
+            _ = recognizer.process(sample, config: config)
+            i &+= 1
+        }
+    }) {
+        try expectEqual(allocs, 0, "Pure scroll hot-path (menubar hit + recognizer) must perform 0 heap allocations")
+    }
 }
 
 print("\nSummary: \(passedCount) passed, \(failedCount) failed")

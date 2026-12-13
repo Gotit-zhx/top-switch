@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/macOS-13%2B-334155?style=flat-square" alt="macOS 13+">
   <img src="https://img.shields.io/badge/Apple%20Silicon%20%26%20Intel-334155?style=flat-square" alt="Apple Silicon and Intel">
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-MIT-16A34A?style=flat-square" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Native%20Swift-0%20Dependencies-0284C7?style=flat-square" alt="Native Swift Zero Dependencies">
   <img src="https://img.shields.io/badge/100%25%20local-no%20tracking-0F766E?style=flat-square" alt="100% Local">
 </p>
 
@@ -80,9 +81,15 @@ No. TopSwitch checks **where your scroll began**. If you start scrolling inside 
 
 A few thoughtful touches built right in:
 
-- **Your direction, your triggers** — Independently invert vertical or horizontal scrolling for mouse and trackpad. Prefer direct scrolling for apps and `⌥` for Spaces? Swap triggers with one click in **Shortcuts**.
-- **Built-in gesture sandbox** — Fine-tune swipe distance and scroll cooldown in **Sensitivity**, try them immediately in the preview box without switching away, and hit **Undo** if you liked your old feel better.
-- **Pause on demand or per app** — Pause for 5, 15, 30, or 60 minutes during a presentation, or add remote-desktop clients and full-screen games to **App Exceptions** so TopSwitch steps aside automatically.
+- **Clean 6-tab settings with per-axis popovers** — Common Space and App switching controls live together in one tidy **Switching** tab, while horizontal wheel and trackpad inversions tuck neatly into secondary popovers. Swap triggers with one click in **Shortcuts**.
+- **Built-in gesture sandbox & steppers** — Fine-tune swipe distance and scroll cooldown with sliders + precision steppers in **Sensitivity**, test them immediately in the preview box, and hit **Undo** anytime.
+- **Pause, drag-and-drop exclusions & allowlist mode** — Pause for 5–60 minutes from the menu bar, drag `.app` bundles straight into **App Exceptions**, or toggle **Allowlist Mode** so TopSwitch only runs inside chosen apps.
+
+### Built to stay invisible
+
+- **Nanosecond, zero-allocation hot path** — 99%+ in-window scrolls fast-reject on a dedicated EventTap thread protected by `os_unfair_lock` (`~10 ns/op` menubar hit-test under `-O`, verified with `malloc_logger` **0 heap allocations** in tests).
+- **On-demand listeners & self-lockout guard** — The primary tap subscribes only to scroll events (0 wakeups while typing or clicking), interaction taps activate only during `⌘ Tab` scrubbing, and automatic tap restarts are throttled to never lock input.
+- **Pure AppKit menu bar card** — Clicking the menu bar icon never spins up SwiftUI; welcome animations and Settings release all layers and views immediately on close.
 
 ---
 
@@ -123,14 +130,17 @@ For upgrading or uninstalling, see [Homebrew & Verification (中文)](HOMEBREW.m
 
 ## First-time setup
 
-1. **Try gestures first if you like** — Before granting any permissions, you can click **Try gestures first** in the welcome sheet to test the feel.
-2. **Grant Accessibility access** — Click **Open System Settings** and turn on **TopSwitch**.
+1. **Try gestures first if you like** — First launch opens an animated native welcome window; you can click **Try gestures without granting access** before granting any permissions.
+2. **Side-by-side Accessibility setup** — Click **Open System Settings** and TopSwitch docks neatly beside System Settings as a companion guide. Turn on **TopSwitch** (or drag its icon directly into the list).
    - On **macOS 27 or later**, look under **Privacy & Security → Device Control and Data Access**.
    - On **earlier macOS versions**, look under **Privacy & Security → Accessibility**.
-   - If TopSwitch isn’t listed yet, drag its icon from the welcome window into the list, or click `+` to add it from Applications.
 3. **Scroll in the menu bar** — Make sure you have at least two Spaces to test desktop switching (or hold `⌥ Option` and scroll to test app switching right away).
 
-> Press `⌃⌥⌘,` from anywhere to open Settings. If Space switching doesn’t respond, open **Diagnostics** in Settings to inspect your Spaces and macOS Mission Control shortcuts.
+<p align="center">
+  <img src="assets/onboarding-sheet-en.png" alt="TopSwitch welcome and Accessibility onboarding window" width="440">
+</p>
+
+> Press `⌃⌥⌘,` from anywhere to open Settings, or **Option-click** the menu bar icon to jump straight to **Diagnostics** or copy a diagnostic summary.
 
 ---
 

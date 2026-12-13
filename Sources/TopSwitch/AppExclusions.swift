@@ -22,8 +22,16 @@ final class AppExclusions: ObservableObject {
     }
 
     private static let defaultsKey = "topswitch.excludedApps"
+    private static let allowlistModeKey = "topswitch.exclusionsAllowlistMode"
     private let defaults: UserDefaults
     @Published private(set) var applications: [Application] = []
+    @Published var isAllowlistMode: Bool = false {
+        didSet {
+            guard isAllowlistMode != oldValue else { return }
+            defaults.set(isAllowlistMode, forKey: Self.allowlistModeKey)
+            refreshExclusion()
+        }
+    }
     @Published private(set) var currentApp: Application?
     @Published private(set) var excludedAppName: String?
     @Published private(set) var feedbackKey: String?
@@ -51,6 +59,7 @@ final class AppExclusions: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        self.isAllowlistMode = defaults.bool(forKey: Self.allowlistModeKey)
         let saved = defaults.dictionary(forKey: Self.defaultsKey) ?? [:]
         var seen = Set<String>()
         applications = saved.compactMap { key, value in
@@ -100,6 +109,8 @@ final class AppExclusions: ObservableObject {
 
     func reset() {
         feedbackKey = nil
+        isAllowlistMode = false
+        defaults.removeObject(forKey: Self.allowlistModeKey)
         save([])
     }
 
@@ -149,8 +160,12 @@ final class AppExclusions: ObservableObject {
     }
 
     private func refreshExclusion() {
-        let name = currentApp.flatMap { app in
-            applications.contains(where: { $0.id == app.id }) ? app.name : nil
+        let name = currentApp.flatMap { app -> String? in
+            let listed = applications.contains(where: { $0.id == app.id })
+            if isAllowlistMode {
+                return listed ? nil : app.name
+            }
+            return listed ? app.name : nil
         }
         if name != excludedAppName { excludedAppName = name }
     }
@@ -161,6 +176,18 @@ struct AppExclusionsSection: View {
 
     var body: some View {
         let groups = Dictionary(grouping: model.applications, by: \.name)
+        Section {
+            Toggle(isOn: $model.isAllowlistMode) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.string("exclusions.mode.title"))
+                    Text(L10n.string("exclusions.mode.subtitle"))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .toggleStyle(.switch)
+        }
         if let action = model.menuAction {
             Section {
                 let app = action.app
@@ -197,9 +224,15 @@ struct AppExclusionsSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                     chooseButton
                         .padding(.top, 4)
+                    Text(L10n.string("exclusions.drop_hint"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(16)
+                .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+                    handleAppDrop(providers)
+                }
             }
             if let key = model.feedbackKey {
                 Label(L10n.string(key), systemImage: "info.circle")
@@ -233,12 +266,29 @@ struct AppExclusionsSection: View {
             }
         } footer: {
             if !model.applications.isEmpty {
-                Text(L10n.string("exclusions.explainer"))
+                Text(L10n.string("exclusions.explainer") + " " + L10n.string("exclusions.drop_hint"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            handleAppDrop(providers)
+        }
+    }
+
+    private func handleAppDrop(_ providers: [NSItemProvider]) -> Bool {
+        var accepted = false
+        for provider in providers where provider.canLoadObject(ofClass: URL.self) {
+            accepted = true
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                guard let url, url.isFileURL else { return }
+                Task { @MainActor in
+                    model.addApplications(at: [url])
+                }
+            }
+        }
+        return accepted
     }
 
     private var chooseButton: some View {

@@ -28,9 +28,7 @@ private final class DraggableAppIconNSView: NSView, NSDraggingSource {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override var mouseDownCanMoveWindow: Bool {
-        false
-    }
+    override var mouseDownCanMoveWindow: Bool { false }
 
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: .openHand)
@@ -94,9 +92,48 @@ private struct PermissionWindowBackground: NSViewRepresentable {
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
 
+private struct WelcomeFeatureRow: View {
+    let symbol: String
+    let tint: Color
+    let title: String
+    let detail: String
+    let highContrast: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(highContrast ? Color.primary.opacity(0.14) : tint.opacity(0.15))
+                Image(systemName: symbol)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(highContrast ? Color.primary : tint)
+            }
+            .frame(width: 30, height: 30)
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(highContrast ? Color.primary : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .multilineTextAlignment(.leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 @MainActor
 final class PermissionOnboardingViewModel: ObservableObject {
     @Published var isAuthorized: Bool = false
+    @Published var isCompanionWaiting: Bool = false
+    @Published var revealedFeatures: Bool = true
+    @Published var waitingPulse: Bool = false
+    var slowMotion: Bool = false
 
     let systemSettingsIcon: NSImage = {
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.systempreferences") {
@@ -110,30 +147,32 @@ final class PermissionOnboardingViewModel: ObservableObject {
     var onTryGestures: (() -> Void)?
 }
 
-/// 说明用途并提供手动拖入和稍后授权两条路径。
+/// 三态一体化欢迎与权限引导页：欢迎介绍（Hero 两幕动效 + 3 核心亮点）→ 伴随拖拽授权态 → 授权成功庆祝态
 struct PermissionSheetView: View {
-    static let size = CGSize(width: 408, height: 336)
-    private let iconSize: CGFloat = 76
+    static let size = CGSize(width: 456, height: 500)
+    static let companionSize = CGSize(width: 408, height: 336)
+    private let companionIconSize: CGFloat = 74
+
     @ObservedObject var viewModel: PermissionOnboardingViewModel
     @Environment(\.interfaceDisplay) private var display
     @Environment(\.controlActiveState) private var activeState
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ZStack {
             if viewModel.isAuthorized {
-                VStack(spacing: 12) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 44))
-                        .foregroundStyle(display.highContrast ? Color.primary : Color.green)
-                        .accessibilityHidden(true)
-                    Text(L10n.string("onboarding.authorized")).font(.title2.weight(.semibold))
-                }
+                authorizedView
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            } else if viewModel.isCompanionWaiting {
+                companionView
+                    .transition(.opacity)
             } else {
-                instructions
+                welcomeView
+                    .transition(.opacity)
             }
         }
-        .frame(width: Self.size.width)
-        .frame(minHeight: Self.size.height)
+        .frame(width: viewModel.isCompanionWaiting ? Self.companionSize.width : Self.size.width)
+        .frame(minHeight: viewModel.isCompanionWaiting ? Self.companionSize.height : Self.size.height)
         .background {
             if display.reduceTransparency {
                 Color(nsColor: .windowBackgroundColor)
@@ -143,19 +182,110 @@ struct PermissionSheetView: View {
                 PermissionWindowBackground()
             }
         }
-        .animation(display.reduceMotion ? nil : .easeInOut(duration: 0.16), value: viewModel.isAuthorized)
+        .animation(display.reduceMotion ? nil : .easeInOut(duration: 0.22), value: viewModel.isAuthorized)
+        .animation(display.reduceMotion ? nil : .easeInOut(duration: 0.22), value: viewModel.isCompanionWaiting)
     }
 
-    private var instructions: some View {
+    private var welcomeView: some View {
+        VStack(spacing: 0) {
+            TopSwitchWelcomeArtworkRepresentable(
+                reduceMotion: display.reduceMotion,
+                isDark: colorScheme == .dark,
+                isAuthorized: viewModel.isAuthorized,
+                slowMotion: viewModel.slowMotion,
+                onEntranceSettled: {
+                    if !viewModel.revealedFeatures {
+                        withAnimation(display.reduceMotion ? nil : .spring(response: 0.48, dampingFraction: 0.84)) {
+                            viewModel.revealedFeatures = true
+                        }
+                    }
+                }
+            )
+            .frame(width: TopSwitchWelcomeArtworkNSView.stageSize.width,
+                   height: TopSwitchWelcomeArtworkNSView.stageSize.height)
+            .help(L10n.string("onboarding.drag_help"))
+            .padding(.top, 14)
+
+            Text(L10n.string("onboarding.welcome.title"))
+                .font(.title2.weight(.bold))
+                .accessibilityAddTraits(.isHeader)
+                .accessibilitySortPriority(1)
+                .padding(.top, 4)
+
+            Text(L10n.string("onboarding.welcome.subtitle"))
+                .font(.callout)
+                .foregroundStyle(display.highContrast ? Color.primary : Color.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 5)
+                .padding(.horizontal, 12)
+
+            VStack(spacing: 12) {
+                WelcomeFeatureRow(
+                    symbol: "rectangle.split.3x1",
+                    tint: .blue,
+                    title: L10n.string("onboarding.feature1.title"),
+                    detail: L10n.string("onboarding.feature1.detail"),
+                    highContrast: display.highContrast
+                )
+                WelcomeFeatureRow(
+                    symbol: "square.stack.3d.up",
+                    tint: .indigo,
+                    title: L10n.string("onboarding.feature2.title"),
+                    detail: L10n.string("onboarding.feature2.detail"),
+                    highContrast: display.highContrast
+                )
+                WelcomeFeatureRow(
+                    symbol: "shield.lefthalf.filled",
+                    tint: .teal,
+                    title: L10n.string("onboarding.feature3.title"),
+                    detail: L10n.string("onboarding.feature3.detail"),
+                    highContrast: display.highContrast
+                )
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.primary.opacity(display.highContrast ? 0.08 : 0.045))
+            )
+            .padding(.top, 18)
+            .opacity(viewModel.revealedFeatures ? 1 : 0)
+            .offset(y: viewModel.revealedFeatures ? 0 : 12)
+
+            HStack(spacing: 10) {
+                Button(L10n.string("action.later")) { viewModel.onDismiss?() }
+                    .keyboardShortcut(.cancelAction)
+                openSettingsButton(title: L10n.string("onboarding.open_settings"))
+            }
+            .controlSize(.large)
+            .padding(.top, 18)
+
+            Button(L10n.string("onboarding.try")) { viewModel.onTryGestures?() }
+                .buttonStyle(.link)
+                .font(.callout)
+                .padding(.top, 10)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 28)
+        .padding(.bottom, 20)
+    }
+
+    private var companionView: some View {
         VStack(spacing: 0) {
             HStack(spacing: 16) {
-                DraggableAppBundleIconView(size: iconSize)
-                    .frame(width: iconSize, height: iconSize)
+                DraggableAppBundleIconView(size: companionIconSize)
+                    .frame(width: companionIconSize, height: companionIconSize)
                     .help(L10n.string("onboarding.drag_help"))
 
                 Image(systemName: "arrow.right")
-                    .font(.title3.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(display.highContrast ? Color.primary : Color.accentColor)
+                    .offset(x: viewModel.waitingPulse && !display.reduceMotion ? 3 : -2)
+                    .animation(
+                        display.reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true),
+                        value: viewModel.waitingPulse
+                    )
                     .accessibilityHidden(true)
 
                 Image(nsImage: viewModel.systemSettingsIcon)
@@ -163,38 +293,82 @@ struct PermissionSheetView: View {
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fit)
                     .accessibilityLabel(L10n.string("onboarding.system_settings_a11y"))
-                    .frame(width: iconSize, height: iconSize)
+                    .frame(width: companionIconSize, height: companionIconSize)
             }
             .padding(.bottom, 10)
 
             Text(L10n.string("onboarding.title"))
-                .font(.title2.weight(.semibold))
+                .font(.title3.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
-                .accessibilitySortPriority(1)
-            Text(L10n.string("onboarding.purpose"))
-                .font(.body)
-                .padding(.top, 8)
+
             Text(authorizationSteps)
                 .font(.callout)
                 .foregroundStyle(display.highContrast ? Color.primary : Color.secondary)
-                .padding(.top, 6)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color.accentColor)
+                    .frame(width: 7, height: 7)
+                    .opacity(viewModel.waitingPulse && !display.reduceMotion ? 0.35 : 1.0)
+                    .animation(
+                        display.reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true),
+                        value: viewModel.waitingPulse
+                    )
+                Text(L10n.string("onboarding.waiting"))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(display.highContrast ? Color.primary : Color.secondary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(Color.primary.opacity(0.06)))
+            .padding(.top, 12)
+
             HStack(spacing: 10) {
                 Button(L10n.string("action.later")) { viewModel.onDismiss?() }
                     .keyboardShortcut(.cancelAction)
-                openSettingsButton
+                openSettingsButton(title: L10n.string("onboarding.reopen_settings"))
             }
             .controlSize(.large)
-            .padding(.top, 18)
-            Button(L10n.string("onboarding.try")) { viewModel.onTryGestures?() }
-                .buttonStyle(.link)
-                .font(.callout)
-                .padding(.top, 12)
+            .padding(.top, 16)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 26)
+        .padding(.top, 26)
+        .padding(.bottom, 20)
+        .onAppear { viewModel.waitingPulse = true }
+        .onDisappear { viewModel.waitingPulse = false }
+    }
+
+    private var authorizedView: some View {
+        VStack(spacing: 12) {
+            TopSwitchWelcomeArtworkRepresentable(
+                reduceMotion: display.reduceMotion,
+                isDark: colorScheme == .dark,
+                isAuthorized: true,
+                slowMotion: false,
+                onEntranceSettled: {}
+            )
+            .frame(width: TopSwitchWelcomeArtworkNSView.stageSize.width,
+                   height: TopSwitchWelcomeArtworkNSView.stageSize.height)
+
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(display.highContrast ? Color.primary : Color.green)
+                    .accessibilityHidden(true)
+                Text(L10n.string("onboarding.authorized"))
+                    .font(.title2.weight(.semibold))
+            }
+
+            Text(L10n.string("onboarding.authorized.detail"))
+                .font(.callout)
+                .foregroundStyle(display.highContrast ? Color.primary : Color.secondary)
+                .multilineTextAlignment(.center)
+        }
         .padding(.horizontal, 28)
-        .padding(.top, 28)
-        .padding(.bottom, 16)
     }
 
     // macOS 27 renamed the Accessibility pane without changing its deep link.
@@ -203,8 +377,8 @@ struct PermissionSheetView: View {
         return L10n.string("onboarding.steps")
     }
 
-    @ViewBuilder private var openSettingsButton: some View {
-        let button = Button(L10n.string("onboarding.open_settings")) { viewModel.onOpenSystemSettings?() }
+    @ViewBuilder private func openSettingsButton(title: String) -> some View {
+        let button = Button(title) { viewModel.onOpenSystemSettings?() }
             .keyboardShortcut(.defaultAction)
         #if compiler(>=6.2)
         // When System Settings takes focus the guide stays visible beside it.
@@ -224,6 +398,7 @@ struct PermissionSheetView: View {
 @MainActor
 final class PermissionOnboardingController: NSObject, NSWindowDelegate {
     private let viewModel = PermissionOnboardingViewModel()
+    private let celebrationOverlay = WelcomeCelebrationOverlay()
     private var permissionWindow: NSWindow?
     private var autoCloseWorkItem: DispatchWorkItem?
 
@@ -234,6 +409,9 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
 
     override init() {
         super.init()
+        #if DEBUG
+        viewModel.slowMotion = CommandLine.arguments.contains("--slow-motion")
+        #endif
         viewModel.onOpenSystemSettings = { [weak self] in
             self?.openSystemSettingsAndDock()
         }
@@ -253,17 +431,25 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
 
     func showWelcome() {
         autoCloseWorkItem?.cancel()
-        if EventTapService.isAccessibilityTrusted() {
+        celebrationOverlay.stop()
+        #if DEBUG
+        let previewMode = CommandLine.arguments.contains("--preview-welcome")
+        #else
+        let previewMode = false
+        #endif
+        if !previewMode && EventTapService.isAccessibilityTrusted() {
             closeAll()
             onCompletedAuthorization?()
             onDidClose?()
             return
         }
         viewModel.isAuthorized = false
+        viewModel.isCompanionWaiting = false
 
         ensureWindow()
         guard let window = permissionWindow else { return }
         window.level = .normal
+        resizeWindow(to: PermissionSheetView.size, animate: false)
         if !isShowingAnyUI { window.center() }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
@@ -273,11 +459,15 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
     func handleAuthorizationGranted() {
         guard !viewModel.isAuthorized else { return }
         viewModel.isAuthorized = true
+        viewModel.isCompanionWaiting = false
 
         guard isShowingAnyUI else {
             closeAll()
             onDidClose?()
             return
+        }
+        if permissionWindow?.isVisible == true {
+            celebrationOverlay.celebrate()
         }
         // 成功状态会自动关闭，主动通知 VoiceOver，以免错过短暂的文字反馈。
         NSAccessibility.post(
@@ -305,25 +495,28 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
             self.onDidClose?()
         }
         autoCloseWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.85, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.05, execute: work)
     }
 
     func handleAuthorizationRevoked() {
         guard viewModel.isAuthorized else { return }
         autoCloseWorkItem?.cancel()
         autoCloseWorkItem = nil
+        celebrationOverlay.stop()
         viewModel.isAuthorized = false
     }
 
     func closeAll() {
         autoCloseWorkItem?.cancel()
         autoCloseWorkItem = nil
+        celebrationOverlay.stop()
         releaseWindow()
     }
 
     func windowWillClose(_ notification: Notification) {
         autoCloseWorkItem?.cancel()
         autoCloseWorkItem = nil
+        celebrationOverlay.stop()
         permissionWindow?.contentViewController = nil
         permissionWindow?.delegate = nil
         permissionWindow = nil
@@ -337,6 +530,19 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
         window.contentViewController = nil
         window.close()
         permissionWindow = nil
+    }
+
+    private func resizeWindow(to contentSize: NSSize, animate: Bool) {
+        guard let window = permissionWindow else { return }
+        let targetFrame = window.frameRect(forContentRect: NSRect(origin: .zero, size: contentSize))
+        let current = window.frame
+        let next = NSRect(
+            x: round(current.midX - targetFrame.width / 2),
+            y: round(current.maxY - targetFrame.height),
+            width: targetFrame.width,
+            height: targetFrame.height
+        )
+        window.setFrame(next, display: true, animate: animate && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
 
     private func ensureWindow() {
@@ -357,7 +563,7 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden = true
         window.contentViewController = hosting
-        window.setContentSize(hosting.view.fittingSize)
+        window.setContentSize(PermissionSheetView.size)
         self.permissionWindow = window
     }
 
@@ -366,6 +572,8 @@ final class PermissionOnboardingController: NSObject, NSWindowDelegate {
             handleAuthorizationGranted()
             return
         }
+        viewModel.isCompanionWaiting = true
+        resizeWindow(to: PermissionSheetView.companionSize, animate: isShowingAnyUI)
         permissionWindow?.level = .normal
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"),
               NSWorkspace.shared.open(url) else {

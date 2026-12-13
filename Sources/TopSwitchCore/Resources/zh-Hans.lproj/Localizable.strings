@@ -214,6 +214,17 @@
 "onboarding.drag_help" = "将 TopSwitch 图标拖入系统设置中打开的权限列表";
 "onboarding.title" = "为 TopSwitch 开启辅助功能权限";
 "onboarding.open_settings" = "打开系统设置";
+"onboarding.welcome.title" = "欢迎使用 TopSwitch";
+"onboarding.welcome.subtitle" = "把指针推到屏幕顶部菜单栏，滚轮一拨就能顺手切换桌面与应用。";
+"onboarding.feature1.title" = "菜单栏直接滚动切桌面";
+"onboarding.feature1.detail" = "把平时闲着的顶部菜单栏变成顺手的切换区，鼠标滚轮与触控板双指均支持。";
+"onboarding.feature2.title" = "按住 Option 滚动切应用";
+"onboarding.feature2.detail" = "直接呼出原生 ⌘Tab 切换栏，滚轮挑选、松键确认，单手操作行云流水。";
+"onboarding.feature3.title" = "窗内起滑绝不误触";
+"onboarding.feature3.detail" = "从窗口内起手的滚动即使飘入顶部菜单栏也绝不截断，只响应菜单栏起手手势。";
+"onboarding.waiting" = "正在等待系统授权…";
+"onboarding.authorized.detail" = "一切就绪，TopSwitch 已在顶部菜单栏运行。";
+"onboarding.reopen_settings" = "再次打开系统设置";
 
 /* 服务状态、授权与设置恢复 */
 "status.conflict" = "触发键冲突";
@@ -250,6 +261,19 @@
 "pause.excluded" = "在 %@ 中暂停切换";
 "pause.manage" = "管理例外";
 "tab.checks" = "切换检查";
+"tab.switching" = "切换行为";
+"direction.more_axes" = "更多方向选项";
+"direction.more_axes.button" = "细分轴向…";
+"direction.more_axes.help" = "单独设置鼠标水平滚动与触控板滑动方向";
+"general.diagnostics.title" = "桌面与快捷键诊断";
+"general.diagnostics.action" = "打开切换检查…";
+"checks.back" = "返回通用";
+"menu.diagnostics" = "切换检查…";
+"menu.copy_diagnostics" = "复制诊断摘要";
+"exclusions.mode.title" = "白名单模式";
+"exclusions.mode.subtitle" = "开启后仅在下方列表中生效；关闭时表示在列表中自动暂停。";
+"exclusions.drop_hint" = "也可以直接把 .app 应用拖入此处添加。";
+"pause.not_allowlisted" = "未在白名单内（%@）";
 "onboarding.try" = "无需授权，先试试手势";
 "checks.add_space" = "如何添加桌面";
 "checks.left_only" = "仅可向左";

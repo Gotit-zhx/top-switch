@@ -66,8 +66,9 @@ final class SettingsToolbar: NSObject, NSToolbarDelegate {
     }
 
     private func select(_ tab: SettingsTab) {
-        toolbar.selectedItemIdentifier = .init(tab.rawValue)
-        window?.title = tab.title
+        let toolbarTab = tab.toolbarRepresentative
+        toolbar.selectedItemIdentifier = .init(toolbarTab.rawValue)
+        window?.title = tab == .spaces ? L10n.string("tab.switching") : tab.title
     }
 
     @objc private func openPane(_ sender: NSToolbarItem) {
@@ -77,7 +78,7 @@ final class SettingsToolbar: NSObject, NSToolbarDelegate {
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        SettingsTab.allCases.map { .init($0.rawValue) }
+        SettingsTab.toolbarTabs.map { .init($0.rawValue) }
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {

@@ -18,8 +18,20 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         }
     }
 
+    /// 精简后的 6 个顶部主工具栏 Tab（桌面切换与应用切换合并于切换行为，切换检查收纳进诊断入口与 Option 菜单）
+    static let toolbarTabs: [SettingsTab] = [.general, .spaces, .sensitivity, .shortcuts, .exclusions, .about]
+
+    var toolbarRepresentative: SettingsTab {
+        switch self {
+        case .appSwitch: return .spaces
+        case .checks: return .general
+        default: return self
+        }
+    }
+
     var toolbarTitle: String {
         switch self {
+        case .spaces: return L10n.string("tab.switching")
         case .general, .sensitivity, .exclusions: return L10n.string("toolbar." + rawValue)
         default: return title
         }
@@ -60,6 +72,8 @@ final class SettingsNavigationState: ObservableObject {
         }
     }
     @Published var pendingReset: ResetScope?
+    @Published var showingSpacesAxesPopover = false
+    @Published var showingAppsAxesPopover = false
 
     struct Sensitivity: Equatable {
         let threshold: Double
@@ -94,11 +108,12 @@ extension TopSwitchSettings {
 
 /// AppKit hosts the pane selector and title. Forms inherit the window’s appearance.
 struct SettingsWindowView: View {
-    static let defaultSize = CGSize(width: 680, height: 460)
-    static let minimumSize = CGSize(width: 680, height: 392)
+    static let defaultSize = CGSize(width: 600, height: 470)
+    static let minimumSize = CGSize(width: 580, height: 392)
     static func preferredSize(for tab: SettingsTab) -> CGSize {
         switch tab {
-        case .general, .about: return minimumSize
+        case .general, .about: return CGSize(width: defaultSize.width, height: 420)
+        case .spaces, .appSwitch: return CGSize(width: defaultSize.width, height: 492)
         case .sensitivity: return CGSize(width: defaultSize.width, height: 500)
         case .shortcuts: return CGSize(width: defaultSize.width, height: 560)
         default: return defaultSize
@@ -149,10 +164,8 @@ struct SettingsWindowView: View {
         VStack(spacing: 0) {
             Form {
                 switch navigation.selectedTab {
-                case .spaces:
-                    switchingSections(apps: false)
-                case .appSwitch:
-                    switchingSections(apps: true)
+                case .spaces, .appSwitch:
+                    unifiedSwitchingSections
                 case .sensitivity:
                     sensitivitySection
                     GesturePreviewSection(settings: settings)
@@ -222,6 +235,84 @@ struct SettingsWindowView: View {
         let modifier = apps ? settings.appSwitchModifier : settings.spaceSwitchModifier
         let key = apps ? "shortcuts.app_trigger.subtitle" : "shortcuts.space_trigger.subtitle"
         return modifier.isEmpty ? L10n.string(key + ".direct") : L10n.format(key + ".modifier", modifier.displayName)
+    }
+
+    /// 合并后的「切换行为」视图：主页面保留桌面/应用开关与高频垂直反转，低频水平/触控板细分轴向收进二级详情 Popover（参考 Mos）
+    @ViewBuilder
+    private var unifiedSwitchingSections: some View {
+        compactSwitchingCard(apps: false, showAxesPopover: $navigation.showingSpacesAxesPopover)
+        compactSwitchingCard(apps: true, showAxesPopover: $navigation.showingAppsAxesPopover)
+    }
+
+    @ViewBuilder
+    private func compactSwitchingCard(apps: Bool, showAxesPopover: Binding<Bool>) -> some View {
+        let enabled = apps ? $settings.optionScrollSwitchesApps : $settings.enableSpaceSwitching
+        let conflict = apps ? settings.appActivationConflict : settings.spaceActivationConflict
+        let prefix = apps ? "apps" : "spaces"
+        Section {
+            settingsToggleRow(
+                symbol: apps ? SettingsTab.appSwitch.symbol : SettingsTab.spaces.symbol,
+                title: L10n.string(prefix + ".enable.title"),
+                subtitle: conflict?.message ?? triggerSummary(apps: apps),
+                subtitleIsError: conflict != nil,
+                link: conflict == nil ? nil : editShortcutsLink,
+                disableToggle: !enabled.wrappedValue && conflict != nil,
+                isOn: enabled
+            )
+
+            Group {
+                directionRow(apps: apps, wheel: true, vertical: true,
+                             inverted: apps ? $settings.invertAppSwitchWheelVertical : $settings.invertWheelVertical)
+
+                HStack(spacing: 10) {
+                    SettingsRowIcon(symbol: "slider.horizontal.below.rectangle")
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(L10n.string("direction.more_axes"))
+                        Text(L10n.string("direction.more_axes.help"))
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    Button(L10n.string("direction.more_axes.button")) {
+                        showAxesPopover.wrappedValue.toggle()
+                    }
+                    .controlSize(.small)
+                    .popover(isPresented: showAxesPopover, arrowEdge: .trailing) {
+                        axesDetailPopover(apps: apps)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .disabled(!enabled.wrappedValue)
+        } footer: {
+            if apps && conflict == nil {
+                Button(editShortcutsLink.title, action: editShortcutsLink.action)
+                    .buttonStyle(.link)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+
+    private func axesDetailPopover(apps: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(L10n.string("direction.column.mouse"), systemImage: "computermouse")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            directionRow(apps: apps, wheel: true, vertical: false,
+                         inverted: apps ? $settings.invertAppSwitchWheelHorizontal : $settings.invertWheelHorizontal)
+
+            Divider()
+
+            Label(L10n.string("direction.column.trackpad"), systemImage: "hand.draw")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            directionRow(apps: apps, wheel: false, vertical: true,
+                         inverted: apps ? $settings.invertAppSwitchSwipeVertical : $settings.invertSwipeVertical)
+            directionRow(apps: apps, wheel: false, vertical: false,
+                         inverted: apps ? $settings.invertAppSwitchSwipeHorizontal : $settings.invertSwipeHorizontal)
+        }
+        .padding(16)
+        .frame(width: 460)
     }
 
     @ViewBuilder
@@ -353,6 +444,10 @@ struct SettingsWindowView: View {
                     Spacer()
                     Text("\(Int(round(settings.swipeThresholdPt))) pt")
                         .monospacedDigit().foregroundStyle(.secondary)
+                        .frame(minWidth: 44, alignment: .trailing)
+                    Stepper("", value: thresholdBinding, in: RecognizerConfig.swipeThresholdRange, step: 1)
+                        .labelsHidden()
+                        .controlSize(.small)
                 }
 
                 VStack(spacing: 2) {
@@ -380,6 +475,10 @@ struct SettingsWindowView: View {
                     Spacer()
                     Text("\(Int(round(settings.wheelCooldownSeconds * 1000))) ms")
                         .monospacedDigit().foregroundStyle(.secondary)
+                        .frame(minWidth: 52, alignment: .trailing)
+                    Stepper("", value: cooldownMillisecondsBinding, in: 100...600, step: 10)
+                        .labelsHidden()
+                        .controlSize(.small)
                 }
 
                 VStack(spacing: 2) {
@@ -764,6 +863,19 @@ struct SettingsWindowView: View {
                 hint: L10n.string("general.show_dock.subtitle"),
                 isOn: $settings.showInDock
             )
+        }
+        Section {
+            HStack(spacing: 10) {
+                SettingsRowIcon(symbol: SettingsTab.checks.symbol)
+                Text(L10n.string("general.diagnostics.title"))
+                Spacer(minLength: 10)
+                Button(L10n.string("general.diagnostics.action")) {
+                    appState.refreshDisplays()
+                    navigation.selectedTab = .checks
+                }
+                .controlSize(.small)
+            }
+            .padding(.vertical, 2)
         }
     }
 

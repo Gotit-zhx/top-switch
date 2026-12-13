@@ -74,13 +74,29 @@ public enum MenuBarHitTester {
         }
     }
 
-    /// 判断 Quartz 全局坐标点是否位于任意显示器的顶部菜单栏内
+    /// 判断 Quartz 全局坐标点是否位于任意显示器的顶部菜单栏内（纯索引循环，零闭包/零堆分配）
+    @inline(__always)
     public static func isPointInMenuBar(_ point: CGPoint, regions: [ScreenMenuBarRegion]) -> Bool {
+        let count = regions.count
         // 相邻屏以半开区间确定光标归属，不能让另一块屏的边角容差覆盖当前屏正文。
-        if regions.count > 1, let owner = regions.first(where: { $0.screenQuartzRect?.contains(point) == true }) {
-            return owner.contains(quartzPoint: point)
+        if count > 1 {
+            var index = 0
+            while index < count {
+                let region = regions[index]
+                if let bounds = region.screenQuartzRect, bounds.contains(point) {
+                    return region.contains(quartzPoint: point)
+                }
+                index &+= 1
+            }
         }
-        return regions.contains { $0.contains(quartzPoint: point) }
+        var index = 0
+        while index < count {
+            if regions[index].contains(quartzPoint: point) {
+                return true
+            }
+            index &+= 1
+        }
+        return false
     }
 
     /// 在主线程读取当前系统所有显示器的菜单栏区域

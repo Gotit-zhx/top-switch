@@ -190,7 +190,7 @@ func runAccessibilityScenarios(_ check: (String, Bool) -> Void) {
             $0.name == L10n.string("sensitivity.consume.title") && !$0.value.isEmpty
         })
         let labelled = withExtendedLifetime(toolbar) {
-            SettingsTab.allCases.allSatisfy { tab in
+            SettingsTab.toolbarTabs.allSatisfy { tab in
                 window.toolbar?.items.contains {
                     $0.itemIdentifier.rawValue == tab.rawValue && $0.label == tab.toolbarTitle &&
                     $0.image?.accessibilityDescription == tab.title && $0.toolTip == tab.title

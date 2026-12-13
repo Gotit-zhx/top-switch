@@ -1,4 +1,4 @@
-.PHONY: build test test-experience test-endurance run install release clean
+.PHONY: build test lint-hot-path bench-core test-experience test-endurance run install release clean
 
 SWIFT_MODULE_CACHE := $(CURDIR)/.build/swift-module-cache
 CLANG_MODULE_CACHE := $(CURDIR)/.build/clang-cache
@@ -7,7 +7,13 @@ LSREGISTER := /System/Library/Frameworks/CoreServices.framework/Frameworks/Launc
 build:
 	@./scripts/build_app.sh
 
-test:
+lint-hot-path:
+	@./scripts/lint_hot_path.sh
+
+bench-core:
+	@./scripts/bench_core.sh
+
+test: lint-hot-path
 	@mkdir -p "$(SWIFT_MODULE_CACHE)" "$(CLANG_MODULE_CACHE)"
 	@CLANG_MODULE_CACHE_PATH="$(CLANG_MODULE_CACHE)" \
 	swift run --disable-sandbox --scratch-path .build \

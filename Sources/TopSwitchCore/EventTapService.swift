@@ -3,6 +3,53 @@ import ApplicationServices
 import CoreGraphics
 import Darwin
 import Foundation
+import os
+
+/// 轻量级非公平自旋互斥锁封装（较 NSLock 少一次 ObjC 分发，适合 EventTap 热路径）
+private final class UnfairLock {
+    private var raw = os_unfair_lock_s()
+
+    @inline(__always)
+    func lock() {
+        os_unfair_lock_lock(&raw)
+    }
+
+    @inline(__always)
+    func unlock() {
+        os_unfair_lock_unlock(&raw)
+    }
+
+    @inline(__always)
+    func withLock<T>(_ body: () -> T) -> T {
+        lock()
+        defer { unlock() }
+        return body()
+    }
+}
+
+/// EventTap 自动重拉起熔断器（参考 Mos Interceptor 防自锁设计：窗口期内连续超时重启超限即冷却）
+public struct TapAutoRestartThrottle: Equatable, Sendable {
+    public let windowSeconds: TimeInterval
+    public let maxRestarts: Int
+    private var timestamps: [TimeInterval] = []
+
+    public init(windowSeconds: TimeInterval = 60.0, maxRestarts: Int = 3) {
+        self.windowSeconds = windowSeconds
+        self.maxRestarts = maxRestarts
+    }
+
+    public mutating func shouldAllowRestart(at now: TimeInterval) -> Bool {
+        let cutoff = now - windowSeconds
+        timestamps.removeAll { $0 <= cutoff }
+        guard timestamps.count < maxRestarts else { return false }
+        timestamps.append(now)
+        return true
+    }
+
+    public mutating func reset() {
+        timestamps.removeAll(keepingCapacity: true)
+    }
+}
 
 /// 全局监听与练习区均以接收滚动时的单调时钟计时，单位为秒。
 @inline(__always)
@@ -100,7 +147,7 @@ public final class EventTapService {
     private let settings: TopSwitchSettings
     private let spaceSwitcher: SpaceSwitching
     private let appSwitcher: AppSwitching
-    private let stateLock = NSLock()
+    private let stateLock = UnfairLock()
     private let tapLifecycleLock = NSLock()
     private let recognizer = ScrollGestureRecognizer()
     private var menuBarRegions: [ScreenMenuBarRegion] = []
@@ -139,6 +186,8 @@ public final class EventTapService {
     private var primaryIsHidTap: Bool = false
     private var primaryRecoveryFailed = false
     private var fallbackRecoveryFailed = false
+    private var primaryAutoRestartThrottle = TapAutoRestartThrottle()
+    private var fallbackAutoRestartThrottle = TapAutoRestartThrottle()
     private var sessionScrollTap: CFMachPort?
     private var sessionScrollRunLoopSource: CFRunLoopSource?
     private var appSwitchInteractionTap: CFMachPort?
@@ -667,6 +716,8 @@ public final class EventTapService {
         primaryIsHidTap = false
         primaryRecoveryFailed = false
         fallbackRecoveryFailed = false
+        primaryAutoRestartThrottle.reset()
+        fallbackAutoRestartThrottle.reset()
         setTapActive(false)
     }
 
@@ -818,7 +869,11 @@ public final class EventTapService {
             return false
         }
         primaryRecoveryFailed = false
-        if let fallback = sessionScrollTap { fallbackRecoveryFailed = !enable(fallback) }
+        primaryAutoRestartThrottle.reset()
+        if let fallback = sessionScrollTap {
+            fallbackRecoveryFailed = !enable(fallback)
+            if !fallbackRecoveryFailed { fallbackAutoRestartThrottle.reset() }
+        }
         return true
     }
 
@@ -827,6 +882,20 @@ public final class EventTapService {
               !isPaused(), !CGEvent.tapIsEnabled(tap: tap),
               !(primary ? primaryRecoveryFailed : fallbackRecoveryFailed),
               settings.configSnapshot().isEnabled else { return }
+        let now = monotonicUptimeSeconds()
+        let allowed = primary
+            ? primaryAutoRestartThrottle.shouldAllowRestart(at: now)
+            : fallbackAutoRestartThrottle.shouldAllowRestart(at: now)
+        guard allowed else {
+            if primary {
+                invalidateInput()
+                syncInteractionTap()
+                primaryRecoveryFailed = true
+            } else {
+                fallbackRecoveryFailed = true
+            }
+            return
+        }
         if primary {
             invalidateInput()
             syncInteractionTap()
@@ -906,9 +975,16 @@ public final class EventTapService {
 
     private func hasSeenHidScrollTimestamp(_ timestamp: CGEventTimestamp) -> Bool {
         stateLock.withLock {
-            // 通常紧跟同一帧的 HID 回调。乱序到达时仍检查完整的 64 帧。
-            let last = recentHidTimestampWriteIndex == 0 ? recentHidScrollTimestamps.count - 1 : recentHidTimestampWriteIndex - 1
-            return recentHidScrollTimestamps[last] == timestamp || recentHidScrollTimestamps.contains(timestamp)
+            // 从最近写入位置逆向检查，同帧通常第 1 次即命中；遇到空槽（0）提前终止，零闭包开销。
+            let count = recentHidScrollTimestamps.count
+            var index = recentHidTimestampWriteIndex == 0 ? count - 1 : recentHidTimestampWriteIndex - 1
+            for _ in 0..<count {
+                let value = recentHidScrollTimestamps[index]
+                if value == timestamp { return true }
+                if value == 0 { return false }
+                index = index == 0 ? count - 1 : index - 1
+            }
+            return false
         }
     }
 

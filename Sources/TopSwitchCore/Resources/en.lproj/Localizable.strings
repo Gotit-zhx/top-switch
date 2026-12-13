@@ -214,6 +214,17 @@
 "onboarding.drag_help" = "Drag TopSwitch into the permission list in System Settings";
 "onboarding.title" = "Enable Accessibility for TopSwitch";
 "onboarding.open_settings" = "Open System Settings";
+"onboarding.welcome.title" = "Welcome to TopSwitch";
+"onboarding.welcome.subtitle" = "Push your pointer to the menu bar and scroll to switch Spaces or apps effortlessly.";
+"onboarding.feature1.title" = "Scroll the Menu Bar to Switch Spaces";
+"onboarding.feature1.detail" = "Turn the idle top edge into a fast Space switcher with your mouse wheel or trackpad.";
+"onboarding.feature2.title" = "Hold Option to Scrub Apps";
+"onboarding.feature2.detail" = "Summon the native ⌘Tab switcher right from the menu bar, scroll to pick, and release to switch.";
+"onboarding.feature3.title" = "Smart Zone Protection";
+"onboarding.feature3.detail" = "Scrolls started inside a window stay inside that window—never accidentally switching desktops.";
+"onboarding.waiting" = "Waiting for Accessibility access…";
+"onboarding.authorized.detail" = "All set — TopSwitch is ready in your menu bar.";
+"onboarding.reopen_settings" = "Open System Settings Again";
 
 /* Service, permissions and recovery */
 "status.conflict" = "Shortcut Conflict";
@@ -250,6 +261,19 @@
 "pause.excluded" = "Paused in %@";
 "pause.manage" = "Manage";
 "tab.checks" = "Diagnostics";
+"tab.switching" = "Switching";
+"direction.more_axes" = "More Directions";
+"direction.more_axes.button" = "Configure…";
+"direction.more_axes.help" = "Configure horizontal wheel and trackpad directions";
+"general.diagnostics.title" = "Space & Shortcut Diagnostics";
+"general.diagnostics.action" = "Run Diagnostics…";
+"checks.back" = "Back to General";
+"menu.diagnostics" = "Diagnostics…";
+"menu.copy_diagnostics" = "Copy Diagnostic Summary";
+"exclusions.mode.title" = "Allowlist Mode";
+"exclusions.mode.subtitle" = "Only enable TopSwitch in the apps listed below (off = pause in listed apps).";
+"exclusions.drop_hint" = "You can also drag .app icons directly here.";
+"pause.not_allowlisted" = "Paused outside allowlist (%@)";
 "onboarding.try" = "Try gestures without granting access";
 "checks.add_space" = "How to Add a Space";
 "checks.left_only" = "Left only";

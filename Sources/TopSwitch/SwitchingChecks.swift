@@ -59,7 +59,13 @@ struct SwitchingChecks: View {
     var body: some View {
         Section {
             HStack(spacing: 10) {
-                SettingsRowIcon(symbol: SettingsTab.checks.symbol)
+                Button {
+                    state.navigation.selectedTab = .general
+                } label: {
+                    Label(L10n.string("checks.back"), systemImage: "chevron.backward")
+                }
+                .controlSize(.small)
+                .fixedSize()
                 Text(L10n.string("checks.read_only"))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)

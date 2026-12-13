@@ -175,6 +175,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         deferredLaunch = false
         let trusted = isAccessibilityTrusted
         let requestedSettings = CommandLine.arguments.contains("--open-settings")
+        #if DEBUG
+        if CommandLine.arguments.contains("--preview-welcome") {
+            showPermissionOnboarding()
+            return
+        }
+        #endif
         if !trusted {
             pendingOpenSettingsAfterAuth = requestedSettings
             showPermissionOnboarding()
@@ -542,17 +548,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
 
     private func makePopover() -> NSPopover {
-        let (state, loginManager) = ensureUIContext()
+        let (state, _) = ensureUIContext()
         let pop = NSPopover()
         pop.behavior = .transient
         pop.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         pop.delegate = self
-        pop.contentViewController = NSHostingController(
-            rootView: SettingsPopoverView(
-                appState: state,
-                settings: settings,
-                launchAtLogin: loginManager
-            )
+        pop.contentViewController = StatusPopoverViewController(
+            appState: state,
+            settings: settings
         )
         return pop
     }
@@ -932,7 +935,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             return
         }
 
-        if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
+        if event.modifierFlags.contains(.option) {
+            closeAndReleasePopover()
+            showDiagnosticsMenu()
+        } else if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
             closeAndReleasePopover()
             showContextMenu()
         } else {
@@ -1023,6 +1029,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         command(L10n.string("menu.about"), SettingsTab.about.symbol, #selector(menuOpenAbout))
         command(L10n.string("action.quit_app"), "power", #selector(menuQuit), key: "q")
         return menu
+    }
+
+    private func showDiagnosticsMenu() {
+        guard let item = statusItem, let button = item.button else { return }
+        pollAccessibilityStatus()
+        let menu = NSMenu()
+        func add(_ title: String, _ symbol: String, _ action: Selector) {
+            let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
+            entry.target = self
+            entry.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        }
+        add(L10n.string("menu.diagnostics"), SettingsTab.checks.symbol, #selector(menuOpenDiagnostics))
+        add(L10n.string("menu.copy_diagnostics"), "doc.on.doc", #selector(menuCopyDiagnostics))
+        menu.addItem(.separator())
+        add(L10n.string("menu.settings"), "gearshape", #selector(menuOpenSettingsWindow))
+        add(L10n.string("action.quit_app"), "power", #selector(menuQuit))
+        item.menu = menu
+        button.performClick(nil)
+        item.menu = nil
+    }
+
+    @objc private func menuOpenDiagnostics() {
+        showSettingsWindow(tab: .checks)
+    }
+
+    @objc private func menuCopyDiagnostics() {
+        let config = settings.configSnapshot()
+        let taps = EventTapOrderInspector.evaluate(taps: EventTapOrderInspector.currentSystemTaps(), ownPID: getpid())
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+        let lines = [
+            "TopSwitch \(version) · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
+            "AccessibilityTrusted: \(isAccessibilityTrusted), EventTapRunning: \(isEventTapRunning), TapOrder: \(taps)",
+            "Enabled: \(config.isEnabled), Spaces: \(config.enableSpaceSwitching), Apps: \(config.optionScrollSwitchesApps)",
+            "Threshold: \(Int(config.swipeThresholdPt))pt, Cooldown: \(Int(config.wheelCooldownSeconds * 1000))ms",
+            "Exclusions: \(session.exclusions.applications.count) (allowlist=\(session.exclusions.isAllowlistMode))",
+            "Screens: \(NSScreen.screens.count)"
+        ]
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
     }
 
     @objc private func menuRetry() {

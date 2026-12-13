@@ -72,13 +72,14 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
     let toolbar = window.toolbar!
     check("H01 独立设置工具栏显示图文且布局固定", window.toolbarStyle == .preference &&
           toolbar.displayMode == .iconAndLabel && !toolbar.allowsUserCustomization &&
-          toolbar.items.map { $0.itemIdentifier.rawValue } == SettingsTab.allCases.map(\.rawValue))
+          toolbar.items.map { $0.itemIdentifier.rawValue } == SettingsTab.toolbarTabs.map(\.rawValue))
     func selected(_ tab: SettingsTab) -> Bool {
-        state.navigation.selectedTab == tab && toolbar.selectedItemIdentifier?.rawValue == tab.rawValue &&
-        window.title == tab.title
+        let expectedTitle = tab == .spaces ? L10n.string("tab.switching") : tab.title
+        return state.navigation.selectedTab == tab && toolbar.selectedItemIdentifier?.rawValue == tab.toolbarRepresentative.rawValue &&
+        window.title == expectedTitle
     }
     check("H02 初次打开默认选中桌面切换", selected(.spaces))
-    let works = zip(SettingsTab.allCases, toolbar.items).allSatisfy { tab, item in
+    let works = zip(SettingsTab.toolbarTabs, toolbar.items).allSatisfy { tab, item in
         guard let action = item.action, item.isEnabled, item.image != nil else { return false }
         return NSApp.sendAction(action, to: controller, from: item) && selected(tab)
     }
@@ -92,7 +93,7 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
     settings.appLanguage = "en"
     controller.refreshLanguage()
     check("H05 原窗口切换语言后保留选中项并更新标题、图标和说明", selected(.sensitivity) && oldTitle != window.title &&
-          zip(SettingsTab.allCases, toolbar.items).allSatisfy { tab, item in
+          zip(SettingsTab.toolbarTabs, toolbar.items).allSatisfy { tab, item in
               item.label == tab.toolbarTitle && item.toolTip == tab.title && item.image?.accessibilityDescription == tab.title
           })
     let icons = StatusItemIcon.allCases
@@ -189,7 +190,8 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
     check("H24 菜单栏卡片与权限引导使用系列统一宽度", ["zh-Hans", "en"].allSatisfy { language in
         settings.appLanguage = language
         let sheet = NSHostingView(rootView: PermissionSheetView(viewModel: permission)).fittingSize
-        return sheet.width == 408 && sheet.height >= 336 && NSHostingView(rootView: card).fittingSize.width == 320
+        return sheet.width == PermissionSheetView.size.width && sheet.height >= PermissionSheetView.size.height &&
+            NSHostingView(rootView: card).fittingSize.width == 320
     })
 
     window.contentViewController = nil

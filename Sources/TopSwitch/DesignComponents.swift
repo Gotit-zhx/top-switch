@@ -163,4 +163,13 @@ enum SwitchingStatus {
         default: return .green
         }
     }
+
+    var nsColor: NSColor {
+        switch self {
+        case .needsPermission, .stopped, .conflict, .spaceIssue: return .systemOrange
+        case .singleSpace, .timedPause, .excluded: return .controlAccentColor
+        case .noActions, .paused, .checking: return .secondaryLabelColor
+        default: return .systemGreen
+        }
+    }
 }

@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import os
 
 /// 桌面切换方向
 public enum SpaceDirection: String, Equatable, Sendable {
@@ -190,14 +191,16 @@ public final class TopSwitchSettings: ObservableObject {
 
     private let defaults: UserDefaults
     private let syncsGlobalLanguage: Bool
-    private let snapshotLock = NSLock()
+    private var snapshotLock = os_unfair_lock_s()
     private var cachedConfig: RecognizerConfig
     private var defersSnapshot = false
 
     @Published public var isEnabled: Bool {
         willSet {
             // Combine 会在属性写入前同步通知订阅者，启动监听时必须能读取到新的开关值。
-            snapshotLock.withLock { cachedConfig.isEnabled = newValue }
+            os_unfair_lock_lock(&snapshotLock)
+            cachedConfig.isEnabled = newValue
+            os_unfair_lock_unlock(&snapshotLock)
         }
         didSet {
             defaults.set(isEnabled, forKey: Keys.isEnabled)
@@ -352,7 +355,11 @@ public final class TopSwitchSettings: ObservableObject {
 
     @Published public var enableSpaceSwitching: Bool {
         willSet {
-            if !newValue { snapshotLock.withLock { cachedConfig.enableSpaceSwitching = false } }
+            if !newValue {
+                os_unfair_lock_lock(&snapshotLock)
+                cachedConfig.enableSpaceSwitching = false
+                os_unfair_lock_unlock(&snapshotLock)
+            }
         }
         didSet {
             if !oldValue && enableSpaceSwitching && spaceActivationConflict != nil {
@@ -366,7 +373,11 @@ public final class TopSwitchSettings: ObservableObject {
 
     @Published public var optionScrollSwitchesApps: Bool {
         willSet {
-            if !newValue { snapshotLock.withLock { cachedConfig.optionScrollSwitchesApps = false } }
+            if !newValue {
+                os_unfair_lock_lock(&snapshotLock)
+                cachedConfig.optionScrollSwitchesApps = false
+                os_unfair_lock_unlock(&snapshotLock)
+            }
         }
         didSet {
             if !oldValue && optionScrollSwitchesApps && appActivationConflict != nil {
@@ -556,10 +567,12 @@ public final class TopSwitchSettings: ObservableObject {
     }
 
     /// 线程安全获取当前配置快照
+    /// 线程安全获取当前配置快照（os_unfair_lock，零 ObjC 分发）
     public func configSnapshot() -> RecognizerConfig {
-        snapshotLock.lock()
-        defer { snapshotLock.unlock() }
-        return cachedConfig
+        os_unfair_lock_lock(&snapshotLock)
+        let snapshot = cachedConfig
+        os_unfair_lock_unlock(&snapshotLock)
+        return snapshot
     }
 
     public func resetToDefaults() {
@@ -627,8 +640,8 @@ public final class TopSwitchSettings: ObservableObject {
             scrollBypassModifier: scrollBypassModifier,
             appSwitchCancelKeyCode: appSwitchCancelKeyCode
         )
-        snapshotLock.lock()
+        os_unfair_lock_lock(&snapshotLock)
         cachedConfig = next
-        snapshotLock.unlock()
+        os_unfair_lock_unlock(&snapshotLock)
     }
 }
