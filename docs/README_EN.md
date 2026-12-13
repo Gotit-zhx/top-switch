@@ -5,94 +5,87 @@
 <h1 align="center">TopSwitch</h1>
 
 <p align="center">
-  <strong>Move to the top edge, scroll to switch Spaces or apps.</strong><br>
-  Turns the idle macOS menu bar into a one-handed switcher for your mouse wheel and trackpad.
+  Scroll in the menu bar to switch Spaces. Hold Option to switch apps.
 </p>
 
 <p align="center">
   <a href="https://github.com/Gotit-zhx/top-switch/releases/latest"><img src="https://img.shields.io/github/v/release/Gotit-zhx/top-switch?label=release&color=0EA5E9&style=flat-square" alt="Latest Release"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-334155?style=flat-square" alt="macOS 13+">
-  <img src="https://img.shields.io/badge/Apple%20Silicon%20%26%20Intel-334155?style=flat-square" alt="Apple Silicon and Intel">
   <a href="../LICENSE"><img src="https://img.shields.io/badge/license-MIT-16A34A?style=flat-square" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/Native%20Swift-0%20Dependencies-0284C7?style=flat-square" alt="Native Swift Zero Dependencies">
-  <img src="https://img.shields.io/badge/100%25%20local-no%20tracking-0F766E?style=flat-square" alt="100% Local">
 </p>
 
 <p align="center">
   <a href="https://github.com/Gotit-zhx/top-switch/releases/latest"><strong>Download</strong></a> ·
-  <a href="#see-how-it-works">See it in action</a> ·
+  <a href="#see-how-it-works">Screenshots</a> ·
   <a href="#install">Install</a> ·
-  <a href="#first-time-setup">First-time setup</a> ·
-  <a href="#companion-app">Companion app</a> ·
-  <a href="../README.md">简体中文</a>
+  <a href="../README.md">中文</a>
 </p>
-
-<br>
 
 <p align="center">
   <a href="assets/settings-window-en.png">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/settings-window-en-dark.png">
-      <source media="(prefers-color-scheme: light)" srcset="assets/settings-window-en.png">
-      <img src="assets/settings-window-en.png" alt="TopSwitch Switching settings" width="620">
+      <img src="assets/settings-window-en.png" width="860" alt="TopSwitch with App Switching Direction open, showing separate mouse wheel and trackpad controls">
     </picture>
   </a>
 </p>
 
-<br>
-
----
-
-## Why TopSwitch?
-
-Switching desktops on a Mac trackpad takes a quick swipe — until you plug in an external mouse. Suddenly you’re reaching for `⌃ ← / →`, hunting for Mission Control, or tapping `⌘ Tab` just to jump between two windows.
-
-**TopSwitch** puts the top edge of your screen to work. Push your pointer up anywhere into the menu bar (no need to aim for an icon) and scroll: move smoothly between Spaces, or hold `⌥ Option` and scroll through the native `⌘ Tab` app switcher. It stays out of your way, runs completely offline, and never hijacks normal scrolling inside your windows.
-
----
-
 ## See how it works
 
-Works anywhere across the menu bar, with both a mouse scroll wheel and two-finger trackpad swipes.
+Point anywhere in the menu bar and scroll with a mouse wheel or swipe with two fingers. When switching apps, release `⌥ Option` to confirm or press `Esc` to cancel.
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <img src="assets/demo-space-switch.svg" alt="Scroll in the menu bar to switch Spaces" width="100%">
-      <br>
-      <strong>Scroll directly · Switch Spaces</strong><br>
-      <sub>Move to the left or right desktop with a flick of the wheel. Stops cleanly at the first or last Space.</sub>
+    <th width="50%" align="center">Sensitivity</th>
+    <th width="50%" align="center">App Exceptions</th>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/sensitivity-en.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/sensitivity-en-dark.png">
+          <img src="assets/sensitivity-en.png" width="420" alt="A simulated switch to the left with sliders for swipe distance and scroll wheel interval">
+        </picture>
+      </a>
     </td>
-    <td width="50%" align="center">
-      <img src="assets/demo-app-switch.svg" alt="Hold Option and scroll in the menu bar to switch apps" width="100%">
-      <br>
-      <strong>Hold <code>⌥ Option</code> + scroll · Switch apps</strong><br>
-      <sub>Drives the native macOS <code>⌘ Tab</code> switcher. Release <code>⌥</code> to switch, or press <code>Esc</code> to cancel.</sub>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/exceptions-en.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/exceptions-en-dark.png">
+          <img src="assets/exceptions-en.png" width="420" alt="Switching paused in Maps, Photos and Preview only">
+        </picture>
+      </a>
     </td>
   </tr>
 </table>
 
-### No accidental switches while scrolling pages
+- **Directions** — Set horizontal and vertical directions independently for your mouse wheel and trackpad. Spaces and apps can use different directions.
+- **Sensitivity** — Try different swipe distances and scroll wheel intervals without leaving your desktop.
+- **App Exceptions** — Drag apps into the list to pause switching there or enable it only there.
 
-The first thing most people wonder is: *“Won’t I accidentally switch desktops while scrolling a long webpage?”*
+A gesture that starts in a window keeps scrolling that window, even if the pointer reaches the menu bar. Start a fresh gesture in the menu bar to switch.
 
-No. TopSwitch checks **where your scroll began**. If you start scrolling inside a window and your cursor drifts up into the menu bar mid-gesture, your scroll stays inside that window. Only a fresh scroll started in the menu bar triggers a switch.
+<details>
+<summary>View animated examples</summary>
 
-<p align="center">
-  <img src="assets/demo-smart-zone.svg" alt="Smart scroll guard demo: scrolling started inside a window never triggers a switch" width="68%">
-  <br>
-  <sub><strong>Where you start matters:</strong> scrolling a page or zooming a canvas stays untouched; start from the menu bar to switch Spaces.</sub>
-</p>
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <img src="assets/demo-space-switch.svg" width="100%" alt="Switch Spaces"><br>
+      <sub>Switch Spaces</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="assets/demo-app-switch.svg" width="100%" alt="Switch apps"><br>
+      <sub>Switch apps</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="assets/demo-smart-zone.svg" width="100%" alt="Keep scrolling a window"><br>
+      <sub>Keep scrolling a window</sub>
+    </td>
+  </tr>
+</table>
 
-A few thoughtful touches built right in:
-
-- In **Switching**, change the trigger for Spaces or apps directly. Choose **Swap Triggers** to switch apps by scrolling without a key. Click **Directions…** to customize wheel and trackpad directions.
-- In **Sensitivity**, try a gesture in the preview and adjust the sliders. Use the arrows next to each value to make smaller changes. **Undo Changes** restores both values before you close Settings.
-- Right-click the menu bar icon to pause for 5, 15, 30, or 60 minutes. In **Exceptions**, drop in `.app` bundles and choose **Pause in listed apps** or **Only use in listed apps**.
-
-### Background activity
-
-TopSwitch normally listens only for scrolling. It temporarily listens for other input while you interact with the app switcher and releases the welcome and Settings views when you close them.
+</details>
 
 ---
 
@@ -136,11 +129,12 @@ For upgrading or uninstalling, see [Homebrew & Verification (中文)](HOMEBREW.m
 Until you grant access, only the welcome window is available. Closing it quits TopSwitch.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/onboarding-sheet-en-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/onboarding-sheet-en.png">
-    <img src="assets/onboarding-sheet-en.png" alt="TopSwitch welcome window and access request" width="380">
-  </picture>
+  <a href="assets/onboarding-sheet-en.png">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/onboarding-sheet-en-dark.png">
+      <img src="assets/onboarding-sheet-en.png" width="480" alt="TopSwitch welcome window with Allow in System Settings">
+    </picture>
+  </a>
 </p>
 
 1. Click **Allow in System Settings** or press Return.
@@ -209,7 +203,7 @@ TopSwitch and [**DockFlip**](https://github.com/Gotit-zhx/dock-flip) are sister 
 
 ## Feedback & docs
 
-Use the links below or choose a form from [**Settings → About**](assets/about.png) under **Feedback**. GitHub issues are public, so please leave out personal information.
+Use the links below or choose a form from [**Settings → About**](assets/about-en.png) under **Feedback**. GitHub issues are public, so please leave out personal information.
 
 - [Ask a question](https://github.com/Gotit-zhx/top-switch/issues/new?template=question.md) · [Suggest a feature](https://github.com/Gotit-zhx/top-switch/issues/new?template=feature_request.md) · [Report a bug](https://github.com/Gotit-zhx/top-switch/issues/new?template=bug_report.md) · [Browse issues](https://github.com/Gotit-zhx/top-switch/issues)
 

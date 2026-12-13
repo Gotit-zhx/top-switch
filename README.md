@@ -5,100 +5,88 @@
 <h1 align="center">TopSwitch</h1>
 
 <p align="center">
-  <strong>把指针推到屏幕顶部，滚一下就切桌面、切应用。</strong><br>
-  把平时闲着的 macOS 菜单栏变成顺手的切换区——用外接鼠标时，单手就能切来切去。
+  在菜单栏滚动切桌面，按住 ⌥ 滚动切应用。
 </p>
 
 <p align="center">
   <a href="https://github.com/Gotit-zhx/top-switch/releases/latest"><img src="https://img.shields.io/github/v/release/Gotit-zhx/top-switch?label=%E6%9C%80%E6%96%B0%E7%89%88&color=0EA5E9&style=flat-square" alt="最新版本"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-334155?style=flat-square" alt="macOS 13+">
-  <img src="https://img.shields.io/badge/Apple%20Silicon%20%26%20Intel-334155?style=flat-square" alt="支持 Apple Silicon 与 Intel">
   <a href="LICENSE"><img src="https://img.shields.io/badge/%E5%85%8D%E8%B4%B9%E5%BC%80%E6%BA%90-MIT-16A34A?style=flat-square" alt="MIT 开源协议"></a>
-  <img src="https://img.shields.io/badge/%E7%BA%AF%E5%8E%9F%E7%94%9F%20Swift-%E9%9B%B6%E7%AC%AC%E4%B8%89%E6%96%B9%E4%BE%9D%E8%B5%96-0284C7?style=flat-square" alt="纯原生 Swift 零第三方依赖">
-  <img src="https://img.shields.io/badge/%E7%BA%AF%E6%9C%AC%E5%9C%B0%E8%BF%90%E8%A1%8C-%E9%9B%B6%E8%81%94%E7%BD%91-0F766E?style=flat-square" alt="纯本地运行">
 </p>
 
 <p align="center">
-  <a href="https://github.com/Gotit-zhx/top-switch/releases/latest"><strong>直接下载安装包</strong></a> ·
-  <a href="#看看效果">看看效果</a> ·
-  <a href="#怎么安装">怎么安装</a> ·
-  <a href="#第一次打开怎么用">第一次上手</a> ·
-  <a href="docs/GUIDE.md">详细指南</a> ·
-  <a href="#同系列小工具">同系列搭档</a> ·
+  <a href="https://github.com/Gotit-zhx/top-switch/releases/latest"><strong>下载</strong></a> ·
+  <a href="#看看效果">界面与功能</a> ·
+  <a href="#怎么安装">安装</a> ·
+  <a href="docs/GUIDE.md">使用指南</a> ·
   <a href="docs/README_EN.md">English</a>
 </p>
-
-<br>
 
 <p align="center">
   <a href="docs/assets/settings-window.png">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/settings-window-dark.png">
-      <source media="(prefers-color-scheme: light)" srcset="docs/assets/settings-window.png">
-      <img src="docs/assets/settings-window.png" alt="TopSwitch 的切换行为设置" width="620">
+      <img src="docs/assets/settings-window.png" width="860" alt="TopSwitch 切换行为，展开应用切换方向后可分别设置鼠标滚轮和触控板手势">
     </picture>
   </a>
 </p>
 
-<br>
-
----
-
-## 为什么会需要它？
-
-用触控板的时候，三指一划就能在几个桌面之间切来切去；可一旦接上外接鼠标，这件事就忽然变麻烦了——要么抬手去按 `⌃ ← / →`，要么大老远挪去点调度中心；想在几个软件间切一下，也总得腾出手按 `⌘ Tab`。
-
-**TopSwitch** 把平时一直空在屏幕最顶上的菜单栏利用了起来：指针往上一甩（不用对准任何图标），滚轮一拨就能切桌面，按住 `⌥ Option` 滚一下就能挑应用。
-
-它安静地待在菜单栏里，不弹广告、不联网，也不会把你在网页或设计软件里正常的滚动截走。
-
----
-
 ## 看看效果
 
-整个顶部菜单栏都是触发区，指针停在哪儿都能直接滚；鼠标滚轮和触控板双指滑动都支持。
+指针放在菜单栏的任意位置，滚动鼠标滚轮或用双指滑动。按住 `⌥ Option` 滚动时，松开按键就能切到选中的应用，按 `Esc` 取消。
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <img src="docs/assets/demo-space-switch-zh.svg" alt="在菜单栏滚动切换桌面演示" width="100%">
-      <br>
-      <strong>直接滚动 · 切换左右桌面</strong><br>
-      <sub>上滚 / 左滑去左桌面，下滚 / 右滑去右桌面；滑到最边上会自动停住，不会乱跳。</sub>
+    <th width="50%" align="center">试滑与灵敏度</th>
+    <th width="50%" align="center">应用例外</th>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="docs/assets/sensitivity.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sensitivity-dark.png">
+          <img src="docs/assets/sensitivity.png" width="420" alt="手势试用区显示向左切换一次，下方可调节滑动距离和滚轮间隔">
+        </picture>
+      </a>
     </td>
-    <td width="50%" align="center">
-      <img src="docs/assets/demo-app-switch-zh.svg" alt="按住 Option 在菜单栏滚动切换应用演示" width="100%">
-      <br>
-      <strong>按住 <code>⌥ Option</code> 滚动 · 切换应用</strong><br>
-      <sub>直接呼出系统原生的 <code>⌘ Tab</code> 切换栏，滚轮选好后松开确认，想反悔按 <code>Esc</code> 就取消。</sub>
+    <td width="50%" align="center" valign="middle">
+      <a href="docs/assets/exceptions.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="docs/assets/exceptions-dark.png">
+          <img src="docs/assets/exceptions.png" width="420" alt="在地图、预览和照片中停用切换，保留其他应用的切换行为">
+        </picture>
+      </a>
     </td>
   </tr>
 </table>
 
-### 不用担心误触，也按你的手感来
+- **滚动方向**　打开「切换行为」里的「方向…」，分别设置鼠标和触控板的横向、纵向操作。桌面和应用可以使用不同的方向。
+- **试滑**　在「灵敏度」里调节滑动距离和滚轮间隔，直接在上方试滑。试用区只显示切换结果，当前桌面保持不变。
+- **应用例外**　把应用拖进列表，选择在这些应用中停用，或只在这些应用中启用。
 
-很多人第一次听说「滚动切桌面」，最担心的就是：**平时刷长网页或者缩放大图，会不会一不小心就把桌面切走了？**
+在窗口内开始的滚动会继续交给当前窗口，即使指针随后移到菜单栏。抬手后从菜单栏重新滚动即可切换。[了解手势设置](docs/GUIDE.md#试滑与灵敏度)
 
-不会。TopSwitch 会看这一次滚动**是从哪里开始的**——只要你是从窗口里面起手滚的，就算滚着滚着指针不小心飘进了顶部菜单栏，它也会稳稳把滚动留给当前网页或画布，绝不乱切。
+<details>
+<summary>查看操作动画示意</summary>
 
-<p align="center">
-  <img src="docs/assets/demo-smart-zone-zh.svg" alt="窗口内起滑防误触演示" width="68%">
-  <br>
-  <sub><strong>起手决定去向：</strong>在窗口内开始滚动时照常浏览内容；抬手后从菜单栏起手滚动，才触发切换。</sub>
-</p>
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <img src="docs/assets/demo-space-switch-zh.svg" width="100%" alt="切换桌面"><br>
+      <sub>切换桌面</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/assets/demo-app-switch-zh.svg" width="100%" alt="切换应用"><br>
+      <sub>切换应用</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/assets/demo-smart-zone-zh.svg" width="100%" alt="从窗口内开始滚动"><br>
+      <sub>从窗口内开始滚动</sub>
+    </td>
+  </tr>
+</table>
 
-除此之外，日常用得上的小细节也都备好了：
-
-- 在「切换行为」中可直接更换桌面和应用的触发键，点「方向…」分别调整滚轮和触控板方向。要让滚轮直接切应用，在触发方式的菜单中选「互换触发键」。
-- 在「灵敏度」的试用区滚动，观察模拟切换效果。拖动滑块或点数值旁的上下箭头微调。点「撤回调整」可恢复调整前的手感。
-- 右键点按菜单栏图标，可临时暂停 5、15、30 或 60 分钟。要对特定应用生效，把 `.app` 拖进「应用例外」列表，选择「在列表中停用」或「仅在列表中启用」。
-
-### 后台运行
-
-TopSwitch 平时只监听滚动事件。使用应用切换栏时，才临时监听确认和取消等操作。关闭欢迎窗口或设置后会释放对应视图。
-
-> [!TIP]
-> 想看详细的手感参数、免按键切应用或搭配 Mos / LinearMouse 的建议，可以翻 [使用指南](docs/GUIDE.md#试滑与灵敏度)。
+</details>
 
 ---
 
@@ -142,11 +130,12 @@ brew install --cask topswitch
 未授权时只有欢迎窗口。关闭这个窗口会退出 TopSwitch。
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/onboarding-sheet-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/onboarding-sheet.png">
-    <img src="docs/assets/onboarding-sheet.png" alt="TopSwitch 欢迎窗口与授权入口" width="380">
-  </picture>
+  <a href="docs/assets/onboarding-sheet.png">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/onboarding-sheet-dark.png">
+      <img src="docs/assets/onboarding-sheet.png" width="480" alt="TopSwitch 欢迎窗口与前往系统设置授权按钮">
+    </picture>
+  </a>
 </p>
 
 1. 点「前往系统设置授权」或按回车。
