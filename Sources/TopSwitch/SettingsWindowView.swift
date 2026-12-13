@@ -290,12 +290,15 @@ struct SettingsWindowView: View {
                 shortcutControl(target, title: title, modifier: modifier, inline: true)
                 Button(L10n.string("direction.more_axes.button")) { shown.wrappedValue = true }
                     .controlSize(.small)
+                    .accessibilityElement(children: .combine)
                     .accessibilityLabel(L10n.string(apps ? "apps.section.direction" : "spaces.section.direction"))
                     .disabled(!enabled.wrappedValue)
                     .popover(isPresented: shown, arrowEdge: .bottom) { axesDetailPopover(apps: apps) }
                 Toggle(L10n.string(apps ? "apps.enable.title" : "spaces.enable.title"), isOn: enabled)
                     .toggleStyle(.switch)
                     .labelsHidden()
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(L10n.string(apps ? "apps.enable.title" : "spaces.enable.title"))
                     .accessibilityHint(conflict?.message ?? hint)
                     .disabled(blocked)
             }
@@ -660,8 +663,10 @@ struct SettingsWindowView: View {
         }
         .fixedSize()
         .help(hint)
-        .accessibilityLabel(title)
-        .accessibilityValue(Text(verbatim: value).speechAlwaysIncludesPunctuation())
+        // 在菜单本身提供名称和完整读数，避免系统把可见的简写当成触发键名称。
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityValue(inline ? Text(verbatim: value) : Text(verbatim: value).speechAlwaysIncludesPunctuation())
         .accessibilityHint(inline || bypass ? hint : "")
     }
 
@@ -702,7 +707,7 @@ struct SettingsWindowView: View {
             settingsToggleRow(
                 symbol: "menubar.rectangle",
                 title: L10n.string("settings.show_menubar"),
-                subtitle: settings.hideStatusBarIcon || shortcutUnavailable ? menuBarHint : nil,
+                subtitle: shortcutUnavailable ? menuBarHint : nil,
                 subtitleIsError: shortcutUnavailable,
                 hint: menuBarHint,
                 link: shortcutUnavailable ? editShortcutsLink : nil,
@@ -758,10 +763,16 @@ struct SettingsWindowView: View {
         .controlSize(.small)
     }
 
+    // macOS 26 起，菜单箭头的可见边缘比同一表单内的开关内缩 3.5 pt。
+    private var languageMenuTrailingInset: CGFloat {
+        if #available(macOS 26, *) { return -3.5 }
+        return 0
+    }
+
     private var languageSelectorRow: some View {
         HStack(spacing: 10) {
             SettingsRowIcon(symbol: "globe")
-            Text(L10n.string("general.language.title"))
+            Text(L10n.string("general.language.title")).accessibilityHidden(true)
             Spacer(minLength: 10)
             Picker(L10n.string("general.language.title"), selection: $settings.appLanguage) {
                 Text(L10n.string("general.language.system"))
@@ -775,6 +786,7 @@ struct SettingsWindowView: View {
             .pickerStyle(.menu)
             .labelsHidden()
             .fixedSize()
+            .padding(.trailing, languageMenuTrailingInset)
             .help(settings.appLanguage == L10n.systemLanguageOption
                 ? L10n.format("general.language.subtitle.system", L10n.nativeDisplayName(forLocalization: L10n.systemResolvedLanguageCode))
                 : L10n.string("general.language.subtitle.manual"))

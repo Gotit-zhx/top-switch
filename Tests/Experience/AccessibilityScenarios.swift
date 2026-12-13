@@ -32,11 +32,11 @@ private func visitAccessibleItems(_ view: some View, inspect: (AccessibleItem, A
             return (value as? String) ?? (value as? NSNumber)?.stringValue
         }
         let label = text(#selector(NSAccessibilityProtocol.accessibilityLabel)) ?? ""
+        let description = text(#selector(NSAccessibilityProtocol.accessibilityValueDescription)) ?? ""
         let item = AccessibleItem(
             role: node.accessibilityRole?(),
             name: label.isEmpty ? text(#selector(NSAccessibilityProtocol.accessibilityTitle)) ?? "" : label,
-            value: text(#selector(NSAccessibilityProtocol.accessibilityValueDescription))
-                ?? text(#selector(NSAccessibilityProtocol.accessibilityValue)) ?? ""
+            value: description.isEmpty ? text(#selector(NSAccessibilityProtocol.accessibilityValue)) ?? "" : description
         )
         inspect(item, node)
         for child in node.accessibilityChildren?() ?? [] { visit(child as AnyObject) }
@@ -186,13 +186,18 @@ func runAccessibilityScenarios(_ check: (String, Bool) -> Void) {
         expect("总开关只在通用页出现，整行切换检查有名称",
                pane.filter { $0.name == master }.count == 1 &&
                action(pane, "tab.checks") && !action(switching, "switching.master"))
-        expect("切换行为页就地修改两个触发键，分别控制方向与开关",
-               ["spaces.enable.title", "apps.enable.title", "spaces.section.direction",
-                "apps.section.direction"].allSatisfy { action(switching, $0) } &&
-               switching.contains { $0.name == L10n.string("shortcuts.space_trigger.title") &&
-                   $0.value == L10n.string("switching.direct") } &&
-               switching.contains { $0.name == L10n.string("shortcuts.app_trigger.title") &&
-                   $0.value == settings.appSwitchModifier.displayName })
+        let missing = ["spaces.enable.title", "apps.enable.title", "spaces.section.direction", "apps.section.direction"]
+            .filter { !action(switching, $0) }
+        let triggers = [("shortcuts.space_trigger.title", L10n.string("switching.direct")),
+                        ("shortcuts.app_trigger.title", settings.appSwitchModifier.displayName)]
+        let unreadable = triggers.filter { key, value in
+            !switching.contains { $0.role != .staticText && $0.name == L10n.string(key) && $0.value == value }
+        }
+        let valid = missing.isEmpty && unreadable.isEmpty
+        let detail = valid ? "" : " missing=\(missing) expected=\(unreadable) AX=" + switching.map {
+            "\($0.role?.rawValue ?? "?") [\($0.name)] [\($0.value)]"
+        }.joined(separator: ", ")
+        expect("切换行为页就地修改两个触发键，分别控制方向与开关" + detail, valid)
         for apps in [false, true] {
             let prefix = apps ? "apps" : "spaces"
             let controls = ["wheel.vertical", "wheel.horizontal", "swipe.vertical", "swipe.horizontal"]

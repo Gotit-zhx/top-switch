@@ -217,6 +217,9 @@ func renderInterfaceScenarios(at directory: URL) throws {
     settings.enableSettingsHotKey = false
     settings.hideStatusBarIcon = true
     try page(.general, "V04-hotkey-disabled")
+    settings.appLanguage = L10n.systemLanguageOption
+    try page(.general, "V04-system-language")
+    settings.appLanguage = "zh-Hans"
     try page(.shortcuts, "V04-disabled")
     settings.hideStatusBarIcon = false
     settings.enableSettingsHotKey = true
