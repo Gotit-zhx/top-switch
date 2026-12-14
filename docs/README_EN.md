@@ -42,6 +42,7 @@ Move the pointer anywhere in the menu bar (no need to aim for the icon) and scro
 ## Features
 
 - **Per-device directions** — Set vertical and horizontal directions independently for your mouse wheel and trackpad, separately for Spaces and apps.
+- **Smooth scrolling** — TopSwitch prefers raw wheel movement when available and filters duplicate events from scrolling utilities.
 - **Live gesture preview & sensitivity** — Test swipes and tune trigger distance or wheel interval right inside Settings without leaving your desktop.
 - **Timed pauses & app exceptions** — Pause for 5–60 minutes during meetings or screen sharing, or automatically disable switching in specific apps.
 - **Native, lightweight, and offline** — Respects your existing macOS Space shortcuts; runs 100% locally with zero network traffic or analytics.

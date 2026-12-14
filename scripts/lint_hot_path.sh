@@ -15,6 +15,7 @@ violations = []
 PURE_HOT_FILES = {
     "Sources/TopSwitchCore/MenuBarGeometry.swift",
     "Sources/TopSwitchCore/ScrollGestureRecognizer.swift",
+    "Sources/TopSwitchCore/ScrollFrame.swift",
 }
 HOT_SERVICE_FILES = {
     "Sources/TopSwitchCore/EventTapService.swift",

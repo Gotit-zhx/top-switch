@@ -68,7 +68,8 @@ extension EventTapService {
         @discardableResult
         func scroll(_ flags: CGEventFlags = [], x: Int = 50, y: Int = 10, delta: Int64 = 30,
                     phase: CGScrollPhase? = nil, momentum: Int64 = 0, session: Bool = false,
-                    timestamp: UInt64? = nil, synthetic: Bool = false) -> Bool {
+                    timestamp: UInt64? = nil, synthetic: Bool = false,
+                    edit: ((CGEvent) -> Void)? = nil) -> Bool {
             let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
                                 wheel1: Int32(delta), wheel2: 0, wheel3: 0)!
             event.flags = flags
@@ -79,6 +80,7 @@ extension EventTapService {
             event.setIntegerValueField(.scrollWheelEventIsContinuous, value: phase == nil && momentum == 0 ? 0 : 1)
             event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase?.rawValue ?? 0))
             event.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
+            edit?(event)
             let result = session
                 ? tap.handleSessionFallbackScrollEvent(type: .scrollWheel, event: event)
                 : tap.handlePrimaryScrollTapEvent(type: .scrollWheel, event: event)
@@ -393,7 +395,7 @@ extension EventTapService {
                 event.setIntegerValueField(field, value: raw)
                 guard let ns = NSEvent(cgEvent: event) else { return false }
                 return field == .scrollWheelEventScrollPhase
-                    ? ns.phase == scrollPhase(raw) : ns.momentumPhase == momentumPhase(raw)
+                    ? ns.phase == ScrollFrame.scrollPhase(raw) : ns.momentumPhase == ScrollFrame.momentumPhase(raw)
             }
             check("E36 原始滚动、惯性字段与 AppKit 桥接结果一致",
                   [0, 1, 2, 4, 8, 128].allSatisfy { matchesSystem(.scrollWheelEventScrollPhase, $0) }
@@ -677,6 +679,103 @@ extension EventTapService {
             r.tap.appSwitchQueue.resume()
             expect("E64 取消另一轮未发出的选择不影响上一轮已排队的确认", r, ["prev", "commit"],
                    also: first == nil && second == [])
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: 1, phase: .began, timestamp: 0)
+            r.scroll(delta: 11, phase: .changed, timestamp: 0)
+            let copy = r.scroll(delta: 11, phase: .changed, session: true, timestamp: 0)
+            let waiting = r.trace.isEmpty
+            r.scroll(delta: 11, phase: .changed, session: true, timestamp: 0)
+            expect("E65 零时间戳只抵消一次相同的跨层副本", r, ["left@50,10"], also: copy && waiting)
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: 2, phase: .began, timestamp: 99)
+            r.scroll(delta: 20, phase: .changed, session: true, timestamp: 99)
+            expect("E66 时间戳相同的不同手势帧仍可累积", r, ["left@50,10"])
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: -40) { $0.setDoubleValueField(.scrollWheelEventRawDeltaAxis1, value: 0.25) }
+            expect("E67 离散滚轮按原始亚格增量判向", r, ["left@50,10"])
+        }
+        do {
+            let r = Replay()
+            r.scroll(option, delta: 30, session: true) {
+                $0.setDoubleValueField(.scrollWheelEventRawDeltaAxis2, value: -1)
+            }
+            expect("E68 会话层横轮按原始轴选应用", r, ["next"])
+        }
+        do {
+            let r = Replay()
+            let omitPrecision = { (e: CGEvent) in e.setIntegerValueField(.scrollWheelEventIsContinuous, value: 0) }
+            r.scroll(y: 300, delta: 1, phase: .began, edit: omitPrecision)
+            let moved = r.scroll(phase: .changed, edit: omitPrecision)
+            let tail = r.scroll(momentum: 1, edit: omitPrecision)
+            expect("E69 驱动漏报连续标志时仍保留窗口起点与惯性", r, [], also: moved && tail)
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: 20, phase: .began) {
+                $0.setDoubleValueField(.scrollWheelEventRawDeltaAxis1, value: -1)
+            }
+            let waiting = r.trace.isEmpty
+            r.scroll(delta: 2, phase: .changed)
+            expect("E70 触控板仍按点数判断触发距离", r, ["left@50,10"], also: waiting)
+        }
+        do {
+            let r = Replay()
+            r.scroll(option)
+            r.interact(.flagsChanged)
+            r.scroll(delta: -30, phase: .began, session: true, synthetic: true)
+            r.scroll(delta: -90, momentum: 1, session: true, synthetic: true)
+            expect("E71 一格选应用后带相位的平滑回声不能切桌面", r, ["prev", "commit"])
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: 15, phase: .began, session: true, synthetic: true)
+            r.scroll(delta: 5, phase: .changed, session: true, synthetic: true) {
+                $0.setIntegerValueField(.eventSourceUnixProcessID, value: 321)
+            }
+            let waiting = r.trace.isEmpty
+            r.scroll(delta: 5, phase: .changed, session: true, synthetic: true)
+            expect("E72 两个平滑工具的位移不互相累加", r, ["left@50,10"], also: waiting)
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: 2, phase: .began, timestamp: 77)
+            r.scroll(delta: 10, phase: .changed, timestamp: 78)
+            let rewritten = r.scroll(delta: -50, phase: .changed, session: true, timestamp: 78)
+            let waiting = r.trace.isEmpty
+            r.scroll(delta: 10, phase: .changed, timestamp: 79)
+            expect("E73 保留时戳和相位但改写方向的下游副本不能反向切换", r,
+                   ["left@50,10"], also: rewritten && waiting)
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: 11, phase: .began)
+            r.scroll(delta: 11, phase: .changed) {
+                $0.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: 0)
+                $0.setDoubleValueField(.scrollWheelEventAcceleratedDeltaAxis1, value: 11.25)
+            }
+            expect("E74 精确滚动缺点值时按浮点位移继续累计", r, ["left@50,10"])
+        }
+        do {
+            let r = Replay()
+            r.scroll(delta: -30) {
+                $0.setDoubleValueField(.scrollWheelEventRawDeltaAxis1, value: .nan)
+            }
+            expect("E75 异常原始值仍可退回点数", r, ["right@50,10"])
+        }
+        do {
+            let r = Replay()
+            r.scroll()
+            _ = r.trace
+            r.scroll(option, delta: 12, phase: .began)
+            r.scroll(delta: 50, phase: .began, session: true, synthetic: true)
+            r.scroll(option, delta: 10, phase: .changed)
+            expect("E76 滚轮延迟回声不能打断紧接着的真实触控板选取", r, ["left@50,10", "prev"])
         }
     }
 }

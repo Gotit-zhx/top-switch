@@ -13,6 +13,8 @@ private enum LocalTap {
     static var created = 0
     static var writes = 0
     static var enabled = Set<mach_port_t>()
+    static var rejectNextEnable = false
+    static var rejectHIDInteraction = false
     static let taps = [EventTapDescriptor(tappingProcess: getpid(), tapPoint: .cghidEventTap,
         options: .defaultTap, eventsOfInterest: EventTapOrderInspector.scrollWheelMask, enabled: true)]
 
@@ -38,6 +40,8 @@ private enum LocalTap {
     static func tapCreate(tap: CGEventTapLocation, place: CGEventTapPlacement,
         options: CGEventTapOptions, eventsOfInterest: CGEventMask, callback: CGEventTapCallBack,
         userInfo: UnsafeMutableRawPointer?) -> CFMachPort? {
+        if tap == .cghidEventTap && eventsOfInterest != EventTapOrderInspector.scrollWheelMask
+            && lock.withLock({ rejectHIDInteraction }) { return nil }
         let gate = lock.withLock {
             created += 1
             defer { createGate = nil }
@@ -51,6 +55,11 @@ private enum LocalTap {
         lock.withLock {
             writes += 1
             let id = CFMachPortGetPort(tap)
+            if enable && rejectNextEnable {
+                rejectNextEnable = false
+                enabled.remove(id)
+                return
+            }
             if enable && accepting { enabled.insert(id) } else { enabled.remove(id) }
         }
     }
@@ -144,6 +153,45 @@ extension EventTapService {
             for _ in 0..<8 { precondition(!r.tap.start()) }
             LocalTap.lock.withLock { LocalTap.accepting = true }
             check("反复启动失败不残留工作线程", idle() && !r.tap.isRunning)
+        }
+        do {
+            let r = Replay()
+            LocalTap.lock.withLock { LocalTap.rejectNextEnable = true }
+            check("HID 端口创建后启用失败，改用单层 Session 监听", r.tap.start() && LocalTap.active == 1)
+            r.tap.onTapThread {
+                check("Session 层能独立处理滚轮", !r.tap.primaryIsHidTap && !r.scroll())
+            }
+            check("单层滚动不会重复触发", r.trace == ["left@50,10"])
+            r.tap.stop()
+            check("单层监听退出后无残留", idle())
+        }
+        do {
+            let r = Replay()
+            LocalTap.lock.withLock { LocalTap.rejectHIDInteraction = true }
+            check("HID 交互端口不可用时以 Session 交互端口补足", r.tap.start() && LocalTap.active == 2)
+            LocalTap.lock.withLock { LocalTap.rejectHIDInteraction = false }
+            r.tap.onTapThread {
+                r.scroll(.maskAlternate)
+                r.tap.reinstallTapsAsync(on: CFRunLoopGetCurrent(), verifyPriorityAfterward: true)
+            }
+            r.tap.onTapThread {}
+            check("其他软件抢先监听时不打断选取", r.trace == ["prev"] && LocalTap.active == 3)
+            r.tap.onTapThread {
+                r.interact(.flagsChanged)
+                LocalTap.tapEnable(tap: r.tap.eventTap!, enable: false)
+                LocalTap.lock.withLock { LocalTap.rejectNextEnable = true }
+                check("HID 无法恢复时保留 Session", r.tap.restoreScrollTaps(on: CFRunLoopGetCurrent()) && LocalTap.active == 1)
+                check("下次检查恢复双层监听", r.tap.restoreScrollTaps(on: CFRunLoopGetCurrent()) && LocalTap.active == 2)
+            }
+            check("松键后只确认一次", r.trace == ["prev", "commit"])
+            r.tap.onTapThread {
+                LocalTap.lock.withLock { LocalTap.rejectNextEnable = true }
+                r.scroll(.maskAlternate)
+            }
+            check("交互端口启用失败时清除模拟按键和会话", r.trace.last == "reset" &&
+                  !r.tap.appSwitchSessionActive && LocalTap.active == 2)
+            r.tap.stop()
+            check("降级后停止无残留", idle())
         }
         let r = Replay()
         let tap = r.tap

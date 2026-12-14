@@ -141,9 +141,6 @@ public enum EventTapOrderInspector {
 
 /// 全局滚轮/手势及修饰键 CGEventTap 监听服务（独立高优先级 HID 线程 + HID/Session 双链路 + 权限吊销自动卸载）
 public final class EventTapService {
-    /// CoreGraphics 未公开枚举字段：触控板/滚轮自然滚动方向反转标志（等价于 NSEvent.isDirectionInvertedFromDevice）
-    private static let scrollDirectionInvertedField = CGEventField(rawValue: 137)
-
     private let settings: TopSwitchSettings
     private let spaceSwitcher: SpaceSwitching
     private let appSwitcher: AppSwitching
@@ -170,9 +167,7 @@ public final class EventTapService {
     /// 无修饰键直接滚动切应用时，停止滚动后自动确认切换的延迟时间
     private let modifierlessAppSwitchAutoCommitSeconds: TimeInterval = 0.85
 
-    // 主 HID Tap 与 Session 滚轮兜底 Tap 的事件去重环形缓冲（不篡改任何第三方事件的 userData）
-    private var recentHidScrollTimestamps: [CGEventTimestamp] = Array(repeating: 0, count: 64)
-    private var recentHidTimestampWriteIndex: Int = 0
+    private var hidHistory = ScrollDeliveryHistory()
 
     // 独立高优先级 EventTap 专用线程及其 CFRunLoop（与主 UI 线程彻底隔离，避免 UI/TCC 阻塞全系统键鼠输入）
     // 在途启动共用一次结果。未就绪的线程只有持有当前请求时才能发布自己的 RunLoop。
@@ -422,8 +417,7 @@ public final class EventTapService {
             recognizer.resetAppSwitchState()
         } else {
             spaceRevision &+= 1
-            recentHidScrollTimestamps = Array(repeating: 0, count: 64)
-            recentHidTimestampWriteIndex = 0
+            hidHistory = ScrollDeliveryHistory()
             recognizer.interrupt()
         }
         // 与 step/commit 在同一队列串行收尾。已经开始的 step 也会先完成再释放按键。
@@ -576,72 +570,45 @@ public final class EventTapService {
             return service.handlePrimaryScrollTapEvent(type: type, event: event)
         }
 
-        var isHid = true
-        let createdTap: CFMachPort?
-        if let hidTap = CGEvent.tapCreate(
-            tap: .cghidEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: scrollOnlyMask,
-            callback: primaryCallback,
-            userInfo: refcon
-        ) {
-            createdTap = hidTap
-        } else {
-            isHid = false
-            createdTap = CGEvent.tapCreate(
-                tap: .cgSessionEventTap,
-                place: .headInsertEventTap,
-                options: .defaultTap,
-                eventsOfInterest: scrollOnlyMask,
-                callback: primaryCallback,
-                userInfo: refcon
-            )
+        // 创建成功也可能未获准启用。只有端口、RunLoop 源和启用状态全部正常才选用这一层。
+        func install(_ location: CGEventTapLocation, mask: CGEventMask, callback: CGEventTapCallBack,
+                     enabled: Bool = true) -> (CFMachPort, CFRunLoopSource)? {
+            guard !isPaused(), settings.configSnapshot().isEnabled,
+                  let tap = CGEvent.tapCreate(tap: location, place: .headInsertEventTap, options: .defaultTap,
+                                              eventsOfInterest: mask, callback: callback, userInfo: refcon) else { return nil }
+            guard let source = CFMachPortCreateRunLoopSource(nil, tap, 0) else {
+                CFMachPortInvalidate(tap)
+                return nil
+            }
+            CFRunLoopAddSource(runLoop, source, .commonModes)
+            CGEvent.tapEnable(tap: tap, enable: enabled)
+            guard CGEvent.tapIsEnabled(tap: tap) == enabled else {
+                CFRunLoopRemoveSource(runLoop, source, .commonModes)
+                CFMachPortInvalidate(tap)
+                return nil
+            }
+            return (tap, source)
         }
 
-        guard let tap = createdTap else {
+        let hid = install(.cghidEventTap, mask: scrollOnlyMask, callback: primaryCallback)
+        guard let (tap, source) = hid ?? install(.cgSessionEventTap, mask: scrollOnlyMask, callback: primaryCallback) else {
             setTapActive(false)
             return false
         }
+        eventTap = tap
+        runLoopSource = source
+        primaryIsHidTap = hid != nil
 
-        guard let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
-            CFMachPortInvalidate(tap)
-            setTapActive(false)
-            return false
-        }
-
-        self.eventTap = tap
-        self.runLoopSource = source
-        self.primaryIsHidTap = isHid
-
-        let shouldEnableNow = settings.configSnapshot().isEnabled && !isPaused()
-        CFRunLoopAddSource(runLoop, source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: shouldEnableNow)
-
-        // 当主 Tap 挂载在 .cghidEventTap 时，额外挂载仅监听滚轮的 .cgSessionEventTap 作为兜底：
-        // 若第三方鼠标工具（如 LinearMouse / Mos）在特定应用（如 Edge）抢先吞掉原始 HID 滚轮并直接向
-        // .cgSessionEventTap 投递合成平滑滚动事件，兜底 Tap 可无缝接管且自动去重。
-        if isHid {
+        // 有些工具吞掉 HID 原始滚轮后只向 Session 投递平滑滚动。
+        if primaryIsHidTap {
             let sessionCallback: CGEventTapCallBack = { _, type, event, userInfo in
-                guard let userInfo = userInfo else {
-                    return Unmanaged.passUnretained(event)
-                }
+                guard let userInfo else { return Unmanaged.passUnretained(event) }
                 let service = Unmanaged<EventTapService>.fromOpaque(userInfo).takeUnretainedValue()
                 return service.handleSessionFallbackScrollEvent(type: type, event: event)
             }
-            if let fallbackTap = CGEvent.tapCreate(
-                tap: .cgSessionEventTap,
-                place: .headInsertEventTap,
-                options: .defaultTap,
-                eventsOfInterest: scrollOnlyMask,
-                callback: sessionCallback,
-                userInfo: refcon
-            ),
-            let fallbackSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, fallbackTap, 0) {
-                self.sessionScrollTap = fallbackTap
-                self.sessionScrollRunLoopSource = fallbackSource
-                CFRunLoopAddSource(runLoop, fallbackSource, .commonModes)
-                CGEvent.tapEnable(tap: fallbackTap, enable: shouldEnableNow)
+            if let (fallback, source) = install(.cgSessionEventTap, mask: scrollOnlyMask, callback: sessionCallback) {
+                sessionScrollTap = fallback
+                sessionScrollRunLoopSource = source
             }
         }
 
@@ -660,25 +627,16 @@ public final class EventTapService {
             let service = Unmanaged<EventTapService>.fromOpaque(userInfo).takeUnretainedValue()
             return service.handleAppSwitchInteractionEvent(type: type, event: event)
         }
-        let interactionLocation: CGEventTapLocation = isHid ? .cghidEventTap : .cgSessionEventTap
-        if let interactionTap = CGEvent.tapCreate(
-            tap: interactionLocation,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: interactionMask,
-            callback: interactionCallback,
-            userInfo: refcon
-        ),
-        let interactionSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, interactionTap, 0) {
-            self.appSwitchInteractionTap = interactionTap
-            self.appSwitchInteractionRunLoopSource = interactionSource
-            CFRunLoopAddSource(runLoop, interactionSource, .commonModes)
-            CGEvent.tapEnable(tap: interactionTap, enable: false)
-        } else {
+        let interactionLocation: CGEventTapLocation = primaryIsHidTap ? .cghidEventTap : .cgSessionEventTap
+        let interaction = install(interactionLocation, mask: interactionMask, callback: interactionCallback, enabled: false)
+        guard let (interactionTap, interactionSource) = interaction ?? (primaryIsHidTap
+            ? install(.cgSessionEventTap, mask: interactionMask, callback: interactionCallback, enabled: false) : nil) else {
             // 无法接收取消、确认或松键时，不能让用户进入无法正常退出的应用切换栏。
             teardownTaps(on: runLoop)
             return false
         }
+        appSwitchInteractionTap = interactionTap
+        appSwitchInteractionRunLoopSource = interactionSource
 
         let enabled = CGEvent.tapIsEnabled(tap: tap)
         let installed = tapLifecycleLock.withLock {
@@ -742,7 +700,10 @@ public final class EventTapService {
         let update = { [weak self] in
             guard let self, self.currentTapRunLoop() === runLoop, let tap = self.appSwitchInteractionTap else { return }
             let active = self.stateLock.withLock { self.appSwitchSessionActive } && !self.isPaused()
-            if active != CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: active) }
+            if active != CGEvent.tapIsEnabled(tap: tap) {
+                CGEvent.tapEnable(tap: tap, enable: active)
+                if active && !CGEvent.tapIsEnabled(tap: tap) { self.invalidateInput(appsOnly: true) }
+            }
         }
         if CFRunLoopGetCurrent() === runLoop {
             update()
@@ -838,9 +799,13 @@ public final class EventTapService {
         CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
             guard let self, self.currentTapRunLoop() === runLoop, !self.isPaused(),
                   self.settings.configSnapshot().isEnabled else { return }
-            // 降级至 Session 的主监听不会出现在 HID 排序中，无需每次巡检都中断手势。
-            if let tap = self.eventTap, CGEvent.tapIsEnabled(tap: tap),
-               !self.primaryIsHidTap || !verifyPriorityAfterward {
+            // 排序调整可等下一轮巡检。不能为了抢到其他鼠标工具之前，取消正在进行的选择或手势。
+            let busy = self.stateLock.withLock {
+                self.appSwitchSessionActive || self.pendingClickCommit != nil
+                    || self.recognizer.hasRecentGesture(at: monotonicUptimeSeconds())
+            }
+            if let tap = self.eventTap, CFMachPortIsValid(tap),
+               !self.primaryIsHidTap || !verifyPriorityAfterward || busy {
                 self.restoreScrollTaps(on: runLoop)
                 return
             }
@@ -878,17 +843,17 @@ public final class EventTapService {
             CGEvent.tapEnable(tap: tap, enable: true)
             return CGEvent.tapIsEnabled(tap: tap)
         }
-        guard let tap = eventTap, enable(tap) else {
+        let primaryEnabled = eventTap.map(enable) ?? false
+        let fallbackEnabled = sessionScrollTap.map(enable) ?? false
+        guard primaryEnabled || fallbackEnabled else {
             teardownTaps(on: loop)
             reportInterruption(on: loop)
             return false
         }
-        primaryRecoveryFailed = false
-        primaryAutoRestartThrottle.reset()
-        if let fallback = sessionScrollTap {
-            fallbackRecoveryFailed = !enable(fallback)
-            if !fallbackRecoveryFailed { fallbackAutoRestartThrottle.reset() }
-        }
+        primaryRecoveryFailed = !primaryEnabled
+        fallbackRecoveryFailed = !fallbackEnabled
+        if primaryEnabled { primaryAutoRestartThrottle.reset() }
+        if fallbackEnabled { fallbackAutoRestartThrottle.reset() }
         return true
     }
 
@@ -931,7 +896,7 @@ public final class EventTapService {
             return Unmanaged.passUnretained(event)
         }
 
-        return handleScrollWheel(event, hidTimestamp: primaryIsHidTap ? event.timestamp : 0)
+        return handleScrollWheel(event, fallback: false)
     }
 
     private func handleAppSwitchInteractionEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
@@ -979,28 +944,7 @@ public final class EventTapService {
             return Unmanaged.passUnretained(event)
         }
 
-        // 若该事件已经过主 .cghidEventTap 处理（按非零纳秒时间戳精确去重），直接透传避免重复识别
-        let ts = event.timestamp
-        if ts != 0 && hasSeenHidScrollTimestamp(ts) {
-            return Unmanaged.passUnretained(event)
-        }
-
-        return handleScrollWheel(event)
-    }
-
-    private func hasSeenHidScrollTimestamp(_ timestamp: CGEventTimestamp) -> Bool {
-        stateLock.withLock {
-            // 从最近写入位置逆向检查，同帧通常第 1 次即命中；遇到空槽（0）提前终止，零闭包开销。
-            let count = recentHidScrollTimestamps.count
-            var index = recentHidTimestampWriteIndex == 0 ? count - 1 : recentHidTimestampWriteIndex - 1
-            for _ in 0..<count {
-                let value = recentHidScrollTimestamps[index]
-                if value == timestamp { return true }
-                if value == 0 { return false }
-                index = index == 0 ? count - 1 : index - 1
-            }
-            return false
-        }
+        return handleScrollWheel(event, fallback: true)
     }
 
     private enum SessionEnd { case commit, cancel, click }
@@ -1113,80 +1057,41 @@ public final class EventTapService {
         return Unmanaged.passUnretained(event)
     }
 
-    // CGEvent 两个字段的原始值与 NSEvent.Phase 不同，例如 CG 的 changed=2 在 AppKit 中是 stationary。
-    // 只换算字段，不在高频回调中创建 NSEvent。
-    private static func scrollPhase(_ raw: Int64) -> NSEvent.Phase {
-        switch CGScrollPhase(rawValue: UInt32(truncatingIfNeeded: raw)) {
-        case .began: return .began
-        case .changed: return .changed
-        case .ended: return .ended
-        case .cancelled: return .cancelled
-        case .mayBegin: return .mayBegin
-        default: return []
-        }
-    }
-
-    private static func momentumPhase(_ raw: Int64) -> NSEvent.Phase {
-        switch raw {
-        case Int64(CGMomentumScrollPhase.begin.rawValue): return .began
-        case 2: return .changed // kCGMomentumScrollPhaseContinue
-        case Int64(CGMomentumScrollPhase.end.rawValue): return .ended
-        default: return []
-        }
-    }
-
-    private func handleScrollWheel(_ event: CGEvent, hidTimestamp: CGEventTimestamp = 0) -> Unmanaged<CGEvent>? {
+    private func handleScrollWheel(_ event: CGEvent, fallback: Bool) -> Unmanaged<CGEvent>? {
+        let now = monotonicUptimeSeconds()
         let location = event.location
-        let isContinuous = event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
-        let isSyntheticEvent = isContinuous && event.getIntegerValueField(.eventSourceUnixProcessID) != 0
+        let header = ScrollFrame.Header(event)
+        let key = ScrollDeliveryHistory.Key(event, header: header)
 
-        // 在同一临界区记录主监听时间戳和读取手势状态。提前透传的帧也要去重。
+        // 包括窗口外的提前透传帧；重复帧不再更新手势、冷却和停滚计时。
         stateLock.lock()
-        if hidTimestamp != 0 {
-            recentHidScrollTimestamps[recentHidTimestampWriteIndex] = hidTimestamp
-            recentHidTimestampWriteIndex = (recentHidTimestampWriteIndex + 1) % recentHidScrollTimestamps.count
+        if fallback {
+            if hidHistory.takeCopy(key, at: now) {
+                stateLock.unlock()
+                return Unmanaged.passUnretained(event)
+            }
+        } else if primaryIsHidTap {
+            hidHistory.record(key, at: now)
         }
         let revision = actionRevision
         let desktopRevision = spaceRevision
         let inMenuBar = MenuBarHitTester.isPointInMenuBar(location, regions: menuBarRegions)
         let sessionActive = appSwitchSessionActive
         let trackingMenuBar = recognizer.hasActiveMenuBarTracking
-        let trackingOutside = isContinuous && !inMenuBar && !sessionActive && recognizer.isTrackingOutsideMenuBarGesture
-            && recognizer.noteOutsideScroll(at: monotonicUptimeSeconds(), synthetic: isSyntheticEvent)
+        let trackingOutside = !inMenuBar && !sessionActive && header.phase == .changed
+            && recognizer.noteOutsideScroll(at: now, source: ScrollSource(
+                pid: event.getIntegerValueField(.eventSourceUnixProcessID), phased: true
+            ))
         stateLock.unlock()
 
-        if !inMenuBar && !sessionActive && !trackingMenuBar {
-            if !isContinuous {
-                // 普通窗口内离散鼠标滚轮：直接透传，零多余 C API 调用
-                return Unmanaged.passUnretained(event)
-            }
-            let momentumQuick = UInt64(bitPattern: event.getIntegerValueField(.scrollWheelEventMomentumPhase))
-            if momentumQuick != 0 {
-                // 普通窗口内惯性滚动：直接透传
-                return Unmanaged.passUnretained(event)
-            }
-            // 普通窗口内已透传的触控板滑动中段，无需再解析位移。
-            if trackingOutside && event.getIntegerValueField(.scrollWheelEventScrollPhase) == Int64(CGScrollPhase.changed.rawValue) {
-                return Unmanaged.passUnretained(event)
-            }
+        if !inMenuBar && !sessionActive && !trackingMenuBar
+            && (!header.continuous || !header.momentum.isEmpty || trackingOutside) {
+            return Unmanaged.passUnretained(event)
         }
 
         let config = settings.configSnapshot()
         guard config.isEnabled else { return Unmanaged.passUnretained(event) }
-
-        let pointDeltaX = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis2)
-        let pointDeltaY = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)
-
-        // 纯 CoreGraphics 字段读取（零 AppKit/NSEvent 跨线程开销）：
-        // 统一以 pointDelta 为第一权威方向源；仅当 pointDelta 双轴均为 0 时回退至 lineDelta 与 fixedPtDelta。
-        let hasPointDelta = abs(pointDeltaX) > 0.0001 || abs(pointDeltaY) > 0.0001
-        let scrollingDeltaX = hasPointDelta ? pointDeltaX : event.getDoubleValueField(.scrollWheelEventDeltaAxis2)
-        let scrollingDeltaY = hasPointDelta ? pointDeltaY : event.getDoubleValueField(.scrollWheelEventDeltaAxis1)
-        let fixedPtDeltaX = hasPointDelta ? 0 : event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2)
-        let fixedPtDeltaY = hasPointDelta ? 0 : event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
-        let isInverted = Self.scrollDirectionInvertedField.map { event.getIntegerValueField($0) != 0 } ?? false
-        let phase = Self.scrollPhase(event.getIntegerValueField(.scrollWheelEventScrollPhase))
-        let momentum = Self.momentumPhase(event.getIntegerValueField(.scrollWheelEventMomentumPhase))
+        let frame = ScrollFrame(event, header: header)
         let activeMods = ModifierKeyMask.from(cgEventFlags: event.flags)
 
         let decision: ScrollDecision
@@ -1212,22 +1117,9 @@ public final class EventTapService {
             && !config.scrollBypassModifier.isEmpty
             && activeMods.isSuperset(of: config.scrollBypassModifier)
 
-        let sample = ScrollSample(
-            timestamp: monotonicUptimeSeconds(),
-            scrollingDeltaX: scrollingDeltaX,
-            scrollingDeltaY: scrollingDeltaY,
-            fixedPtDeltaX: fixedPtDeltaX,
-            fixedPtDeltaY: fixedPtDeltaY,
-            isContinuous: isContinuous,
-            isDirectionInvertedFromDevice: isInverted,
-            phaseRaw: UInt64(phase.rawValue),
-            momentumPhaseRaw: UInt64(momentum.rawValue),
-            isSyntheticEvent: isSyntheticEvent,
-            spaceTriggerMatched: spaceTriggerMatched,
-            optionKeyHeld: triggerHeld,
-            bypassKeyHeld: bypassHeld,
-            isInMenuBar: inMenuBar,
-            isAppSwitchSessionActive: appSwitchSessionActive
+        let sample = frame.sample(
+            at: now, spaceTriggerMatched: spaceTriggerMatched, optionKeyHeld: triggerHeld,
+            bypassKeyHeld: bypassHeld, isInMenuBar: inMenuBar, isAppSwitchSessionActive: appSwitchSessionActive
         )
         decision = recognizer.process(sample, config: config)
         if case let .stepAppSwitcher(direction, _) = decision {
@@ -1245,8 +1137,8 @@ public final class EventTapService {
         }
         // 停滚计时从最后一次主动移动起算。未达步进阈值的缓慢滑动仍算活动，静止和惯性不续期。
         if appSwitchSessionActive && activeAppSwitchTriggerModifier.isEmpty {
-            let moving = momentum.isEmpty && (phase.isEmpty || phase == .began || phase == .changed)
-                && max(abs(scrollingDeltaX), abs(scrollingDeltaY), abs(fixedPtDeltaX), abs(fixedPtDeltaY)) > 0.0001
+            let moving = header.momentum.isEmpty && (header.phase.isEmpty || header.phase == .began || header.phase == .changed)
+                && frame.delta != .zero
             if activatedAppSwitchSession || (moving && recognizer.belongsToAppSelection(sample)) {
                 scheduleIdleAutoCommitLocked()
             }

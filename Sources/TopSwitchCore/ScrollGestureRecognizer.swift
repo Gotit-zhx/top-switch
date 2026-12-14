@@ -1,5 +1,14 @@
 import Foundation
 
+/// 仅以事件携带的信息区分输入流，不枚举或保存设备。
+enum ScrollSource: Equatable, Sendable {
+    case touch, smoothWheel, software(Int64)
+
+    init(pid: Int64, phased: Bool) {
+        self = pid != 0 ? .software(pid) : (phased ? .touch : .smoothWheel)
+    }
+}
+
 /// 滚轮/触控板手势采样数据（纯值类型，供状态机与单元测试使用）
 public struct ScrollSample: Equatable, Sendable {
     public let timestamp: TimeInterval
@@ -12,6 +21,7 @@ public struct ScrollSample: Equatable, Sendable {
     public let phaseRaw: UInt64
     public let momentumPhaseRaw: UInt64
     public let isSyntheticEvent: Bool
+    let source: ScrollSource
     /// 是否满足桌面切换触发修饰键（默认无需修饰键）
     public let spaceTriggerMatched: Bool
     /// 是否满足应用切换触发修饰键（默认 Option，支持设为无需快捷键或自定义修饰键）
@@ -32,6 +42,7 @@ public struct ScrollSample: Equatable, Sendable {
         phaseRaw: UInt64 = 0,
         momentumPhaseRaw: UInt64 = 0,
         isSyntheticEvent: Bool = false,
+        sourcePID: Int64 = 0,
         spaceTriggerMatched: Bool = true,
         optionKeyHeld: Bool = false,
         bypassKeyHeld: Bool = false,
@@ -47,7 +58,9 @@ public struct ScrollSample: Equatable, Sendable {
         self.isDirectionInvertedFromDevice = isDirectionInvertedFromDevice
         self.phaseRaw = phaseRaw
         self.momentumPhaseRaw = momentumPhaseRaw
-        self.isSyntheticEvent = isSyntheticEvent
+        self.isSyntheticEvent = isSyntheticEvent || sourcePID != 0
+        source = isSyntheticEvent ? .software(sourcePID)
+            : ScrollSource(pid: sourcePID, phased: phaseRaw != 0 || momentumPhaseRaw != 0)
         self.spaceTriggerMatched = spaceTriggerMatched
         self.optionKeyHeld = optionKeyHeld
         self.bypassKeyHeld = bypassKeyHeld
@@ -95,7 +108,7 @@ public final class ScrollGestureRecognizer {
     private struct Gesture {
         var target: Target
         var lastTimestamp: TimeInterval
-        let synthetic: Bool
+        let source: ScrollSource
         var ended = false
         var switched = false
         var x: Double = 0
@@ -112,8 +125,9 @@ public final class ScrollGestureRecognizer {
     }
 
     private var gesture: Gesture?
-    /// 只有硬件与软件两个来源。被替代的来源仅保留余帧边界，不能恢复旧目标或旧位移。
-    private var displaced: (synthetic: Bool, lastTimestamp: TimeInterval)?
+    // 多个平滑进程可能交错转发。只保留被替代的来源和余帧边界，不恢复旧目标或位移。
+    private var displaced: [(source: ScrollSource, lastTimestamp: TimeInterval)] = []
+
     private var lastSwitchTimestamp: TimeInterval = -.infinity
     private var lastSpaceSwitchDirection: SpaceDirection?
     private var lastDiscreteWheelTimestamp: TimeInterval = -.infinity
@@ -137,6 +151,11 @@ public final class ScrollGestureRecognizer {
 
     public init() {}
 
+    private func displace(_ source: ScrollSource, at time: TimeInterval) {
+        if displaced.count == 8 { displaced.removeFirst() }
+        displaced.append((source, time))
+    }
+
     /// 当前手势主轴尚未消耗的位移，供设置页的独立练习识别器显示滑动进度。
     public var pendingSwipeDistance: Double {
         guard let gesture else { return 0 }
@@ -149,6 +168,11 @@ public final class ScrollGestureRecognizer {
         return gesture.target != .passThrough
     }
 
+    func hasRecentGesture(at now: TimeInterval) -> Bool {
+        guard let gesture, !gesture.ended else { return false }
+        return now - gesture.lastTimestamp <= phasedResetGap
+    }
+
     /// 已透传的连续手势可跳过窗口内后续 .changed 帧的解析。
     public var isTrackingOutsideMenuBarGesture: Bool {
         guard let gesture else { return false }
@@ -156,20 +180,20 @@ public final class ScrollGestureRecognizer {
     }
 
     /// 窗口内快速透传时也保留最近活动时间，避免长滑动进入菜单栏时被误判为新手势。
-    func noteOutsideScroll(at timestamp: TimeInterval, synthetic: Bool) -> Bool {
-        guard isTrackingOutsideMenuBarGesture, gesture?.synthetic == synthetic else { return false }
+    func noteOutsideScroll(at timestamp: TimeInterval, source: ScrollSource) -> Bool {
+        guard isTrackingOutsideMenuBarGesture, gesture?.source == source else { return false }
         gesture?.lastTimestamp = timestamp
         return true
     }
 
     /// 在处理完当前帧后调用。未达到下一步阈值的同源移动仍算活动，异源余帧不能续期。
     func belongsToAppSelection(_ sample: ScrollSample) -> Bool {
-        !sample.isContinuous || (gesture?.target == .app && gesture?.synthetic == sample.isSyntheticEvent)
+        !sample.isContinuous || (gesture?.target == .app && gesture?.source == sample.source)
     }
 
     public func reset() {
         gesture = nil
-        displaced = nil
+        displaced.removeAll(keepingCapacity: true)
         lastSwitchTimestamp = -.infinity
         lastSpaceSwitchDirection = nil
         lastDiscreteWheelTimestamp = -.infinity
@@ -187,7 +211,7 @@ public final class ScrollGestureRecognizer {
         // 暂停前已处理的物理滚轮仍可能收到平滑工具的延迟回声。
         lastDiscreteWheelTimestamp = wheelTimestamp
         if let previous, !previous.ended {
-            gesture = Gesture(target: .passThrough, lastTimestamp: previous.lastTimestamp, synthetic: previous.synthetic)
+            gesture = Gesture(target: .passThrough, lastTimestamp: previous.lastTimestamp, source: previous.source)
         }
     }
 
@@ -201,7 +225,7 @@ public final class ScrollGestureRecognizer {
     func resetSpaceSwitchState() {
         if let current = gesture, current.target == .space {
             gesture = Gesture(target: .passThrough, lastTimestamp: current.lastTimestamp,
-                              synthetic: current.synthetic, ended: current.ended)
+                              source: current.source, ended: current.ended)
         }
         lastSwitchTimestamp = -.infinity
         lastSpaceSwitchDirection = nil
@@ -407,32 +431,46 @@ public final class ScrollGestureRecognizer {
         }
 
         // 另一个来源起手后，当前来源的旧窗口手势仍须透传，直到抬手、再次起手或空闲。
-        if let other = displaced, other.synthetic == sample.isSyntheticEvent {
-            if !momentum && (began || idle(since: other.lastTimestamp)) {
-                displaced = nil
+        if let i = displaced.firstIndex(where: { $0.source == sample.source }) {
+            if !momentum && (began || idle(since: displaced[i].lastTimestamp)) {
+                displaced.remove(at: i)
             } else {
-                if finished || momentumFinished { displaced = nil }
-                else { displaced?.lastTimestamp = sample.timestamp }
+                if finished || momentumFinished { displaced.remove(at: i) }
+                else { displaced[i].lastTimestamp = sample.timestamp }
                 return sample.isAppSwitchSessionActive ? .consumeOnly : .passThrough
             }
         }
 
+        // 同一刻度也可能被工具重新包装成带 began / changed / 惯性的完整手势。
+        // 只在紧随刻度的起点拦下整段回声，避免它在松开触发键后接管另一项切换。
+        let phasedEcho = sample.isSyntheticEvent && !phaseless && !momentum
+            && sample.timestamp - lastDiscreteWheelTimestamp < continuousMinimumCooldown
+        if phasedEcho, let current = gesture, !current.ended, current.source != sample.source {
+            // 真实手势已经开始，迟到的合成起手也不能清掉它的位移。
+            if !finished { displace(sample.source, at: sample.timestamp) }
+            if sample.isAppSwitchSessionActive { return .consumeOnly }
+            guard sample.isInMenuBar, target != .passThrough else { return .passThrough }
+            return target == .space && !config.consumeScrollEvent ? .passThrough : .consumeOnly
+        }
         // 只允许有起点的合成平滑滚轮通过惯性补触发。丢失 began 的驱动仍可从 changed 起手。
         if !momentum && (began || phaseless || sample.phaseRaw & PhaseMask.changed != 0) {
             if began || gesture == nil || gesture?.ended == true || idle(since: gesture?.lastTimestamp ?? -.infinity) {
-                if let current = gesture, current.synthetic != sample.isSyntheticEvent, !current.ended {
-                    displaced = (current.synthetic, current.lastTimestamp)
+                if let current = gesture, current.source != sample.source, !current.ended {
+                    displace(current.source, at: current.lastTimestamp)
                 }
                 let eligible = sample.isInMenuBar || sample.isAppSwitchSessionActive
-                gesture = Gesture(target: eligible ? target : .passThrough,
-                                  lastTimestamp: sample.timestamp, synthetic: sample.isSyntheticEvent)
-            } else if gesture?.synthetic != sample.isSyntheticEvent {
+                var initial = eligible ? target : .passThrough
+                if phasedEcho && initial != .passThrough {
+                    initial = initial == .space && !config.consumeScrollEvent ? .passThrough : .suppressed
+                }
+                gesture = Gesture(target: initial, lastTimestamp: sample.timestamp, source: sample.source)
+            } else if gesture?.source != sample.source {
                 // 未见起始帧时也记住被拦下的另一条滚动流，当前手势结束不能使它突然生效。
-                displaced = (sample.isSyntheticEvent, sample.timestamp)
+                displace(sample.source, at: sample.timestamp)
             }
         }
         // 平滑工具与硬件可能交错。旧来源的位移、抬手和惯性都不能改变当前手势。
-        guard var current = gesture, current.synthetic == sample.isSyntheticEvent else {
+        guard var current = gesture, current.source == sample.source else {
             return sample.isAppSwitchSessionActive ? .consumeOnly : .passThrough
         }
 

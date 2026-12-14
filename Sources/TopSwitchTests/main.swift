@@ -183,6 +183,45 @@ runTest("MenuBarGeometry: multi-monitor horizontal, above, and below") {
 
 // MARK: - ScrollGestureRecognizer Tests
 
+runTest("Quartz: raw wheel, continuous touch and fixed-point fallback stay in their own units") {
+    let event = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2,
+                        wheel1: -3, wheel2: 0, wheel3: 0)!
+    event.setIntegerValueField(.eventSourceUnixProcessID, value: 0)
+    event.setDoubleValueField(.scrollWheelEventRawDeltaAxis2, value: 1.25)
+    func sample() -> ScrollSample {
+        ScrollFrame(event).sample(at: 1, spaceTriggerMatched: true, optionKeyHeld: false)
+    }
+    try expectEqual(sample().scrollingDeltaX, 1.25)
+    try expectEqual(sample().scrollingDeltaY, 0)
+    event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(CGScrollPhase.changed.rawValue))
+    event.setDoubleValueField(.scrollWheelEventPointDeltaAxis1, value: -12)
+    try expectTrue(sample().isContinuous)
+    try expectEqual(sample().scrollingDeltaY, -12)
+    try expectEqual(sample().scrollingDeltaX, 0)
+    let empty = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1,
+                        wheel1: 0, wheel2: 0, wheel3: 0)!
+    empty.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: -0.125)
+    let small = ScrollFrame(empty).sample(at: 2, spaceTriggerMatched: true, optionKeyHeld: false)
+    try expectEqual(small.scrollingDeltaY, -0.125)
+}
+
+runTest("Wheel: synthetic phases and momentum cannot replay a detent after the cooldown") {
+    let recognizer = ScrollGestureRecognizer()
+    let config = RecognizerConfig()
+    func frame(_ time: Double, phase: UInt64, momentum: UInt64 = 0) -> ScrollDecision {
+        recognizer.process(ScrollSample(timestamp: time, scrollingDeltaY: 30, isContinuous: true,
+                                        phaseRaw: phase, momentumPhaseRaw: momentum, sourcePID: 129,
+                                        isInMenuBar: true), config: config)
+    }
+    let wheel = ScrollSample(timestamp: 0, scrollingDeltaY: 1, isContinuous: false, isInMenuBar: true)
+    try expectEqual(recognizer.process(wheel, config: config), .switchSpace(.left, consume: true))
+    try expectEqual(frame(0.02, phase: 1), .consumeOnly)
+    try expectEqual(frame(0.32, phase: 4), .consumeOnly)
+    try expectEqual(frame(0.36, phase: 8), .consumeOnly)
+    try expectEqual(frame(0.70, phase: 0, momentum: 1), .consumeOnly)
+    try expectEqual(frame(0.90, phase: 1), .switchSpace(.left, consume: true))
+}
+
 runTest("Wheel: UP -> left and DOWN -> right (Natural Scrolling OFF)") {
     let recognizer = ScrollGestureRecognizer()
     let config = RecognizerConfig()

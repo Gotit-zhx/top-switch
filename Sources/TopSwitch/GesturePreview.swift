@@ -53,26 +53,17 @@ final class GesturePreviewSession: ObservableObject {
 
     func receive(_ event: NSEvent, config: RecognizerConfig, at now: TimeInterval = monotonicUptimeSeconds()) {
         guard event.type == .scrollWheel else { return }
-        let cg = event.cgEvent
-        // 离散滚轮的 AppKit 增量以行计，优先沿用监听服务的点数与双轴回退顺序。
-        let x = cg?.getDoubleValueField(.scrollWheelEventPointDeltaAxis2) ?? 0
-        let y = cg?.getDoubleValueField(.scrollWheelEventPointDeltaAxis1) ?? 0
-        let hasPoints = max(abs(x), abs(y)) > 0.0001
-        let sample = ScrollSample(
-            timestamp: now,
-            scrollingDeltaX: hasPoints ? x : cg?.getDoubleValueField(.scrollWheelEventDeltaAxis2) ?? event.scrollingDeltaX,
-            scrollingDeltaY: hasPoints ? y : cg?.getDoubleValueField(.scrollWheelEventDeltaAxis1) ?? event.scrollingDeltaY,
-            fixedPtDeltaX: cg?.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2) ?? 0,
-            fixedPtDeltaY: cg?.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1) ?? 0,
-            isContinuous: event.hasPreciseScrollingDeltas,
-            isDirectionInvertedFromDevice: event.isDirectionInvertedFromDevice,
-            phaseRaw: UInt64(event.phase.rawValue),
-            momentumPhaseRaw: UInt64(event.momentumPhase.rawValue),
-            isSyntheticEvent: (cg?.getIntegerValueField(.eventSourceUnixProcessID) ?? 0) != 0,
-            spaceTriggerMatched: mode == .spaces,
-            optionKeyHeld: mode == .apps,
-            isInMenuBar: true
-        )
+        let sample: ScrollSample
+        if let cg = event.cgEvent {
+            sample = ScrollFrame(cg).sample(at: now, spaceTriggerMatched: mode == .spaces, optionKeyHeld: mode == .apps)
+        } else {
+            sample = ScrollSample(
+                timestamp: now, scrollingDeltaX: event.scrollingDeltaX, scrollingDeltaY: event.scrollingDeltaY,
+                isContinuous: event.hasPreciseScrollingDeltas, isDirectionInvertedFromDevice: event.isDirectionInvertedFromDevice,
+                phaseRaw: UInt64(event.phase.rawValue), momentumPhaseRaw: UInt64(event.momentumPhase.rawValue),
+                spaceTriggerMatched: mode == .spaces, optionKeyHeld: mode == .apps, isInMenuBar: true
+            )
+        }
         var simulated = config
         simulated.isEnabled = true
         simulated.enableSpaceSwitching = mode == .spaces
