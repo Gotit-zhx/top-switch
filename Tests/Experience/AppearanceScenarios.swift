@@ -212,32 +212,35 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
         return NSHostingView(rootView: PermissionSheetView(viewModel: permission)).fittingSize == PermissionSheetView.size
     })
 
+    if let visible = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame {
+        window.setFrameTopLeftPoint(NSPoint(x: visible.minX + 80, y: visible.maxY - 40))
+    }
     state.navigation.selectedTab = .about
-    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    RunLoop.main.run(until: Date().addingTimeInterval(0.16))
     let compact = window.frame
     state.navigation.selectedTab = .general
-    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    RunLoop.main.run(until: Date().addingTimeInterval(0.16))
     let expanded = window.frame
     check("H18 切换页签按真实内容高度自动上下放缩且保持顶边和宽度稳定",
           abs(expanded.width - compact.width) < 1 && expanded.height > compact.height + 40 &&
           abs(expanded.maxY - compact.maxY) < 1)
     state.navigation.selectedTab = .exclusions
-    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    RunLoop.main.run(until: Date().addingTimeInterval(0.16))
     let emptyExclusions = window.frame.height
     for i in 1...4 {
         state.session.exclusions.updateFrontmost(bundleID: "org.test.app\(i)", name: "Test App \(i)")
         state.session.exclusions.addCurrent()
     }
-    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    RunLoop.main.run(until: Date().addingTimeInterval(0.16))
     let filledExclusions = window.frame.height
     state.session.exclusions.reset()
-    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    RunLoop.main.run(until: Date().addingTimeInterval(0.16))
     let clearedExclusions = window.frame.height
     let dynamicHeightOk = filledExclusions > emptyExclusions + 60 && clearedExclusions < filledExclusions - 40
     window.setContentSize(CGSize(width: 720, height: window.contentRect(forFrameRect: window.frame).height))
     window.handleLiveResizeEnded()
     state.navigation.selectedTab = .about
-    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    RunLoop.main.run(until: Date().addingTimeInterval(0.16))
     check("H19 增删内容自动上下放缩，手调宽度跨页保留并重算真实高度",
           dynamicHeightOk && abs(window.contentRect(forFrameRect: window.frame).width - 720) < 1 &&
           abs(window.frame.height - compact.height) < 10)

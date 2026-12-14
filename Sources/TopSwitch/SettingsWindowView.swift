@@ -130,11 +130,6 @@ struct SettingsWindowView: View {
     @ObservedObject var recorder: ShortcutRecorderController
     @Environment(\.interfaceDisplay) private var display
 
-    private var fade: Animation? { display.reduceMotion ? nil : .easeOut(duration: 0.14) }
-    private var transition: AnyTransition {
-        display.reduceMotion ? .identity : .asymmetric(insertion: .opacity, removal: .identity)
-    }
-
     private var status: SwitchingStatus { SwitchingStatus(appState) }
 
     private var thresholdBinding: Binding<Double> {
@@ -189,8 +184,6 @@ struct SettingsWindowView: View {
         }
         .formStyle(.grouped)
         .id(navigation.selectedTab)
-        .transition(transition)
-        .animation(fade, value: navigation.selectedTab)
         .id(settings.appLanguage)
         .onDisappear {
             recorder.stopRecording()

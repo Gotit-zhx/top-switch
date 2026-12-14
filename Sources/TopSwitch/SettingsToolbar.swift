@@ -21,14 +21,15 @@ final class SettingsHostingController<Content: View>: NSHostingController<Conten
 
     func measuredContentHeight() -> CGFloat? {
         view.layoutSubtreeIfNeeded()
-        guard let scrollView = findScrollView(in: view),
+        refreshDocumentObserver()
+        guard let scrollView = findActiveScrollView(in: view),
               let document = scrollView.documentView else { return nil }
         let height = document.frame.height + scrollView.contentInsets.top + scrollView.contentInsets.bottom
         return height.isFinite && height > 1 ? ceil(height) : nil
     }
 
     private func refreshDocumentObserver() {
-        let document = findScrollView(in: view)?.documentView
+        let document = findActiveScrollView(in: view)?.documentView
         guard document !== observedDocument else { return }
         if let previous = observedDocument {
             NotificationCenter.default.removeObserver(self, name: NSView.frameDidChangeNotification, object: previous)
@@ -49,19 +50,26 @@ final class SettingsHostingController<Content: View>: NSHostingController<Conten
     }
 
     private func reportCurrentHeight() {
-        guard let scrollView = findScrollView(in: view),
+        guard let scrollView = findActiveScrollView(in: view),
               let document = scrollView.documentView else { return }
         let height = document.frame.height + scrollView.contentInsets.top + scrollView.contentInsets.bottom
         guard height.isFinite && height > 1 else { return }
         onContentHeightChanged?(ceil(height))
     }
 
-    private func findScrollView(in root: NSView) -> NSScrollView? {
-        if let scrollView = root as? NSScrollView { return scrollView }
-        for subview in root.subviews {
-            if let scrollView = findScrollView(in: subview) { return scrollView }
+    private func findActiveScrollView(in root: NSView) -> NSScrollView? {
+        var scrollViews: [NSScrollView] = []
+        func collect(_ current: NSView) {
+            if let scrollView = current as? NSScrollView {
+                scrollViews.append(scrollView)
+                return
+            }
+            for subview in current.subviews {
+                collect(subview)
+            }
         }
-        return nil
+        collect(root)
+        return scrollViews.last(where: { !$0.isHidden }) ?? scrollViews.last
     }
 }
 
