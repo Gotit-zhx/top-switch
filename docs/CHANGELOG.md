@@ -5,6 +5,14 @@ All notable changes to **TopSwitch** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2] - 2026-12-14
+
+- 修复切换设置分页时过渡动画短暂保留旧表单，导致窗口高度测量与内容变化监听偶尔落回旧页面的问题。
+
+Fixes a tab-transition race where the outgoing form could briefly remain first in the view hierarchy and delay automatic Settings window resizing.
+
+支持 macOS 13 及以上版本的 Apple Silicon 和 Intel Mac。升级前请退出旧版。Homebrew 用户可运行 `brew upgrade --cask topswitch`。安装包使用项目自签名证书，未经 Apple 公证。
+
 ## [1.3.1] - 2026-12-14
 
 - 离散滚轮优先读取原始增量。修复部分鼠标工具转发滚动导致的方向错误、重复切换和手势中断。
