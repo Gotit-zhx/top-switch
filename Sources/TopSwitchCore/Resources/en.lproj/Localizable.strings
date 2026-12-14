@@ -105,11 +105,14 @@
 "shortcuts.modifier.none_display" = "No Shortcut";
 "shortcuts.placeholder.none" = "None";
 "shortcuts.placeholder.not_set" = "Not Set";
+"shortcuts.placeholder.record" = "Record Shortcut…";
 "shortcuts.recording.modifier" = "Press modifier…";
 "shortcuts.recording.key" = "Press a key…";
 "shortcuts.recording.combo" = "Press shortcut…";
 "shortcuts.recording.label" = "Record settings shortcut";
+"shortcuts.recording.enable" = "Recording a new shortcut enables it.";
 "shortcuts.recording.cancel" = "Press Esc to cancel recording";
+"shortcuts.recording.cancel_global" = "Press Esc to cancel or Delete to clear the shortcut.";
 "shortcuts.space_trigger.title" = "Switch Spaces";
 "shortcuts.space_trigger.subtitle.direct" = "Scroll in the menu bar.";
 "shortcuts.space_trigger.subtitle.modifier" = "Hold %@ and scroll in the menu bar.";
@@ -120,7 +123,7 @@
 "shortcuts.bypass.title" = "Bypass Switching";
 "shortcuts.bypass.subtitle" = "Hold to scroll normally.";
 "shortcuts.cancel.title" = "Cancel App Switching";
-"shortcuts.global_settings.title" = "Open Settings";
+"shortcuts.global_settings.title" = "Settings Shortcut";
 "shortcuts.clear.modifier_to_direct" = "Clear modifier (use direct scroll)";
 "shortcuts.clear.modifier" = "Clear modifier";
 "shortcuts.clear.cancel_key" = "Clear cancel key";
@@ -146,6 +149,7 @@
 "conflict.global_reserved" = "macOS reserves this shortcut for “%@”.";
 "conflict.global_system" = "This conflicts with the macOS shortcut for “%@”.";
 "conflict.global_occupied" = "%@ is in use. Choose another shortcut.";
+"conflict.global_unchanged" = "Couldn’t register %@. Your previous shortcut setting was kept.";
 
 /* MARK: - System Shortcut Names */
 "syskey.app_switcher" = "macOS App Switcher (⌘ Tab)";
@@ -294,6 +298,9 @@
 "exclusions.invalid" = "Some apps couldn’t be added because they have no valid identifier.";
 "exclusions.duplicate" = "The selected apps are already on the list.";
 "exclusions.self" = "TopSwitch cannot be added to its own list.";
+"exclusions.search" = "Search by app name or identifier";
+"exclusions.search.empty" = "No matching apps.";
+"exclusions.search.clear" = "Clear Filter";
 
 "pause.ends" = "Timer ends at %@";
 "pause.end_timer" = "End Timer";
@@ -321,7 +328,7 @@
 "about.question" = "Ask a Question";
 "about.feature" = "Suggest a Feature";
 "about.bug" = "Report a Bug";
-"about.public" = "Issues are public on GitHub. Leave out personal information.";
+"about.public" = "Feedback is public on GitHub. Omit personal information.";
 "sensitivity.fine" = "Fine Adjustment";
 "preview.disabled" = "Preview only. This action is off in Switching.";
 "shortcuts.record" = "Record Custom Shortcut…";

@@ -105,11 +105,14 @@
 "shortcuts.modifier.none_display" = "无需快捷键";
 "shortcuts.placeholder.none" = "无需按键";
 "shortcuts.placeholder.not_set" = "未设置";
+"shortcuts.placeholder.record" = "录制快捷键…";
 "shortcuts.recording.modifier" = "按下修饰键…";
 "shortcuts.recording.key" = "请按下按键…";
 "shortcuts.recording.combo" = "按下组合键…";
 "shortcuts.recording.label" = "录制打开设置的快捷键";
+"shortcuts.recording.enable" = "录制成功后将启用新快捷键";
 "shortcuts.recording.cancel" = "按 Esc 取消录制";
+"shortcuts.recording.cancel_global" = "按 Esc 取消，按 Delete 清除快捷键。";
 "shortcuts.space_trigger.title" = "切换桌面";
 "shortcuts.space_trigger.subtitle.direct" = "在菜单栏滚动。";
 "shortcuts.space_trigger.subtitle.modifier" = "按住 %@ 在菜单栏滚动。";
@@ -120,7 +123,7 @@
 "shortcuts.bypass.title" = "临时跳过切换";
 "shortcuts.bypass.subtitle" = "按住此键可正常滚动。";
 "shortcuts.cancel.title" = "取消应用切换";
-"shortcuts.global_settings.title" = "打开设置";
+"shortcuts.global_settings.title" = "打开设置的快捷键";
 "shortcuts.clear.modifier_to_direct" = "清空修饰键（改为无需快捷键）";
 "shortcuts.clear.modifier" = "清空修饰键";
 "shortcuts.clear.cancel_key" = "清空取消按键";
@@ -146,6 +149,7 @@
 "conflict.global_reserved" = "macOS 已为「%@」保留此快捷键。";
 "conflict.global_system" = "与系统快捷键「%@」冲突。";
 "conflict.global_occupied" = "%@ 已被占用，请换一个快捷键。";
+"conflict.global_unchanged" = "无法注册 %@，已保留原快捷键设置。";
 
 /* MARK: - System Shortcut Names */
 "syskey.app_switcher" = "macOS 原生切换应用（⌘ Tab）";
@@ -294,6 +298,9 @@
 "exclusions.invalid" = "部分应用缺少有效标识，无法添加。";
 "exclusions.duplicate" = "所选应用已在列表中。";
 "exclusions.self" = "无法将 TopSwitch 自身添加到列表。";
+"exclusions.search" = "按应用名称或标识搜索";
+"exclusions.search.empty" = "没有匹配的应用。";
+"exclusions.search.clear" = "清除筛选";
 
 "pause.ends" = "计时至 %@";
 "pause.end_timer" = "结束计时";

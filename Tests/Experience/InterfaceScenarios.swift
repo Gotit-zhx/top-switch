@@ -61,42 +61,55 @@ func renderInterfaceScenarios(at directory: URL) throws {
         }
         return nil
     }
-    func capture<Content: View>(_ view: Content, _ name: String, size: CGSize? = nil, dark: Bool = false) throws {
-        // Capture the settled state. Offscreen SwiftUI animations can stop between two frames.
+    func captureStandalone<Content: View>(_ view: Content, _ name: String, dark: Bool = false) throws {
         let hosting = NSHostingController(rootView: view.transaction { $0.disablesAnimations = true })
-        let frame = CGRect(origin: .zero, size: size ?? hosting.view.fittingSize)
-        let mask: NSWindow.StyleMask = size == nil ? [.titled, .closable] : [.titled, .closable, .resizable]
-        let window = NSWindow(contentRect: frame, styleMask: mask, backing: .buffered, defer: false)
+        let frame = CGRect(origin: .zero, size: hosting.view.fittingSize)
+        let window = NSWindow(contentRect: frame, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.contentViewController = hosting
-        var toolbar: SettingsToolbar?
-        defer { withExtendedLifetime(toolbar) {} }
+        defer { window.contentViewController = nil; window.close() }
+        try save(hosting.view, name)
+    }
+
+    func captureSettings(_ view: SettingsWindowView, _ name: String, size: CGSize? = nil, dark: Bool = false) throws {
+        let window = SettingsWindow(view: view)
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        defer { window.close() }
         if let size {
-            toolbar = SettingsToolbar(window: window, navigation: state.navigation, recorder: state.shortcutRecorder)
-            // 和生产窗口一样，挂载 NSHostingController 后设置内容尺寸。挂载时 AppKit 会先采用最小尺寸。
-            window.contentMinSize = SettingsWindowView.minimumSize
             window.setContentSize(size)
+            window.handleLiveResizeEnded()
+        } else {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+            window.fitContentNow()
         }
-        let host = hosting.view
-        let frameView = size == nil ? host : (host.superview ?? host)
+        guard let host = window.contentView else { throw CocoaError(.fileWriteUnknown) }
+        let frameView = host.superview ?? host
         try save(frameView, name)
-        if let size, host.bounds.size != size {
-            throw NSError(domain: "TopSwitch.Layout", code: 1,
-                          userInfo: [NSLocalizedDescriptionKey: "\(name) 期望 \(size)，得到 \(host.bounds.size)"])
+        if let size {
+            let actual = window.contentRect(forFrameRect: window.frame).size
+            if abs(actual.width - size.width) > 1 || abs(actual.height - size.height) > 1 {
+                throw NSError(domain: "TopSwitch.Layout", code: 1,
+                              userInfo: [NSLocalizedDescriptionKey: "\(name) 期望 \(size)，得到 \(actual)"])
+            }
+        } else if let scroll = formScroller(host), let document = scroll.documentView {
+            let overflow = document.frame.height - scroll.contentView.bounds.height
+            let contentH = window.contentRect(forFrameRect: window.frame).height
+            if contentH < SettingsWindow.maximumAutoHeight - 1 && overflow > 1 {
+                throw NSError(domain: "TopSwitch.Layout", code: 2,
+                              userInfo: [NSLocalizedDescriptionKey: "\(name) 表单溢出 \(overflow) pt (doc=\(document.frame.height), clip=\(scroll.contentView.bounds.height))"])
+            }
         }
-        if name.hasPrefix("V01-"), name.hasSuffix("-shortcuts") || name.hasSuffix("-spaces") {
+        if name.hasPrefix("V01-"), name.hasSuffix("-spaces") {
             state.shortcutRecorder.swapSpaceAndAppModifiers()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+            window.fitContentNow()
             try save(frameView, name + "-direct")
             state.shortcutRecorder.startRecording(for: .appSwitchModifier)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+            window.fitContentNow()
             try save(frameView, name + "-recording")
             state.shortcutRecorder.stopRecording()
             state.shortcutRecorder.swapSpaceAndAppModifiers()
-        }
-        if name.hasSuffix("-shortcuts"), let scroll = formScroller(host), let document = scroll.documentView {
-            let inset = scroll.contentInsets
-            let bottom = max(0, document.bounds.height - scroll.contentSize.height + inset.bottom)
-            document.scroll(NSPoint(x: 0, y: document.isFlipped ? bottom : -inset.bottom))
-            try save(frameView, name + "-bottom")
         }
         if name.hasSuffix("-sensitivity") {
             func findPad(in view: NSView) -> GesturePreviewPad? {
@@ -137,9 +150,9 @@ func renderInterfaceScenarios(at directory: URL) throws {
     }
     func page(_ tab: SettingsTab, _ name: String, dark: Bool = false, size: CGSize? = nil) throws {
         state.navigation.selectedTab = tab
-        try capture(SettingsWindowView(appState: state, settings: settings, launchAtLogin: login,
-                                       navigation: state.navigation, recorder: state.shortcutRecorder),
-                    name, size: size ?? SettingsWindowView.preferredSize(for: tab), dark: dark)
+        try captureSettings(SettingsWindowView(appState: state, settings: settings, launchAtLogin: login,
+                                               navigation: state.navigation, recorder: state.shortcutRecorder),
+                            name, size: size, dark: dark)
     }
     state.isAccessibilityTrusted = true
     state.isEventTapRunning = true
@@ -147,9 +160,10 @@ func renderInterfaceScenarios(at directory: URL) throws {
         DisplayCheck(id: $0.id, name: $0.name, spaces: SkyLightHotKeyBridge.shared.diagnostics(atQuartzPoint: $0.point))
     }
     state.displays = local
+    let visualTabs: [SettingsTab] = SettingsTab.toolbarTabs + [.checks]
     for language in ["en", "zh-Hans"] {
         settings.appLanguage = language
-        for tab in SettingsTab.allCases {
+        for tab in visualTabs {
             try page(tab, "V01-\(language)-\(tab.rawValue)", dark: language == "en")
         }
     }
@@ -167,7 +181,7 @@ func renderInterfaceScenarios(at directory: URL) throws {
     settings.isEnabled = true
     state.isEventTapRunning = true
     let enhanced = InterfaceDisplay(highContrast: true, reduceTransparency: true, reduceMotion: true)
-    try capture(IconComparison(), "V11-icons")
+    try captureStandalone(IconComparison(), "V11-icons")
     let templates = HStack(spacing: 0) {
         ForEach(StatusItemIcon.allCases, id: \.self) { item in
             Image(nsImage: item.image).renderingMode(.template).frame(width: 40, height: 32)
@@ -175,57 +189,54 @@ func renderInterfaceScenarios(at directory: URL) throws {
     }.background(Color(nsColor: .windowBackgroundColor))
     for dark in [false, true] {
         let appearance = dark ? "dark" : "light"
-        try capture(templates, "V11-templates-\(appearance)", dark: dark)
+        try captureStandalone(templates, "V11-templates-\(appearance)", dark: dark)
         try page(.general, "V11-general-\(appearance)", dark: dark)
     }
     state.navigation.selectedTab = .spaces
     let settingsView = SettingsWindowView(appState: state, settings: settings, launchAtLogin: login,
                                           navigation: state.navigation, recorder: state.shortcutRecorder)
-    let compact = SettingsWindowView.preferredSize(for: .spaces)
-    try capture(settingsView, "V11-settings-light", size: compact)
-    try capture(settingsView, "V11-settings-dark", size: compact, dark: true)
+    try captureSettings(settingsView, "V11-settings-light")
+    try captureSettings(settingsView, "V11-settings-dark", dark: true)
     settings.appLanguage = "en"
-    try capture(settingsView, "V11-settings-en-light", size: compact)
-    try capture(settingsView, "V11-settings-en-dark", size: compact, dark: true)
+    try captureSettings(settingsView, "V11-settings-en-light")
+    try captureSettings(settingsView, "V11-settings-en-dark", dark: true)
     settings.appLanguage = "zh-Hans"
-    try capture(settingsView.tint(.purple), "V11-accent", size: compact, dark: true)
+    try captureSettings(settingsView, "V11-accent", dark: true)
     state.navigation.selectedTab = .sensitivity
     for dark in [false, true] {
-        try capture(settingsView.environment(\.interfaceDisplay, enhanced), "V11-practice-" + (dark ? "dark" : "light"),
-                    size: SettingsWindowView.preferredSize(for: .sensitivity), dark: dark)
+        try captureStandalone(settingsView.environment(\.interfaceDisplay, enhanced).frame(width: SettingsWindow.defaultWidth, height: 420),
+                              "V11-practice-" + (dark ? "dark" : "light"), dark: dark)
     }
     let onboarding = PermissionOnboardingViewModel()
     onboarding.settings = settings
     let guide = PermissionSheetView(viewModel: onboarding).background(Color(nsColor: .windowBackgroundColor))
-    try capture(guide, "V03-permission")
-    try capture(guide, "V03-permission-dark", dark: true)
+    try captureStandalone(guide, "V03-permission")
+    try captureStandalone(guide, "V03-permission-dark", dark: true)
     settings.appLanguage = "en"
-    try capture(guide, "V03-permission-en")
+    try captureStandalone(guide, "V03-permission-en")
     settings.appLanguage = "zh-Hans"
-    try capture(PermissionSheetView(viewModel: onboarding).environment(\.interfaceDisplay, enhanced),
-                "V11-onboarding-dark", dark: true)
+    try captureStandalone(PermissionSheetView(viewModel: onboarding).environment(\.interfaceDisplay, enhanced),
+                          "V11-onboarding-dark", dark: true)
     onboarding.guide = .positioned(.below)
-    try capture(PermissionGuide(model: onboarding).frame(width: 400, height: 138), "V03-card")
+    try captureStandalone(PermissionGuide(model: onboarding).frame(width: 400, height: 138), "V03-card")
     onboarding.settingsBehind = true
     onboarding.guide = .positioned(.right)
-    try capture(PermissionGuide(model: onboarding, compact: true).frame(width: 252, height: 182), "V03-compact", dark: true)
+    try captureStandalone(PermissionGuide(model: onboarding, compact: true).frame(width: 252, height: 182), "V03-compact", dark: true)
     onboarding.guide = .manual
-    try capture(guide, "V03-manual")
+    try captureStandalone(guide, "V03-manual")
     onboarding.guide = nil
     onboarding.result = .init(action: .finish, detail: L10n.string("onboarding.spaces"))
-    try capture(guide, "V03-success")
+    try captureStandalone(guide, "V03-success")
     settings.enableSettingsHotKey = false
     settings.hideStatusBarIcon = true
     try page(.general, "V04-hotkey-disabled")
     settings.appLanguage = L10n.systemLanguageOption
     try page(.general, "V04-system-language")
     settings.appLanguage = "zh-Hans"
-    try page(.shortcuts, "V04-disabled")
     settings.hideStatusBarIcon = false
     settings.enableSettingsHotKey = true
     state.hotKeyRegistrationError = L10n.format("conflict.global_occupied", KeyCombo.defaultSettingsHotKey.displayString)
     try page(.general, "V05-hotkey-occupied")
-    try page(.shortcuts, "V05-shortcuts")
     settings.enableSpaceSwitching = false
     settings.optionScrollSwitchesApps = false
     try page(.spaces, "V06-off")
@@ -236,7 +247,6 @@ func renderInterfaceScenarios(at directory: URL) throws {
     settings.optionScrollSwitchesApps = true
     settings.spaceSwitchModifier = settings.appSwitchModifier
     try page(.spaces, "V08-reenable-spaces")
-    try page(.shortcuts, "V08-conflict-shortcuts")
     settings.spaceSwitchModifier = []
     settings.enableSpaceSwitching = true
     settings.spaceSwitchModifier = settings.appSwitchModifier
@@ -245,7 +255,7 @@ func renderInterfaceScenarios(at directory: URL) throws {
     settings.appLanguage = "en"
     state.isAccessibilityTrusted = false
     state.isEventTapRunning = false
-    try capture(PermissionSheetView(viewModel: PermissionOnboardingViewModel())
+    try captureStandalone(PermissionSheetView(viewModel: PermissionOnboardingViewModel())
         .background(Color(nsColor: .windowBackgroundColor)), "V08-onboarding-en", dark: true)
     state.isAccessibilityTrusted = true
     try page(.general, "V08-stopped-en")
@@ -268,7 +278,7 @@ func renderInterfaceScenarios(at directory: URL) throws {
     session.resume()
     try page(.exclusions, "V10-long-en")
     session.pause(minutes: 15)
-    try page(.shortcuts, "V10-small-shortcuts", dark: true, size: SettingsWindowView.minimumSize)
+    try page(.spaces, "V10-small-switching", dark: true, size: CGSize(width: SettingsWindow.minimumWidth, height: 180))
     try page(.exclusions, "V10-wide", size: CGSize(width: 900, height: 720))
     settings.appLanguage = "zh-Hans"
     session.exclusions.updateFrontmost(bundleID: "com.apple.Safari", name: "Safari")

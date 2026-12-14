@@ -65,10 +65,11 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
     let login = LaunchAtLoginManager()
     let state = AppState(settings: settings, launchAtLogin: login, session: SwitchingSession(defaults: defaults),
                          navigationDefaults: defaults)
-    let window = NSWindow(contentRect: CGRect(origin: .zero, size: SettingsWindowView.minimumSize),
-                          styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-    let controller = SettingsToolbar(window: window, navigation: state.navigation, recorder: state.shortcutRecorder)
-    defer { withExtendedLifetime(controller) {} }
+    let settingsView = SettingsWindowView(appState: state, settings: settings, launchAtLogin: login,
+                                          navigation: state.navigation, recorder: state.shortcutRecorder)
+    let window = SettingsWindow(view: settingsView)
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
     let toolbar = window.toolbar!
     check("H01 独立设置工具栏显示图文且布局固定", window.toolbarStyle == .preference &&
           toolbar.displayMode == .iconAndLabel && !toolbar.allowsUserCustomization &&
@@ -81,33 +82,42 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
     check("H02 初次打开默认选中切换行为", selected(.spaces))
     let works = zip(SettingsTab.toolbarTabs, toolbar.items).allSatisfy { tab, item in
         guard let action = item.action, item.isEnabled, item.image != nil else { return false }
-        return NSApp.sendAction(action, to: controller, from: item) && selected(tab)
+        let ok = NSApp.sendAction(action, to: item.target, from: item)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.06))
+        return ok && selected(tab)
     }
     check("H03 点击每个工具栏项同步页签和窗口标题，最后一项为关于",
           works && selected(.about) && SettingsTab.about.symbol == "info.circle" &&
           SettingsNavigationState(defaults: defaults).selectedTab == .about)
     state.navigation.selectedTab = .sensitivity
+    RunLoop.main.run(until: Date().addingTimeInterval(0.06))
     check("H04 从试用链接跳转和重新打开都保留灵敏度页",
           selected(.sensitivity) && SettingsNavigationState(defaults: defaults).selectedTab == .sensitivity)
     state.navigation.selectedTab = .checks
+    RunLoop.main.run(until: Date().addingTimeInterval(0.06))
     check("H25 诊断可返回来源，关窗后仍恢复原页",
           selected(.checks) && state.navigation.checksOrigin == .sensitivity &&
           SettingsNavigationState(defaults: defaults).selectedTab == .sensitivity)
     performKeys(SwitchingChecks(state: state, settings: settings).frame(width: 560, height: 320), [("[", 33, .command)])
+    RunLoop.main.run(until: Date().addingTimeInterval(0.06))
     check("H27 切换检查可用键盘返回来源页", selected(.sensitivity))
     state.navigation.selectedTab = .spaces
+    RunLoop.main.run(until: Date().addingTimeInterval(0.06))
     let panel = state.navigation.showingDirections(for: .spaces)
     panel.wrappedValue = true
     let presented = panel.wrappedValue
     state.navigation.selectedTab = .appSwitch
+    RunLoop.main.run(until: Date().addingTimeInterval(0.06))
     check("H26 切页收起方向面板，旧应用入口与合并页标题一致",
           presented && !panel.wrappedValue && selected(.appSwitch) &&
           window.title == L10n.string("tab.switching") &&
           SettingsNavigationState(defaults: defaults).selectedTab == .spaces)
     state.navigation.selectedTab = .sensitivity
+    RunLoop.main.run(until: Date().addingTimeInterval(0.06))
     let oldTitle = window.title
     settings.appLanguage = "en"
-    controller.refreshLanguage()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.06))
+    window.refreshLabels()
     check("H05 原窗口切换语言后保留选中项并更新标题、图标和说明", selected(.sensitivity) && oldTitle != window.title &&
           zip(SettingsTab.toolbarTabs, toolbar.items).allSatisfy { tab, item in
               item.label == tab.toolbarTitle && item.toolTip == tab.windowTitle && item.image?.accessibilityDescription == tab.windowTitle
@@ -136,11 +146,13 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
 
     state.isAccessibilityTrusted = true
     state.isEventTapRunning = true
+    let previewWindow = NSWindow(contentRect: CGRect(origin: .zero, size: PermissionSheetView.size),
+                                 styleMask: [.titled, .closable], backing: .buffered, defer: false)
     let permission = PermissionOnboardingViewModel()
     let welcome = PermissionSheetView(viewModel: permission)
     let host = NSHostingController(rootView: welcome.background(Color(nsColor: .windowBackgroundColor)))
-    window.contentViewController = host
-    defer { window.contentViewController = nil }
+    previewWindow.contentViewController = host
+    defer { previewWindow.contentViewController = nil; previewWindow.close() }
 
     // macOS may normalize high-contrast NSAppearance names to Aqua outside a desktop session.
     // Exercise the actual window appearance and the SwiftUI display preferences independently.
@@ -152,7 +164,7 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
         return bitmap
     }
     func matches(_ name: NSAppearance.Name, dark: Bool) -> Bool {
-        window.appearance = NSAppearance(named: name)
+        previewWindow.appearance = NSAppearance(named: name)
         guard let bitmap = paint(host.view), selected(.sensitivity),
               host.view.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == name,
               let color = bitmap.colorAt(x: 5, y: 5)?.usingColorSpace(.sRGB) else { return false }
@@ -166,10 +178,10 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
             let preferences = InterfaceDisplay(highContrast: increased, reduceTransparency: true, reduceMotion: true)
             return welcome.environment(\.interfaceDisplay, preferences).background(Color(nsColor: .magenta))
         }
-        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        previewWindow.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         // A solid window background should mask the magenta backing even at an empty corner.
         let preview = NSHostingController(rootView: content(false))
-        window.contentViewController = preview
+        previewWindow.contentViewController = preview
         guard let regular = paint(preview.view) else { return false }
         preview.rootView = content(true)
         guard let high = paint(preview.view),
@@ -200,19 +212,35 @@ func runAppearanceScenarios(_ check: (String, Bool) -> Void) {
         return NSHostingView(rootView: PermissionSheetView(viewModel: permission)).fittingSize == PermissionSheetView.size
     })
 
-    window.contentViewController = nil
+    state.navigation.selectedTab = .about
+    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    let compact = window.frame
     state.navigation.selectedTab = .general
-    let compact = window.frame.size
-    state.navigation.selectedTab = .shortcuts
-    let expanded = window.frame.size
-    let availableHeight = window.screen?.visibleFrame.height ?? .greatestFiniteMagnitude
-    let idealHeight = window.frameRect(forContentRect: CGRect(origin: .zero,
-                                         size: SettingsWindowView.preferredSize(for: .shortcuts))).height
-    check("H18 快捷键页面保留工具栏宽度并按屏幕高度扩展",
-          expanded.width == compact.width && abs(expanded.height - min(idealHeight, availableHeight)) < 1)
-    controller.userResizedWindow = true
-    state.navigation.selectedTab = .spaces
-    check("H19 用户手动调整后，翻页不再改变窗口尺寸", window.frame.size == expanded)
+    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    let expanded = window.frame
+    check("H18 切换页签按真实内容高度自动上下放缩且保持顶边和宽度稳定",
+          abs(expanded.width - compact.width) < 1 && expanded.height > compact.height + 40 &&
+          abs(expanded.maxY - compact.maxY) < 1)
+    state.navigation.selectedTab = .exclusions
+    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    let emptyExclusions = window.frame.height
+    for i in 1...4 {
+        state.session.exclusions.updateFrontmost(bundleID: "org.test.app\(i)", name: "Test App \(i)")
+        state.session.exclusions.addCurrent()
+    }
+    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    let filledExclusions = window.frame.height
+    state.session.exclusions.reset()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    let clearedExclusions = window.frame.height
+    let dynamicHeightOk = filledExclusions > emptyExclusions + 60 && clearedExclusions < filledExclusions - 40
+    window.setContentSize(CGSize(width: 720, height: window.contentRect(forFrameRect: window.frame).height))
+    window.handleLiveResizeEnded()
+    state.navigation.selectedTab = .about
+    RunLoop.main.run(until: Date().addingTimeInterval(0.12))
+    check("H19 增删内容自动上下放缩，手调宽度跨页保留并重算真实高度",
+          dynamicHeightOk && abs(window.contentRect(forFrameRect: window.frame).width - 720) < 1 &&
+          abs(window.frame.height - compact.height) < 10)
 
     check("H20 运行、单功能和检查中的图标保持滚轮",
           [SwitchingStatus.active, .spacesOnly, .appsOnly, .checking].allSatisfy { $0.menuBarIcon == .active })

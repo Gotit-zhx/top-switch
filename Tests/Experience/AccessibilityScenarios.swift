@@ -134,7 +134,7 @@ func runAccessibilityScenarios(_ check: (String, Bool) -> Void) {
         navigation: state.navigation, recorder: state.shortcutRecorder
     )
     func general() -> [AccessibleItem] {
-        accessibleItems(settingsView.generalSection.frame(width: 580, height: 380))
+        accessibleItems(settingsView.generalSection.frame(width: 620, height: 480))
     }
     func action(_ items: [AccessibleItem], _ key: String) -> Bool {
         let title = L10n.string(key)
@@ -173,7 +173,7 @@ func runAccessibilityScenarios(_ check: (String, Bool) -> Void) {
         state.isEventTapRunning = false
         settings.isEnabled = true
         var toggled = false
-        visitAccessibleItems(settingsView.generalSection.frame(width: 580, height: 380)) { item, node in
+        visitAccessibleItems(settingsView.generalSection.frame(width: 620, height: 480)) { item, node in
             if item.name == master && !item.value.isEmpty {
                 toggled = node.accessibilityPerformPress?() == true
             }
@@ -182,7 +182,7 @@ func runAccessibilityScenarios(_ check: (String, Bool) -> Void) {
                toggled && !settings.isEnabled && !action(general(), "action.retry_service"))
         state.isEventTapRunning = true
 
-        let switching = accessibleItems(settingsView.unifiedSwitchingSections.frame(width: 580, height: 220))
+        let switching = accessibleItems(settingsView.unifiedSwitchingSections.frame(width: 620, height: 360))
         expect("总开关只在通用页出现，整行切换检查有名称",
                pane.filter { $0.name == master }.count == 1 &&
                action(pane, "tab.checks") && !action(switching, "switching.master"))
@@ -223,9 +223,8 @@ func runAccessibilityScenarios(_ check: (String, Bool) -> Void) {
             }
             expect("\(prefix) 四个方向开关各有映射说明，仅改变所选的设备和轴", pressed.count == controls.count)
         }
-        let window = NSWindow(contentRect: CGRect(origin: .zero, size: SettingsWindowView.minimumSize),
-                              styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        let toolbar = SettingsToolbar(window: window, navigation: state.navigation, recorder: state.shortcutRecorder)
+        let window = SettingsWindow(view: settingsView)
+        defer { window.close() }
         settings.swipeThresholdPt = language == "zh-Hans" ? 22 : 31
         settings.wheelCooldownSeconds = language == "zh-Hans" ? 0.25 : 0.48
         let section = settingsView.qaSensitivitySection.frame(width: 420, height: 370)
@@ -256,13 +255,11 @@ func runAccessibilityScenarios(_ check: (String, Bool) -> Void) {
         expect("拦截滚动开关的名称与状态可读", controls.contains {
             $0.name == L10n.string("sensitivity.consume.title") && !$0.value.isEmpty
         })
-        let labelled = withExtendedLifetime(toolbar) {
-            SettingsTab.toolbarTabs.allSatisfy { tab in
-                window.toolbar?.items.contains {
-                    $0.itemIdentifier.rawValue == tab.rawValue && $0.label == tab.toolbarTitle &&
-                    $0.image?.accessibilityDescription == tab.windowTitle && $0.toolTip == tab.windowTitle
-                } == true
-            }
+        let labelled = SettingsTab.toolbarTabs.allSatisfy { tab in
+            window.toolbar?.items.contains {
+                $0.itemIdentifier.rawValue == tab.rawValue && $0.label == tab.toolbarTitle &&
+                $0.image?.accessibilityDescription == tab.windowTitle && $0.toolTip == tab.windowTitle
+            } == true
         }
         expect("各设置页和通用页恢复默认入口均有名称", labelled && action(pane, "action.reset_all_defaults"))
         settings.hideStatusBarIcon = true
@@ -296,7 +293,7 @@ func runAccessibilityScenarios(_ check: (String, Bool) -> Void) {
     state.session.resume()
 
     let exclusions = state.session.exclusions
-    let size = SettingsWindowView.defaultSize
+    let size = CGSize(width: SettingsWindow.defaultWidth, height: 470)
     func exclusionItems() -> [AccessibleItem] {
         accessibleItems(AppExclusionsSection(model: exclusions).frame(width: size.width, height: size.height))
     }

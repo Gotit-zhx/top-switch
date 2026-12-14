@@ -79,8 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var appState: AppState?
     private var permissionOnboarding: PermissionOnboardingController?
     private var statusItem: NSStatusItem?
-    private var settingsWindow: NSWindow?
-    private var settingsToolbar: SettingsToolbar?
+    private var settingsWindow: SettingsWindow?
 
     private var isAccessibilityTrusted: Bool = false
     private var isEventTapRunning: Bool = false
@@ -472,7 +471,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func refreshLocalizedChrome() {
         setupMainMenu()
-        settingsToolbar?.refreshLanguage()
+        settingsWindow?.refreshLabels()
         updateStatusIconAppearance()
         appState?.shortcutRecorder.clearFeedback()
         if hotKeyRegistrationError != nil, let hotKey = settings.settingsHotKey {
@@ -593,7 +592,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         window.orderOut(nil)
         window.contentViewController = nil
         window.close()
-        settingsToolbar = nil
         settingsWindow = nil
         releaseUIContextIfIdle()
     }
@@ -605,7 +603,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         appState?.shortcutRecorder.stopRecording()
         settingsWindow?.contentViewController = nil
         settingsWindow?.delegate = nil
-        settingsToolbar = nil
         settingsWindow = nil
         releaseUIContextIfIdle()
     }
@@ -624,29 +621,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
 
         if settingsWindow == nil {
-            let hostingController = NSHostingController(
-                rootView: SettingsWindowView(
-                    appState: state,
-                    settings: settings,
-                    launchAtLogin: loginManager,
-                    navigation: state.navigation,
-                    recorder: state.shortcutRecorder
-                )
+            let view = SettingsWindowView(
+                appState: state,
+                settings: settings,
+                launchAtLogin: loginManager,
+                navigation: state.navigation,
+                recorder: state.shortcutRecorder
             )
-            let window = NSWindow(
-                contentRect: NSRect(origin: .zero, size: SettingsWindowView.preferredSize(for: state.navigation.selectedTab)),
-                styleMask: [.titled, .closable, .miniaturizable, .resizable],
-                backing: .buffered,
-                defer: false
-            )
-            window.titlebarSeparatorStyle = .automatic
-            window.isMovableByWindowBackground = false
-            window.isReleasedWhenClosed = false
+            let window = SettingsWindow(view: view)
             window.delegate = self
-            window.contentViewController = hostingController
-            window.contentMinSize = SettingsWindowView.minimumSize
-            window.setContentSize(SettingsWindowView.preferredSize(for: state.navigation.selectedTab))
-            settingsToolbar = SettingsToolbar(window: window, navigation: state.navigation, recorder: state.shortcutRecorder)
             window.center()
             self.settingsWindow = window
         }
@@ -659,8 +642,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func windowDidEndLiveResize(_ notification: Notification) {
-        if let window = notification.object as? NSWindow, window === settingsWindow {
-            settingsToolbar?.userResizedWindow = true
+        if let window = notification.object as? SettingsWindow, window === settingsWindow {
+            window.handleLiveResizeEnded()
         }
     }
 

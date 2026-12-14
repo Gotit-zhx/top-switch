@@ -70,6 +70,17 @@ struct SettingsRowIcon: View {
     }
 }
 
+struct KeycapComboBadge: View {
+    let keys: [String]
+
+    var body: some View {
+        Text(verbatim: keys.joined())
+            .font(.body.monospacedDigit())
+            .lineLimit(1)
+            .fixedSize()
+    }
+}
+
 /// 设置与菜单卡片使用同一套判据，区分用户开关、服务状态与实际可用功能。
 enum SwitchingStatus {
     case needsPermission, paused, stopped, noActions, conflict, spacesOnly, appsOnly, active

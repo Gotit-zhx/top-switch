@@ -1,69 +1,179 @@
 import AppKit
 import Combine
+import SwiftUI
 import TopSwitchCore
 
-/// Keep the toolbar, menu and settings links on the same navigation state.
+/// 监听分组表单内真实文档高度，自动驱动设置窗口上下放缩，不再依赖手写像素高度。
 @MainActor
-final class SettingsToolbar: NSObject, NSToolbarDelegate {
-    private let navigation: SettingsNavigationState
-    private let recorder: ShortcutRecorderController
-    private var selection: AnyCancellable?
-    private weak var window: NSWindow?
-    private let toolbar = NSToolbar(identifier: "TopSwitch.Settings")
-    var userResizedWindow = false
+final class SettingsHostingController<Content: View>: NSHostingController<Content> {
+    var onContentHeightChanged: ((CGFloat) -> Void)?
+    private weak var observedDocument: NSView?
 
-    init(window: NSWindow, navigation: SettingsNavigationState, recorder: ShortcutRecorderController) {
-        self.window = window
-        self.navigation = navigation
-        self.recorder = recorder
-        super.init()
-        toolbar.delegate = self
-        toolbar.allowsUserCustomization = false
-        toolbar.autosavesConfiguration = false
-        toolbar.allowsExtensionItems = false
-        if #available(macOS 15, *) { toolbar.allowsDisplayModeCustomization = false }
-        toolbar.displayMode = .iconAndLabel
-        window.toolbarStyle = .preference
-        window.toolbar = toolbar
-        window.collectionBehavior = [.fullScreenNone]
-        window.showsToolbarButton = false
-        selection = navigation.$selectedTab.removeDuplicates().sink { [weak self] tab in
-            self?.recorder.stopRecording()
-            self?.recorder.clearFeedback()
-            self?.select(tab)
-            self?.fitPane(tab)
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        refreshDocumentObserver()
+        reportCurrentHeight()
+    }
+
+    func measuredContentHeight() -> CGFloat? {
+        view.layoutSubtreeIfNeeded()
+        guard let scrollView = findScrollView(in: view),
+              let document = scrollView.documentView else { return nil }
+        let height = document.frame.height + scrollView.contentInsets.top + scrollView.contentInsets.bottom
+        return height.isFinite && height > 1 ? ceil(height) : nil
+    }
+
+    private func refreshDocumentObserver() {
+        let document = findScrollView(in: view)?.documentView
+        guard document !== observedDocument else { return }
+        if let previous = observedDocument {
+            NotificationCenter.default.removeObserver(self, name: NSView.frameDidChangeNotification, object: previous)
+        }
+        observedDocument = document
+        guard let document else { return }
+        document.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(documentFrameDidChange(_:)),
+            name: NSView.frameDidChangeNotification,
+            object: document
+        )
+    }
+
+    @objc private func documentFrameDidChange(_ notification: Notification) {
+        reportCurrentHeight()
+    }
+
+    private func reportCurrentHeight() {
+        guard let scrollView = findScrollView(in: view),
+              let document = scrollView.documentView else { return }
+        let height = document.frame.height + scrollView.contentInsets.top + scrollView.contentInsets.bottom
+        guard height.isFinite && height > 1 else { return }
+        onContentHeightChanged?(ceil(height))
+    }
+
+    private func findScrollView(in root: NSView) -> NSScrollView? {
+        if let scrollView = root as? NSScrollView { return scrollView }
+        for subview in root.subviews {
+            if let scrollView = findScrollView(in: subview) { return scrollView }
+        }
+        return nil
+    }
+}
+
+/// 使用系统偏好设置工具栏。切换面板或内容高度变化时保持窗口顶边位置，避免工具栏在指针下移动。
+@MainActor
+final class SettingsWindow: NSWindow, NSToolbarDelegate {
+    static let defaultWidth: CGFloat = 620
+    static let minimumWidth: CGFloat = 580
+    static let minimumHeight: CGFloat = 90
+    static let maximumAutoHeight: CGFloat = 580
+
+    private let pane: SettingsWindowView
+    private let hostingController: SettingsHostingController<SettingsWindowView>
+    private var observers = Set<AnyCancellable>()
+    private var lastMeasuredHeight: CGFloat = 220
+    private var lastAppliedAutoHeight: CGFloat = 220
+    private var manualHeight: CGFloat?
+    private var resizePending = false
+
+    func handleLiveResizeEnded() {
+        let currentHeight = contentRect(forFrameRect: frame).height
+        if abs(currentHeight - lastAppliedAutoHeight) > 1.5 {
+            manualHeight = currentHeight
+        } else {
+            // 仅调整了宽度时重新测量，适配换行后的真实高度。
+            manualHeight = nil
+            scheduleFit()
         }
     }
 
-    /// Keep the toolbar under the pointer. Once the user sizes the window, respect that size.
-    private func fitPane(_ tab: SettingsTab) {
-        guard let window, !userResizedWindow else { return }
-        let old = window.frame
-        let content = SettingsWindowView.preferredSize(for: tab)
-        var height = window.frameRect(forContentRect: CGRect(origin: .zero, size: content)).height
-        var bottom = old.maxY - height
-        if let visible = window.screen?.visibleFrame {
-            height = min(height, visible.height)
-            bottom = max(visible.minY, old.maxY - height)
+    func fitContentNow() {
+        resizePending = false
+        guard !inLiveResize else { return }
+        if let latest = hostingController.measuredContentHeight() {
+            lastMeasuredHeight = latest
         }
-        guard abs(old.height - height) > 0.5 else { return }
-        let frame = CGRect(x: old.minX, y: bottom, width: old.width, height: height)
-        guard window.isVisible, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-            window.setFrame(frame, display: window.isVisible)
-            return
+        if let manual = manualHeight {
+            if lastMeasuredHeight < manual - 1 {
+                manualHeight = nil
+            } else {
+                return
+            }
         }
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.16
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            window.animator().setFrame(frame, display: true)
-        }
+        applyHeight(lastMeasuredHeight, animated: false)
     }
 
-    func refreshLanguage() {
-        for item in toolbar.items {
-            if let tab = SettingsTab(rawValue: item.itemIdentifier.rawValue) { configure(item, for: tab) }
+    init(view: SettingsWindowView) {
+        pane = view
+        let controller = SettingsHostingController(rootView: view)
+        controller.sizingOptions = []
+        hostingController = controller
+        let initialSize = NSSize(width: Self.defaultWidth, height: 220)
+        super.init(contentRect: NSRect(origin: .zero, size: initialSize),
+                   styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        isReleasedWhenClosed = false
+        titlebarSeparatorStyle = .automatic
+        isMovableByWindowBackground = false
+        contentViewController = controller
+        let bar = NSToolbar(identifier: "TopSwitch.Settings")
+        bar.allowsUserCustomization = false
+        bar.autosavesConfiguration = false
+        bar.allowsExtensionItems = false
+        if #available(macOS 15, *) { bar.allowsDisplayModeCustomization = false }
+        bar.displayMode = .iconAndLabel
+        bar.delegate = self
+        toolbarStyle = .preference
+        toolbar = bar
+        showsToolbarButton = false
+        collectionBehavior = [.fullScreenNone]
+        contentMinSize = NSSize(width: Self.minimumWidth, height: Self.minimumHeight)
+        setContentSize(initialSize)
+        refreshLabels()
+
+        // 首次显示前同步测量真实内容高度，避免首次弹出时窗口跳动。
+        layoutIfNeeded()
+        if let initial = controller.measuredContentHeight() {
+            lastMeasuredHeight = initial
+            applyHeight(initial, animated: false)
         }
-        select(navigation.selectedTab)
+
+        controller.onContentHeightChanged = { [weak self] height in
+            self?.handleMeasuredHeight(height)
+        }
+
+        view.navigation.$selectedTab.removeDuplicates().dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] tab in
+                guard let self else { return }
+                self.manualHeight = nil
+                self.pane.recorder.stopRecording()
+                self.pane.recorder.clearFeedback()
+                self.selectPane(tab)
+            }
+            .store(in: &observers)
+        view.settings.$appLanguage.removeDuplicates().dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.manualHeight = nil
+                self.pane.recorder.stopRecording()
+                self.refreshLabels()
+            }
+            .store(in: &observers)
+    }
+
+    func refreshLabels() {
+        selectPane(pane.navigation.selectedTab)
+        for item in toolbar?.items ?? [] {
+            if let tab = SettingsTab(rawValue: item.itemIdentifier.rawValue) {
+                configure(item, for: tab)
+            }
+        }
     }
 
     private func configure(_ item: NSToolbarItem, for tab: SettingsTab) {
@@ -73,16 +183,75 @@ final class SettingsToolbar: NSObject, NSToolbarDelegate {
         item.image = NSImage(systemSymbolName: tab.symbol, accessibilityDescription: tab.windowTitle)
     }
 
-    private func select(_ tab: SettingsTab) {
+    private func selectPane(_ tab: SettingsTab) {
         let toolbarTab = tab.toolbarRepresentative
-        toolbar.selectedItemIdentifier = .init(toolbarTab.rawValue)
-        window?.title = tab.windowTitle
+        toolbar?.selectedItemIdentifier = .init(toolbarTab.rawValue)
+        title = tab.windowTitle
+        scheduleFit()
     }
 
-    @objc private func openPane(_ sender: NSToolbarItem) {
-        guard let tab = SettingsTab(rawValue: sender.itemIdentifier.rawValue),
-              navigation.selectedTab != tab else { return }
-        navigation.selectedTab = tab
+    private func handleMeasuredHeight(_ height: CGFloat) {
+        lastMeasuredHeight = height
+        guard !inLiveResize else { return }
+        if let manual = manualHeight {
+            if height < manual - 1 {
+                manualHeight = nil
+            } else {
+                return
+            }
+        }
+        scheduleFit()
+    }
+
+    private func scheduleFit() {
+        guard !resizePending else { return }
+        resizePending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.resizePending = false
+            guard !self.inLiveResize else { return }
+            if let latest = self.hostingController.measuredContentHeight() {
+                self.lastMeasuredHeight = latest
+            }
+            if let manual = self.manualHeight {
+                if self.lastMeasuredHeight < manual - 1 {
+                    self.manualHeight = nil
+                } else {
+                    return
+                }
+            }
+            self.applyHeight(self.lastMeasuredHeight, animated: self.isVisible)
+        }
+    }
+
+    private func applyHeight(_ measured: CGFloat, animated: Bool) {
+        let top = frame.maxY
+        let chromeHeight = frameRect(forContentRect: .zero).height
+        let visibleFrame = screen?.visibleFrame
+        let screenMaxContent = visibleFrame.map { max(Self.minimumHeight, $0.height - chromeHeight) } ?? Self.maximumAutoHeight
+        let targetHeight = min(max(measured, Self.minimumHeight), min(Self.maximumAutoHeight, screenMaxContent))
+        let currentWidth = max(Self.minimumWidth, contentRect(forFrameRect: frame).width)
+        var next = frameRect(forContentRect: NSRect(origin: .zero, size: NSSize(width: currentWidth, height: targetHeight)))
+        next.origin = NSPoint(x: frame.minX, y: top - next.height)
+        if let screen, let visible = visibleFrame {
+            // A short pane may have been moved near the Dock before it expands.
+            next.size.height = min(next.height, visible.height)
+            next.origin.y = max(visible.minY, top - next.height)
+            next = constrainFrameRect(next, to: screen)
+        }
+        lastAppliedAutoHeight = contentRect(forFrameRect: next).height
+        guard abs(next.height - frame.height) > 0.5 || abs(next.width - frame.width) > 0.5 ||
+              abs(next.origin.y - frame.origin.y) > 0.5 else { return }
+        let shouldAnimate = animated && isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if shouldAnimate {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.16
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                animator().setFrame(next, display: true)
+            }
+        } else {
+            setFrame(next, display: isVisible)
+        }
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -105,5 +274,11 @@ final class SettingsToolbar: NSObject, NSToolbarDelegate {
         item.target = self
         item.action = #selector(openPane(_:))
         return item
+    }
+
+    @objc private func openPane(_ sender: NSToolbarItem) {
+        guard let tab = SettingsTab(rawValue: sender.itemIdentifier.rawValue),
+              pane.navigation.selectedTab != tab else { return }
+        pane.navigation.selectedTab = tab
     }
 }

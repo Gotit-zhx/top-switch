@@ -103,9 +103,9 @@ Point anywhere in the menu bar and scroll with a mouse wheel or swipe with two f
 </table>
 
 - **Per-device directions** — Open **Direction…** under Space or App switching to invert horizontal and vertical directions independently for your mouse wheel and trackpad.
-- **Shortcuts** — Swap Space and App triggers, set a temporary bypass key, or customize the global Settings shortcut.
+- **Shortcuts** — Swap Space and App triggers or set bypass/cancel keys under **Switching**, and customize the global Settings shortcut under **General**.
 - **Sensitivity & preview** — Test swipes in place and adjust trigger distance (`22 pt` default) or scroll wheel interval (`250 ms` default) without leaving your desktop.
-- **App Exceptions** — Drag `.app` bundles into the list (or press `⌘N`) to disable switching in specific apps, or switch modes to enable switching **only** in listed apps.
+- **App Exceptions** — Drag `.app` bundles into the list (or press `⌘N`) to disable switching in specific apps, search when listing more than 5 apps, or switch modes to enable switching **only** in listed apps.
 
 ---
 
@@ -141,7 +141,9 @@ Open **Settings → General → Diagnostics** (or Option-click the menu bar icon
 <details>
 <summary><strong>Using LinearMouse, Mos, or other smooth-scrolling utilities?</strong></summary>
 
-Smooth-scrolling tools may override scroll direction or acceleration per app. First check your baseline in **Settings → Sensitivity** (the preview area), then test in your target app. If direction or step count only differs in one app, check for per-app rules in LinearMouse/Mos or increase TopSwitch’s **Scroll Wheel Interval**.
+For a stepped wheel, TopSwitch prefers the raw delta when available. Trackpad swipes still use distance in points. If a utility forwards only processed events, the original wheel direction or step size may be lost. If it blocks scrolling at both the HID and session layers, TopSwitch won’t receive a gesture.
+
+Try the preview in **Settings → Sensitivity**, then test in the target app. If only one app behaves differently, check its rules in LinearMouse or Mos.
 
 </details>
 

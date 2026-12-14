@@ -211,12 +211,23 @@ struct AppExclusionsSection: View {
 
     @Environment(\.interfaceDisplay) private var display
     @ViewState private var dragging = false
+    @ViewState private var query = ""
     private var editAnimation: Animation? { display.reduceMotion ? nil : .easeInOut(duration: 0.18) }
+
+    private var filteredApplications: [AppExclusions.Application] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return model.applications }
+        return model.applications.filter {
+            $0.name.localizedStandardContains(term) || $0.bundleID.localizedStandardContains(term)
+        }
+    }
 
     var body: some View {
         let groups = Dictionary(grouping: model.applications, by: \.name)
+        let displayed = filteredApplications
         Section {
-            HStack {
+            HStack(spacing: 10) {
+                SettingsRowIcon(symbol: "slider.horizontal.below.rectangle")
                 Text(L10n.string("exclusions.mode.title"))
                 Spacer()
                 Picker(L10n.string("exclusions.mode.title"), selection: $model.isAllowlistMode) {
@@ -225,8 +236,10 @@ struct AppExclusionsSection: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                .fixedSize()
                 .accessibilityLabel(L10n.string("exclusions.mode.title"))
             }
+            .padding(.vertical, 2)
 
             if let action = model.menuAction, !action.remove {
                 let app = action.app
@@ -238,11 +251,17 @@ struct AppExclusionsSection: View {
                         .accessibilityLabel(ambiguous ? action.title + " · " + app.bundleID : action.title)
                         .fixedSize()
                 }
+                .frame(minHeight: 34)
                 .padding(.vertical, 2)
             }
         }
 
         Section {
+            if let key = model.feedbackKey {
+                Label(L10n.string(key), systemImage: "info.circle")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if model.applications.isEmpty {
                 VStack(spacing: 6) {
                     Text(L10n.string(model.isAllowlistMode ? "exclusions.empty_allow" : "exclusions.empty"))
@@ -250,39 +269,54 @@ struct AppExclusionsSection: View {
                     Text(L10n.string("exclusions.drop_hint"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
-            }
-            if let key = model.feedbackKey {
-                Label(L10n.string(key), systemImage: "info.circle")
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            ForEach(model.applications) { app in
-                let ambiguous = (groups[app.name]?.count ?? 0) > 1
-                let action = AppExclusions.MenuAction(app: app, remove: true, allowlist: model.isAllowlistMode)
-                let removeLabel = ambiguous ? action.title + " · " + app.bundleID : action.title
-                HStack(spacing: 10) {
-                    appLabel(app, recent: model.currentApp?.id == app.id, showIdentifier: ambiguous)
-                    Spacer()
-                    Button { withAnimation(editAnimation) { model.apply(action) } } label: {
-                        Label(removeLabel, systemImage: "minus.circle")
-                            .labelStyle(.iconOnly)
-                            .frame(width: 22, height: 22)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.borderless)
-                    .help(removeLabel)
+            } else if displayed.isEmpty {
+                HStack(spacing: 6) {
+                    Text(L10n.string("exclusions.search.empty"))
+                        .foregroundStyle(.secondary)
+                    Button(L10n.string("exclusions.search.clear")) { query = "" }
+                        .buttonStyle(.link)
                 }
-                .padding(.vertical, 2)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+            } else {
+                ForEach(displayed) { app in
+                    let ambiguous = (groups[app.name]?.count ?? 0) > 1
+                    let action = AppExclusions.MenuAction(app: app, remove: true, allowlist: model.isAllowlistMode)
+                    let removeLabel = ambiguous ? action.title + " · " + app.bundleID : action.title
+                    HStack(spacing: 10) {
+                        appLabel(app, recent: model.currentApp?.id == app.id, showIdentifier: ambiguous)
+                        Spacer()
+                        Button { withAnimation(editAnimation) { model.apply(action) } } label: {
+                            Image(systemName: "minus.circle")
+                                .foregroundStyle(.secondary)
+                                .frame(width: 22, height: 22)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(removeLabel)
+                        .help(removeLabel)
+                    }
+                    .frame(minHeight: 34)
+                    .padding(.vertical, 2)
+                }
             }
         } header: {
-            HStack {
-                Text(L10n.format("exclusions.list", String(model.applications.count)))
-                Spacer()
-                chooseButton
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(L10n.format("exclusions.list", String(model.applications.count)))
+                    Spacer()
+                    chooseButton
+                }
+                if model.applications.count > 5 || !query.isEmpty {
+                    ExclusionSearchField(query: $query)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 1)
+                }
             }
         }
         .contentShape(Rectangle())
@@ -294,6 +328,9 @@ struct AppExclusionsSection: View {
             withAnimation(editAnimation) { model.addApplications(at: urls) }
             return true
         } isTargeted: { dragging = $0 }
+        .onChange(of: model.applications.isEmpty) { empty in
+            if empty { query = "" }
+        }
     }
 
     private var chooseButton: some View {
@@ -374,5 +411,36 @@ private struct ExclusionIcon: View {
             icon = url.map { NSWorkspace.shared.icon(forFile: $0.path) }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// 沿用与 DockFlip 相同的原生搜索框，保留焦点环、清除按钮和 Esc 清除。
+private struct ExclusionSearchField: NSViewRepresentable {
+    @Binding var query: String
+
+    final class Coordinator: NSObject, NSSearchFieldDelegate {
+        var query: Binding<String>
+        init(_ query: Binding<String>) { self.query = query }
+
+        func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSSearchField else { return }
+            query.wrappedValue = field.stringValue
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator($query) }
+
+    func makeNSView(context: Context) -> NSSearchField {
+        let field = NSSearchField()
+        field.delegate = context.coordinator
+        field.placeholderString = L10n.string("exclusions.search")
+        field.setAccessibilityLabel(L10n.string("exclusions.search"))
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateNSView(_ field: NSSearchField, context: Context) {
+        context.coordinator.query = $query
+        if field.stringValue != query { field.stringValue = query }
     }
 }

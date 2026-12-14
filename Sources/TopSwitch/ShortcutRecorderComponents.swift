@@ -25,6 +25,7 @@ final class ShortcutRecorderController: ObservableObject {
     private weak var settings: TopSwitchSettings?
     private var onSuspendGlobalHotKey: ((Bool) -> Void)?
     var tryRegisterSettingsHotKey: ((KeyCombo) -> Bool)?
+    private var enabledSubscription: AnyCancellable?
 
     deinit {
         if let monitor = eventMonitor {
@@ -35,6 +36,11 @@ final class ShortcutRecorderController: ObservableObject {
     func attach(settings: TopSwitchSettings, onSuspendGlobalHotKey: ((Bool) -> Void)?) {
         self.settings = settings
         self.onSuspendGlobalHotKey = onSuspendGlobalHotKey
+        enabledSubscription = settings.$enableSettingsHotKey.dropFirst().sink { [weak self] enabled in
+            guard !enabled, let self else { return }
+            if self.activeTarget == .globalSettingsHotKey { self.stopRecording(resumeHotKey: false) }
+            if self.feedbackTarget == .globalSettingsHotKey { self.clearFeedback() }
+        }
     }
 
     func toggleRecording(for target: ShortcutRecordingTarget) {
@@ -62,7 +68,7 @@ final class ShortcutRecorderController: ObservableObject {
         }
     }
 
-    func stopRecording() {
+    func stopRecording(resumeHotKey: Bool = true) {
         if let monitor = eventMonitor {
             NSEvent.removeMonitor(monitor)
             eventMonitor = nil
@@ -71,7 +77,7 @@ final class ShortcutRecorderController: ObservableObject {
             activeTarget = nil
             liveModifierPreview = []
             peakModifiers = []
-            onSuspendGlobalHotKey?(false)
+            if resumeHotKey { onSuspendGlobalHotKey?(false) }
         }
     }
 
@@ -270,6 +276,14 @@ final class ShortcutRecorderController: ObservableObject {
             }
             if event.type == .keyDown {
                 let code = UInt32(event.keyCode)
+                if code == 48 && currentModifiers.subtracting(.shift).isEmpty { // Tab 保留焦点导航
+                    stopRecording()
+                    return event
+                }
+                if (code == 51 || code == 117) && currentModifiers.isEmpty {
+                    clearGlobalSettingsHotKey()
+                    return nil
+                }
                 if KeyCodeFormatter.isModifierKey(code) {
                     return nil
                 }
@@ -278,15 +292,16 @@ final class ShortcutRecorderController: ObservableObject {
                 stopRecording()
                 feedbackTarget = .globalSettingsHotKey
                 feedbackResult = check
-                guard check.severity != .blocking, settings.enableSettingsHotKey else { return nil }
+                guard check.severity != .blocking else { return nil }
                 if tryRegisterSettingsHotKey?(combo) == false {
                     feedbackResult = ShortcutConflictResult(
                         severity: .blocking,
-                        message: L10n.format("conflict.global_occupied", combo.displayString)
+                        message: L10n.format("conflict.global_unchanged", combo.displayString)
                     )
                     return nil
                 }
                 settings.settingsHotKey = combo
+                if !settings.enableSettingsHotKey { settings.enableSettingsHotKey = true }
                 return nil
             }
             return nil
@@ -320,6 +335,54 @@ struct ShortcutRecorderButton: View {
         }
         .buttonStyle(.bordered)
         .tint(contrast != .increased ? Color.accentColor : nil)
+    }
+}
+
+/// 全局快捷键录制按钮（与 DockFlip 保持一致：单击录制，Esc 取消，Delete 清除）。
+struct GlobalShortcutRecorderButton: View {
+    let keys: [String]
+    let placeholder: String
+    let isRecording: Bool
+    let enabled: Bool
+    let recordingHint: String
+    let onTap: () -> Void
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var hint: String {
+        if isRecording { return L10n.string("shortcuts.recording.cancel_global") }
+        return L10n.string(enabled ? "shortcuts.recording.label" : "shortcuts.recording.enable")
+    }
+
+    private var spokenValue: Text {
+        if isRecording { return Text(recordingHint).speechAlwaysIncludesPunctuation() }
+        if keys.isEmpty { return Text(placeholder) }
+        return Text(verbatim: keys.joined(separator: " ")).speechAlwaysIncludesPunctuation()
+    }
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 6) {
+                if isRecording {
+                    Text(recordingHint)
+                    Image(systemName: "escape")
+                        .accessibilityHidden(true)
+                } else if keys.isEmpty {
+                    Text(placeholder)
+                } else {
+                    KeycapComboBadge(keys: keys)
+                        .foregroundStyle(enabled ? .primary : .secondary)
+                }
+            }
+            .frame(minWidth: 120)
+            .fixedSize()
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.regular)
+        .tint(isRecording && contrast != .increased ? Color.accentColor : nil)
+        .help(hint)
+        .accessibilityLabel(L10n.string("shortcuts.recording.label"))
+        .accessibilityValue(spokenValue)
+        .accessibilityHint(hint)
     }
 }
 
