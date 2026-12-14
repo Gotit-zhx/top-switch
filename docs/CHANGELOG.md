@@ -5,7 +5,16 @@ All notable changes to **TopSwitch** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.1] - 2026-12-14
+
+- 离散滚轮优先读取原始增量。修复部分鼠标工具转发滚动导致的方向错误、重复切换和手势中断。
+- 设置窗口改为按当前页面真实内容高度自动缩放，切换分页或增删例外应用时保持顶部对齐，不再裁剪或留白。
+- 精简移除重复的「快捷键」标签页：将「临时跳过切换」与「取消应用切换」并入「切换行为」，将「打开设置的快捷键」移至「通用」，并移除与「恢复默认设置」重复的快捷键重置弹窗。
+- 统一「通用」「应用例外」和「关于」的交互逻辑与界面细节，支持直接点击录制全局快捷键（停用时录制自动启用），并为超过 5 项的应用例外列表新增搜索栏。
+
+TopSwitch prefers raw deltas for stepped wheels and handles forwarded scroll events more reliably, reducing wrong directions, duplicate switches and interrupted gestures. The Settings window now resizes automatically to each tab's rendered height, consolidates shortcut controls into Switching and General by removing the redundant Shortcuts tab, unifies layout and shortcut recording with DockFlip, and adds search to App Exceptions when listing more than 5 apps.
+
+支持 macOS 13 及以上版本的 Apple Silicon 和 Intel Mac。升级前请退出旧版。Homebrew 用户可运行 `brew upgrade --cask topswitch`。安装包使用项目自签名证书，未经 Apple 公证。
 
 ## [1.3.0] - 2026-12-13
 
