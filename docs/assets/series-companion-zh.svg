@@ -1,279 +1,619 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 282" width="800" height="282" role="img" aria-label="TopSwitch 与 DockFlip 屏幕上下边缘搭档动效图">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 276" width="800" height="276" role="img" aria-label="TopSwitch 与 DockFlip 屏幕上下边缘搭档演示">
   <defs>
     
-    <linearGradient id="shellBg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#1A202C"/>
-      <stop offset="100%" stop-color="#111622"/>
+    <!-- 1. macOS Tahoe (26) Abstract — Liquid Glass Sky & Crystal Lake -->
+    <linearGradient id="wpTahoeSky" x1="0" y1="0" x2="0.82" y2="1">
+      <stop offset="0%" stop-color="#DDF2FF"/>
+      <stop offset="44%" stop-color="#96D2FA"/>
+      <stop offset="100%" stop-color="#539CE6"/>
     </linearGradient>
+    <radialGradient id="wpTahoeSun" cx="0.20" cy="0.14" r="0.58">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="52%" stop-color="#D7F2FF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#96D2FA" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wpTahoeGlassWave" x1="0" y1="0" x2="1" y2="0.8">
+      <stop offset="0%" stop-color="#6CDCF0" stop-opacity="0.62"/>
+      <stop offset="50%" stop-color="#48AEEB" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#3E82D6" stop-opacity="0.52"/>
+    </linearGradient>
+    <linearGradient id="wpTahoeCaustic" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.62"/>
+      <stop offset="55%" stop-color="#C8F4FF" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+    </linearGradient>
+
+    <!-- 2. macOS Sequoia (15) Abstract — Sequoia Sunrise & Misty Sierra Ridges -->
+    <linearGradient id="wpSequoiaSky" x1="0.12" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#A6D5F6"/>
+      <stop offset="38%" stop-color="#D7EBF6"/>
+      <stop offset="70%" stop-color="#FCE5C0"/>
+      <stop offset="100%" stop-color="#F6CE9E"/>
+    </linearGradient>
+    <radialGradient id="wpSequoiaGlow" cx="0.72" cy="0.38" r="0.54">
+      <stop offset="0%" stop-color="#FFF9E8" stop-opacity="0.92"/>
+      <stop offset="48%" stop-color="#FDE0B0" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FCE5C0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wpSequoiaFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#96BEB9"/>
+      <stop offset="100%" stop-color="#68A19F"/>
+    </linearGradient>
+    <linearGradient id="wpSequoiaMid" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#64A592"/>
+      <stop offset="100%" stop-color="#45877E"/>
+    </linearGradient>
+    <linearGradient id="wpSequoiaNear" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#43867C"/>
+      <stop offset="100%" stop-color="#2F676A"/>
+    </linearGradient>
+
+    <!-- 3. macOS Sonoma (14) Abstract — Sonoma Rolling Hills & Sunlit Horizon -->
+    <linearGradient id="wpSonomaSky" x1="0.08" y1="0" x2="0.88" y2="0.88">
+      <stop offset="0%" stop-color="#A6D2F7"/>
+      <stop offset="42%" stop-color="#CFE4FA"/>
+      <stop offset="78%" stop-color="#FBE0C8"/>
+      <stop offset="100%" stop-color="#F5C7B6"/>
+    </linearGradient>
+    <radialGradient id="wpSonomaSun" cx="0.24" cy="0.28" r="0.54">
+      <stop offset="0%" stop-color="#FFF9EE" stop-opacity="0.86"/>
+      <stop offset="52%" stop-color="#FDE0BE" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#FBE0C8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wpSonomaHill1" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#B0BCEE"/>
+      <stop offset="52%" stop-color="#94AEE2"/>
+      <stop offset="100%" stop-color="#7BAED2"/>
+    </linearGradient>
+    <linearGradient id="wpSonomaHill2" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0%" stop-color="#D7E0A0"/>
+      <stop offset="48%" stop-color="#91C89C"/>
+      <stop offset="100%" stop-color="#58B0A8"/>
+    </linearGradient>
+    <linearGradient id="wpSonomaHill3" x1="0" y1="0" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#4EA99D"/>
+      <stop offset="55%" stop-color="#3C94A8"/>
+      <stop offset="100%" stop-color="#357FA8"/>
+    </linearGradient>
+
+    <!-- 4. macOS Ventura (13) Abstract — Clear Sky & Sculpted Warm Apricot-Coral Petals -->
+    <linearGradient id="wpVenturaSky" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#A6D5FC"/>
+      <stop offset="48%" stop-color="#6DB1F2"/>
+      <stop offset="100%" stop-color="#478CE0"/>
+    </linearGradient>
+    <radialGradient id="wpVenturaLight" cx="0.20" cy="0.16" r="0.58">
+      <stop offset="0%" stop-color="#ECF7FF" stop-opacity="0.80"/>
+      <stop offset="58%" stop-color="#B6DDFB" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#6DB1F2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wpVenturaPetalOuter" x1="0.08" y1="0.12" x2="0.92" y2="0.88">
+      <stop offset="0%" stop-color="#FFF1CC"/>
+      <stop offset="44%" stop-color="#FCC784"/>
+      <stop offset="100%" stop-color="#F09169"/>
+    </linearGradient>
+    <linearGradient id="wpVenturaPetalInner" x1="0.18" y1="0.04" x2="0.86" y2="0.96">
+      <stop offset="0%" stop-color="#FFE0A3"/>
+      <stop offset="50%" stop-color="#F49F6A"/>
+      <stop offset="100%" stop-color="#E17565"/>
+    </linearGradient>
+
+    <!-- Authentic macOS Light Mode Frosted Surfaces -->
+    <linearGradient id="dockGlass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.60"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.38"/>
+    </linearGradient>
+    <linearGradient id="footerLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FBFBFD"/>
+      <stop offset="100%" stop-color="#F4F5F8"/>
+    </linearGradient>
+    <linearGradient id="menuActiveBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#007AFF" stop-opacity="0.14"/>
+      <stop offset="50%" stop-color="#0A84FF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#007AFF" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="menuActiveOpt" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5856D6" stop-opacity="0.14"/>
+      <stop offset="50%" stop-color="#007AFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5856D6" stop-opacity="0.14"/>
+    </linearGradient>
+
+    <!-- Authentic App Icon Gradients -->
     <linearGradient id="dfIconGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#22D3EE"/>
-      <stop offset="52%" stop-color="#0EA5E9"/>
-      <stop offset="100%" stop-color="#1D4ED8"/>
+      <stop offset="0%" stop-color="#18CEFF"/>
+      <stop offset="52%" stop-color="#0084FF"/>
+      <stop offset="100%" stop-color="#0050F5"/>
     </linearGradient>
     <linearGradient id="tsIconGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="50%" stop-color="#0284C7"/>
-      <stop offset="100%" stop-color="#1D4ED8"/>
+      <stop offset="0%" stop-color="#36D6FF"/>
+      <stop offset="52%" stop-color="#0A84FF"/>
+      <stop offset="100%" stop-color="#004EF0"/>
     </linearGradient>
-    <linearGradient id="wpBlue" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="48%" stop-color="#2563EB"/>
-      <stop offset="100%" stop-color="#1E3A8A"/>
+    <linearGradient id="icoSafariDial" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#40C4FF"/>
+      <stop offset="100%" stop-color="#006EE6"/>
     </linearGradient>
-    <linearGradient id="wpIndigo" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#60A5FA"/>
-      <stop offset="45%" stop-color="#4F46E5"/>
-      <stop offset="100%" stop-color="#1E1B4B"/>
+    <linearGradient id="icoFinderL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#56C3FF"/>
+      <stop offset="100%" stop-color="#0A84FF"/>
     </linearGradient>
-    <linearGradient id="wpCoral" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FB923C"/>
-      <stop offset="50%" stop-color="#EC4899"/>
-      <stop offset="100%" stop-color="#6D28D9"/>
+    <linearGradient id="icoFinderR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F7FAFF"/>
+      <stop offset="100%" stop-color="#DCEBFF"/>
     </linearGradient>
-    <linearGradient id="wpTeal" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2DD4BF"/>
-      <stop offset="50%" stop-color="#0284C7"/>
-      <stop offset="100%" stop-color="#1E3A8A"/>
+    <linearGradient id="icoCodeGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3A3A3E"/>
+      <stop offset="100%" stop-color="#1C1C1E"/>
     </linearGradient>
-    <linearGradient id="dockIcoBrowser" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#60A5FA"/>
-      <stop offset="100%" stop-color="#2563EB"/>
+    <linearGradient id="icoNotesTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFD84A"/>
+      <stop offset="100%" stop-color="#F5B21E"/>
     </linearGradient>
-    <linearGradient id="dockIcoCode" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#334155"/>
-      <stop offset="100%" stop-color="#0F172A"/>
+    <linearGradient id="icoMsgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#62E875"/>
+      <stop offset="100%" stop-color="#28C745"/>
     </linearGradient>
-    <linearGradient id="dockIcoNotes" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FCD34D"/>
-      <stop offset="100%" stop-color="#F59E0B"/>
+    <linearGradient id="icoPreviewGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A5D8FF"/>
+      <stop offset="55%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
     </linearGradient>
-    <linearGradient id="dockIcoPreview" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="100%" stop-color="#0284C7"/>
+    <linearGradient id="icoTermGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2E2E32"/>
+      <stop offset="100%" stop-color="#141416"/>
     </linearGradient>
-    <linearGradient id="dockIcoMsg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#4ADE80"/>
-      <stop offset="100%" stop-color="#16A34A"/>
-    </linearGradient>
-    <filter id="winShadow" x="-16%" y="-16%" width="132%" height="140%">
-      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#020617" flood-opacity="0.34"/>
+
+    <!-- Soft Airy Apple Shadows & Controlled Wallpaper Softening -->
+    <filter id="wpSoftBlur" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="12"/>
     </filter>
-    <filter id="dockShadow" x="-12%" y="-25%" width="124%" height="170%">
-      <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#020617" flood-opacity="0.36"/>
+    <filter id="wpGentleBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6.5"/>
     </filter>
-    <filter id="hudShadow" x="-14%" y="-20%" width="128%" height="148%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#020617" flood-opacity="0.48"/>
+    <filter id="wpMistBlur" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="18"/>
     </filter>
-    <filter id="cursorShadow" x="-35%" y="-25%" width="190%" height="190%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#020617" flood-opacity="0.45"/>
+    <filter id="winShadow" x="-18%" y="-14%" width="136%" height="148%">
+      <feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#0F294A" flood-opacity="0.18"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F294A" flood-opacity="0.09"/>
+    </filter>
+    <filter id="winBackShadow" x="-16%" y="-14%" width="132%" height="144%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#0F294A" flood-opacity="0.14"/>
+    </filter>
+    <filter id="dockShadow" x="-12%" y="-25%" width="124%" height="180%">
+      <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#0F294A" flood-opacity="0.16"/>
+    </filter>
+    <filter id="dockIconShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.4" flood-color="#0F294A" flood-opacity="0.18"/>
+    </filter>
+    <filter id="hudShadow" x="-16%" y="-20%" width="132%" height="154%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#0F294A" flood-opacity="0.26"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F294A" flood-opacity="0.12"/>
+    </filter>
+    <filter id="cursorShadow" x="-40%" y="-30%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.0" flood-color="#000000" flood-opacity="0.30"/>
+    </filter>
+    <filter id="iconShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#0050C8" flood-opacity="0.18"/>
+    </filter>
+    <filter id="cardSoftShadow" x="-8%" y="-12%" width="116%" height="132%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0F294A" flood-opacity="0.07"/>
     </filter>
 
-    <linearGradient id="topPulseGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="50%" stop-color="#0EA5E9"/>
-      <stop offset="100%" stop-color="#2563EB"/>
+    <!-- Fresh Airy Apple Light Studio Stage -->
+    <linearGradient id="stageBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7FAFE"/>
+      <stop offset="55%" stop-color="#F4F6FA"/>
+      <stop offset="100%" stop-color="#EEF3F9"/>
     </linearGradient>
+    <radialGradient id="stageAmbient" cx="0.24" cy="0.36" r="0.56">
+      <stop offset="0%" stop-color="#9BD4FC" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#F4F6FA" stop-opacity="0"/>
+    </radialGradient>
     <clipPath id="miniScreenClip">
-      <rect x="24" y="20" width="372" height="242" rx="14"/>
+      <rect x="22" y="18" width="380" height="240" rx="14"/>
+    </clipPath>
+    <clipPath id="miniSpacesClip">
+      <rect x="22" y="40" width="380" height="218"/>
     </clipPath>
   </defs>
 
-  <style>
+  <style><![CDATA[
     /* 7.6s Alternating Showcase: Top Edge (0-46%) -> Bottom Edge (50-96%) */
-    .top-zone-glow {
-      animation: pulseTop 7.6s ease-in-out infinite;
-    }
+    .top-zone-glow { animation: pulseTop 7.6s ease-in-out infinite; }
     @keyframes pulseTop {
-      0%, 6%    { opacity: 0.18; }
-      14%, 40%  { opacity: 0.96; }
-      48%, 100% { opacity: 0.18; }
+      0%, 7%    { opacity: 0; }
+      14%, 39%  { opacity: 1; }
+      46%, 100% { opacity: 0; }
     }
 
-    .bot-zone-glow {
-      animation: pulseBot 7.6s ease-in-out infinite;
-    }
+    .bot-zone-glow { animation: pulseBot 7.6s ease-in-out infinite; }
     @keyframes pulseBot {
-      0%, 48%   { opacity: 0.2; }
-      56%, 88%  { opacity: 0.96; }
-      96%, 100% { opacity: 0.2; }
+      0%, 49%   { opacity: 0; }
+      56%, 86%  { opacity: 1; }
+      93%, 100% { opacity: 0; }
     }
 
-    .card-top-ring {
-      animation: ringTop 7.6s ease-in-out infinite;
-    }
-    @keyframes ringTop {
-      0%, 6%    { stroke-opacity: 0.28; }
-      14%, 40%  { stroke-opacity: 0.95; }
-      48%, 100% { stroke-opacity: 0.28; }
+    .card-top-active { animation: cardTop 7.6s ease-in-out infinite; }
+    @keyframes cardTop {
+      0%, 7%    { opacity: 0; }
+      14%, 39%  { opacity: 1; }
+      46%, 100% { opacity: 0; }
     }
 
-    .card-bot-ring {
-      animation: ringBot 7.6s ease-in-out infinite;
-    }
-    @keyframes ringBot {
-      0%, 48%   { stroke-opacity: 0.28; }
-      56%, 88%  { stroke-opacity: 0.95; }
-      96%, 100% { stroke-opacity: 0.28; }
+    .card-bot-active { animation: cardBot 7.6s ease-in-out infinite; }
+    @keyframes cardBot {
+      0%, 49%   { opacity: 0; }
+      56%, 86%  { opacity: 1; }
+      93%, 100% { opacity: 0; }
     }
 
-    .mini-window {
+    .conn-top { animation: connTopAnim 7.6s ease-in-out infinite; }
+    @keyframes connTopAnim {
+      0%, 7%    { opacity: 0.30; }
+      14%, 39%  { opacity: 1; }
+      46%, 100% { opacity: 0.30; }
+    }
+
+    .conn-bot { animation: connBotAnim 7.6s ease-in-out infinite; }
+    @keyframes connBotAnim {
+      0%, 49%   { opacity: 0.30; }
+      56%, 86%  { opacity: 1; }
+      93%, 100% { opacity: 0.30; }
+    }
+
+    .mini-spaces {
+      animation: miniSlide 7.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    @keyframes miniSlide {
+      0%, 13%   { transform: translateX(0px); }
+      24%, 34%  { transform: translateX(-124px); }
+      45%, 100% { transform: translateX(0px); }
+    }
+
+    .mini-win-main {
       transform-box: fill-box;
       transform-origin: center bottom;
-      animation: miniWinMotion 7.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      animation: miniTuck 7.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
-    @keyframes miniWinMotion {
-      0%, 10%   { transform: translate(0px, 0px) scale(1); opacity: 1; }
-      22%, 34%  { transform: translate(-24px, 0px) scale(0.98); opacity: 0.96; }
-      44%, 56%  { transform: translate(0px, 0px) scale(1); opacity: 1; }
-      66%, 80%  { transform: translate(0px, 52px) scale(0.28); opacity: 0; }
-      90%, 100% { transform: translate(0px, 0px) scale(1); opacity: 1; }
+    @keyframes miniTuck {
+      0%, 58%   { opacity: 1; transform: translate(0px, 0px) scale(1); }
+      67%, 79%  { opacity: 0; transform: translate(-24px, 46px) scale(0.16); }
+      88%, 100% { opacity: 1; transform: translate(0px, 0px) scale(1); }
     }
 
-    .mini-win-next {
-      animation: miniWinSlideIn 7.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    .comp-dock-safari {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: compSafPress 7.6s ease-in-out infinite;
     }
-    @keyframes miniWinSlideIn {
-      0%, 12%   { transform: translateX(48px); opacity: 0; }
-      22%, 34%  { transform: translateX(0px); opacity: 1; }
-      44%, 100% { transform: translateX(48px); opacity: 0; }
-    }
-
-    .hint-top {
-      animation: fadeHintTop 7.6s ease-in-out infinite;
-    }
-    @keyframes fadeHintTop {
-      0%, 10%   { opacity: 0.45; }
-      16%, 40%  { opacity: 1; }
-      48%, 100% { opacity: 0.45; }
+    @keyframes compSafPress {
+      0%, 56%   { transform: scale(1); }
+      59%       { transform: scale(0.84); }
+      63%, 78%  { transform: scale(1); }
+      81%       { transform: scale(0.84); }
+      85%, 100% { transform: scale(1); }
     }
 
-    .hint-bot {
-      animation: fadeHintBot 7.6s ease-in-out infinite;
+    .comp-cursor {
+      animation: compCursorMove 7.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
-    @keyframes fadeHintBot {
-      0%, 50%   { opacity: 0.45; }
-      58%, 88%  { opacity: 1; }
-      95%, 100% { opacity: 0.45; }
+    @keyframes compCursorMove {
+      0%, 5%    { transform: translate(222px, 128px); }
+      13%, 38%  { transform: translate(212px, 29px); }
+      47%       { transform: translate(212px, 128px); }
+      56%, 84%  { transform: translate(171px, 237px); }
+      94%, 100% { transform: translate(222px, 128px); }
     }
-  </style>
 
-  <!-- Outer Canvas -->
-  <rect x="1" y="1" width="798" height="280" rx="20" fill="url(#shellBg)" stroke="#334155" stroke-opacity="0.7" stroke-width="1.2"/>
+    .comp-ripple-top {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: compRipTop 7.6s ease-out infinite;
+    }
+    @keyframes compRipTop {
+      0%, 14%   { transform: scale(0.35); opacity: 0; }
+      17%       { transform: scale(0.85); opacity: 0.78; }
+      24%       { transform: scale(2.0); opacity: 0; }
+      100%      { transform: scale(0.35); opacity: 0; }
+    }
 
-  <!-- Left: Live macOS Desktop Schematic -->
+    .comp-ripple-bot {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: compRipBot 7.6s ease-out infinite;
+    }
+    @keyframes compRipBot {
+      0%, 57%   { transform: scale(0.35); opacity: 0; }
+      60%       { transform: scale(0.85); opacity: 0.78; }
+      67%       { transform: scale(2.0); opacity: 0; }
+      79%       { transform: scale(0.35); opacity: 0; }
+      82%       { transform: scale(0.85); opacity: 0.78; }
+      89%       { transform: scale(2.0); opacity: 0; }
+      100%      { transform: scale(0.35); opacity: 0; }
+    }
+  ]]></style>
+
+  <!-- Fresh Apple Light Showcase Stage -->
+  <rect x="1" y="1" width="798" height="274" rx="19" fill="url(#stageBg)"/>
+  <rect x="1" y="1" width="798" height="274" rx="19" fill="url(#stageAmbient)"/>
+  <rect x="1.5" y="1.5" width="797" height="273" rx="18.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/>
+  <rect x="0.7" y="0.7" width="798.6" height="274.6" rx="19.3" fill="none" stroke="#000000" stroke-opacity="0.09" stroke-width="1"/>
+
+  <g filter="url(#cardSoftShadow)">
+    <rect x="22" y="18" width="380" height="240" rx="14" fill="#DDF2FF"/>
+  </g>
   <g clip-path="url(#miniScreenClip)">
-    
-    <rect x="24" y="20" width="372" height="242" fill="url(#wpBlue)"/>
-    <path d="M 24 203.9 Q 157.9 87.8 396 102.3 L 396 262 L 24 262 Z" fill="#1E1B4B" opacity="0.28"/>
-    <path d="M 24 237.8 Q 217.4 126.5 396 39.4 L 396 136.2 Q 202.6 228.1 24 262 Z" fill="#7DD3FC" opacity="0.22"/>
-    <circle cx="306.7" cy="78.1" r="62.9" fill="#7DD3FC" opacity="0.14"/>
-    
+    <g clip-path="url(#miniSpacesClip)">
+      <g class="mini-spaces">
+        <!-- Space 1: macOS Tahoe (26) -->
+        <g transform="translate(22, 40)">
+          
+    <g>
+      <rect x="0" y="0" width="380" height="218" fill="url(#wpTahoeSky)"/>
+      <rect x="0" y="0" width="380" height="218" fill="url(#wpTahoeSun)"/>
+      <!-- Soft Liquid-Glass Lake Waves -->
+      <g filter="url(#wpSoftBlur)">
+        <path d="M -16.0 135.2 C 91.2 82.8, 235.6 148.2, 396.0 91.6 L 396.0 234.0 L -16.0 234.0 Z" fill="url(#wpTahoeGlassWave)"/>
+        <path d="M -16.0 183.1 C 121.6 122.1, 258.4 74.1, 396.0 48.0 L 396.0 100.3 C 266.0 135.2, 129.2 174.4, -16.0 228.0 Z" fill="url(#wpTahoeCaustic)"/>
+        <ellipse cx="296.4" cy="170.0" rx="114.0" ry="43.6" fill="#7BE8F4" opacity="0.34"/>
+      </g>
+      <!-- Subtle Refractive Glass Highlight Arcs (Tahoe Liquid Glass signature) -->
+      <g filter="url(#wpGentleBlur)">
+        <path d="M -10.0 152.6 C 106.4 104.6, 250.8 135.2, 390.0 82.8" fill="none" stroke="#FFFFFF" stroke-opacity="0.54" stroke-width="5"/>
+        <path d="M 60.8 65.4 C 174.8 34.9, 296.4 52.3, 390.0 30.5" fill="none" stroke="#E0F7FF" stroke-opacity="0.46" stroke-width="4.2"/>
+      </g>
+    </g>
+          <g transform="translate(64, 28)">
+            <g class="mini-win-main" filter="url(#winShadow)">
+              
+      <rect x="0" y="0" width="244" height="128" rx="10" fill="#FFFFFF" stroke="#000000" stroke-opacity="0.09" stroke-width="0.8"/>
+      <path d="M 10 0 H 234 A 10 10 0 0 1 244 10 V 25 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#F7F7F9"/>
+      <line x1="0" y1="25" x2="244" y2="25" stroke="#000000" stroke-opacity="0.06" stroke-width="0.8"/>
+      
+        <g>
+          <circle cx="12.5" cy="12.5" r="3.1" fill="#FF5F57" stroke="#E0443E" stroke-width="0.45"/>
+          <circle cx="22.8" cy="12.5" r="3.1" fill="#FEBC2E" stroke="#D89E24" stroke-width="0.45"/>
+          <circle cx="33.1" cy="12.5" r="3.1" fill="#28C840" stroke="#1AAB29" stroke-width="0.45"/>
+        </g>
+      <rect x="68.0" y="6.2" width="108" height="12.6" rx="4.5" fill="#EBEBF0"/>
+      <rect x="102.0" y="10.8" width="40" height="3.4" rx="1.7" fill="#8E8E93" opacity="0.60"/>
+      
+        <rect x="20" y="38" width="92" height="8" rx="4" fill="#1D1D1F" opacity="0.82"/>
+        <rect x="20" y="52" width="141" height="4.8" rx="2.4" fill="#8E8E93" opacity="0.48"/>
+        <rect x="20" y="67" width="97" height="44" rx="7.5" fill="#F0F6FE" stroke="#D7E6FA" stroke-width="0.8"/>
+        <rect x="31" y="79" width="40" height="5.2" rx="2.6" fill="#007AFF" opacity="0.86"/>
+        <rect x="31" y="91" width="69" height="4.2" rx="2.1" fill="#8E8E93" opacity="0.44"/>
+        <rect x="31" y="100" width="52" height="4.2" rx="2.1" fill="#8E8E93" opacity="0.34"/>
 
-    <!-- Main Window (reacts to both TopSwitch slide and DockFlip tuck) -->
-    <g transform="translate(80, 70)">
-      <g class="mini-window" filter="url(#winShadow)">
-        <rect x="0" y="0" width="218" height="120" rx="10" fill="#FFFFFF"/>
-        <path d="M 10 0 H 208 A 10 10 0 0 1 218 10 V 22 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#F1F5F9"/>
-        <circle cx="13" cy="11" r="3" fill="#FF5F56"/>
-        <circle cx="23" cy="11" r="3" fill="#FFBD2E"/>
-        <circle cx="33" cy="11" r="3" fill="#27C93F"/>
-        <rect x="16" y="34" width="96" height="8" rx="4" fill="#0F172A" opacity="0.8"/>
-        <rect x="16" y="49" width="162" height="5" rx="2.5" fill="#94A3B8" opacity="0.7"/>
-        <rect x="16" y="62" width="186" height="42" rx="7" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+        <rect x="127" y="67" width="97" height="44" rx="7.5" fill="#F7F8FA" stroke="#E5E7EC" stroke-width="0.8"/>
+        <rect x="143.5" y="88" width="11" height="14" rx="2.6" fill="#B6D7FF"/>
+        <rect x="160.5" y="80" width="11" height="22" rx="2.6" fill="#6BB1FF"/>
+        <rect x="177.5" y="72" width="11" height="30" rx="2.6" fill="#268EFF"/>
+        <rect x="194.5" y="65" width="11" height="37" rx="2.6" fill="#007AFF"/>
+            </g>
+          </g>
+        </g>
+        <!-- Adjacent Space 2: macOS Sequoia (15) peeking smoothly -->
+        <g transform="translate(402, 40)">
+          
+    <g>
+      <rect x="0" y="0" width="380" height="218" fill="url(#wpSequoiaSky)"/>
+      <rect x="0" y="0" width="380" height="218" fill="url(#wpSequoiaGlow)"/>
+      <!-- Distant Hazy Sierra Ridge -->
+      <g filter="url(#wpGentleBlur)">
+        <path d="M -16.0 126.4 C 68.4 87.2, 159.6 100.3, 243.2 113.4 C 304.0 122.1, 349.6 95.9, 396.0 104.6 L 396.0 234.0 L -16.0 234.0 Z" fill="url(#wpSequoiaFar)" opacity="0.72"/>
+      </g>
+      <!-- Warm Sunlit Morning Mist Band between Ridges -->
+      <g filter="url(#wpMistBlur)">
+        <ellipse cx="258.4" cy="122.1" rx="144.4" ry="30.5" fill="#FFF6DC" opacity="0.62"/>
+      </g>
+      <!-- Mid Eucalyptus-Sage Pine Slope -->
+      <g filter="url(#wpGentleBlur)">
+        <path d="M -16.0 148.2 C 91.2 117.7, 197.6 157.0, 296.4 122.1 C 342.0 109.0, 372.4 117.7, 396.0 126.4 L 396.0 234.0 L -16.0 234.0 Z" fill="url(#wpSequoiaMid)" opacity="0.88"/>
+      </g>
+      <!-- Foreground Tranquil Pine-Teal Slope -->
+      <g filter="url(#wpGentleBlur)">
+        <path d="M -16.0 174.4 C 114.0 148.2, 250.8 183.1, 396.0 152.6 L 396.0 234.0 L -16.0 234.0 Z" fill="url(#wpSequoiaNear)" opacity="0.90"/>
+      </g>
+    </g>
+          <g transform="translate(18, 28)" filter="url(#winShadow)">
+            
+      <rect x="0" y="0" width="220" height="128" rx="10" fill="#212328" stroke="#000000" stroke-opacity="0.16" stroke-width="0.85"/>
+      <path d="M 10 0 H 210 A 10 10 0 0 1 220 10 V 24 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#2B2D33"/>
+      <line x1="0" y1="24" x2="220" y2="24" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="0.8"/>
+      
+        <circle cx="12.5" cy="12.0" r="3.1" fill="#8E8E93" fill-opacity="0.42"/>
+        <circle cx="22.8" cy="12.0" r="3.1" fill="#8E8E93" fill-opacity="0.42"/>
+        <circle cx="33.1" cy="12.0" r="3.1" fill="#8E8E93" fill-opacity="0.42"/>
+      
+        <g>
+          <circle cx="12.5" cy="12.0" r="3.1" fill="#FF5F57" stroke="#E0443E" stroke-width="0.45"/>
+          <circle cx="22.8" cy="12.0" r="3.1" fill="#FEBC2E" stroke="#D89E24" stroke-width="0.45"/>
+          <circle cx="33.1" cy="12.0" r="3.1" fill="#28C840" stroke="#1AAB29" stroke-width="0.45"/>
+        </g>
+      <rect x="76.0" y="8.2" width="68" height="7.5" rx="3.75" fill="#FFFFFF" opacity="0.09"/>
+      <path d="M 0 24 H 50 V 128 H 10 A 10 10 0 0 1 0 118 Z" fill="#1B1D22"/>
+      <line x1="50" y1="24" x2="50" y2="128" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="0.8"/>
+      <rect x="10" y="36" width="26" height="4.2" rx="2.1" fill="#FFFFFF" opacity="0.24"/>
+      <rect x="10" y="48" width="30" height="4.2" rx="2.1" fill="#32ADE6" opacity="0.90"/>
+      <rect x="10" y="60" width="22" height="4.2" rx="2.1" fill="#FFFFFF" opacity="0.22"/>
+      <rect x="10" y="72" width="28" height="4.2" rx="2.1" fill="#FFFFFF" opacity="0.18"/>
+      <rect x="64" y="36" width="34" height="4.8" rx="2.4" fill="#FC5FA3" opacity="0.88"/>
+      <rect x="104" y="36" width="62" height="4.8" rx="2.4" fill="#5DD8FF" opacity="0.86"/>
+      <rect x="76" y="51" width="46" height="4.8" rx="2.4" fill="#A1A1AA" opacity="0.74"/>
+      <rect x="128" y="51" width="62" height="4.8" rx="2.4" fill="#67B7A4" opacity="0.86"/>
+      <rect x="76" y="66" width="32" height="4.8" rx="2.4" fill="#D0A8FF" opacity="0.84"/>
+      <rect x="114" y="66" width="76" height="4.8" rx="2.4" fill="#E4E4E7" opacity="0.74"/>
+      <rect x="88" y="81" width="72" height="4.8" rx="2.4" fill="#E2CF7E" opacity="0.84"/>
+      <rect x="76" y="96" width="52" height="4.8" rx="2.4" fill="#5DD8FF" opacity="0.78"/>
+      <rect x="134" y="96" width="48" height="4.8" rx="2.4" fill="#8E8E93" opacity="0.74"/>
+      <rect x="64" y="111" width="40" height="4.8" rx="2.4" fill="#FC5FA3" opacity="0.74"/>
+          </g>
+        </g>
+      </g>
+
+      <g transform="translate(122, 224)" filter="url(#dockShadow)">
+        <rect x="0" y="0" width="180" height="27" rx="9.5" fill="url(#dockGlass)" stroke="#FFFFFF" stroke-opacity="0.78" stroke-width="0.9"/>
+        <rect class="bot-zone-glow" x="0" y="0" width="180" height="27" rx="9.5" fill="#007AFF" fill-opacity="0.10" stroke="#007AFF" stroke-opacity="0.72" stroke-width="1.45"/>
+        <g filter="url(#dockIconShadow)">
+          <g transform="translate(13, 4.3)"><g transform="scale(0.7500)">
+      <rect x="0" y="0" width="24" height="24" rx="5.8" fill="url(#icoFinderR)"/>
+      <path d="M 5.8 0 H 12.6 C 11.4 6.5 11.0 10.6 11.8 14.0 H 13.4 C 12.6 17.5 12.8 20.6 13.4 24 H 5.8 A 5.8 5.8 0 0 1 0 18.2 V 5.8 A 5.8 5.8 0 0 1 5.8 0 Z" fill="url(#icoFinderL)"/>
+      <rect x="6.5" y="7.2" width="1.6" height="3.2" rx="0.8" fill="#1C1C1E"/>
+      <rect x="15.8" y="7.2" width="1.6" height="3.2" rx="0.8" fill="#1C1C1E"/>
+      <path d="M 6.8 15.6 Q 12 19.2 17.2 15.6" fill="none" stroke="#1C1C1E" stroke-width="1.4" stroke-linecap="round"/>
+    </g></g>
+          <g transform="translate(40, 4.3)">
+            <g class="comp-dock-safari"><g transform="scale(0.7500)">
+      <rect x="0" y="0" width="24" height="24" rx="5.8" fill="#FFFFFF"/>
+      <circle cx="12" cy="12" r="9.3" fill="url(#icoSafariDial)"/>
+      <circle cx="12" cy="12" r="7.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="0.7" stroke-dasharray="1.1 2.2"/>
+      <g transform="translate(12, 12) rotate(42)">
+        <polygon points="0,-6.6 2.1,0 -2.1,0" fill="#FF3B30"/>
+        <polygon points="0,6.6 2.1,0 -2.1,0" fill="#FFFFFF"/>
+        <circle cx="0" cy="0" r="1.0" fill="#E5E7EB"/>
+      </g>
+    </g></g>
+          </g>
+          <g transform="translate(67, 4.3)"><g transform="scale(0.7500)">
+      <rect x="0" y="0" width="24" height="24" rx="5.8" fill="url(#icoCodeGrad)"/>
+      <rect x="0.4" y="0.4" width="23.2" height="23.2" rx="5.4" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="0.8"/>
+      <path d="M 9.0 8.5 L 5.6 12 L 9.0 15.5 M 15.0 8.5 L 18.4 12 L 15.0 15.5" fill="none" stroke="#5DD8FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="13.2" y1="7.6" x2="10.8" y2="16.4" stroke="#A1A1AA" stroke-width="1.4" stroke-linecap="round"/>
+    </g></g>
+          <g transform="translate(94, 4.3)"><g transform="scale(0.7500)">
+      <rect x="0" y="0" width="24" height="24" rx="5.8" fill="#FFFFFF"/>
+      <path d="M 5.8 0 H 18.2 A 5.8 5.8 0 0 1 24 5.8 V 7.2 H 0 V 5.8 A 5.8 5.8 0 0 1 5.8 0 Z" fill="url(#icoNotesTop)"/>
+      <line x1="0" y1="7.6" x2="24" y2="7.6" stroke="#E5E5EA" stroke-width="0.8" stroke-dasharray="1.8 1.4"/>
+      <line x1="4.2" y1="12.2" x2="19.8" y2="12.2" stroke="#D1D1D6" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="4.2" y1="16.0" x2="19.8" y2="16.0" stroke="#D1D1D6" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="4.2" y1="19.8" x2="14.5" y2="19.8" stroke="#D1D1D6" stroke-width="1.2" stroke-linecap="round"/>
+    </g></g>
+          <g transform="translate(121, 4.3)"><g transform="scale(0.7500)">
+      <rect x="0" y="0" width="24" height="24" rx="5.8" fill="url(#icoMsgGrad)"/>
+      <path d="M 12 5.4 C 7.7 5.4 4.4 8.2 4.4 11.6 C 4.4 13.4 5.3 15.0 6.8 16.1 L 5.8 18.8 L 8.9 17.4 C 9.9 17.7 10.9 17.9 12 17.9 C 16.3 17.9 19.6 15.1 19.6 11.6 C 19.6 8.2 16.3 5.4 12 5.4 Z" fill="#FFFFFF"/>
+    </g></g>
+        </g>
+        <circle cx="49" cy="24.5" r="1.25" fill="#1D1D1F" fill-opacity="0.58"/>
+        <line x1="146" y1="5.5" x2="146" y2="21.5" stroke="#1D1D1F" stroke-opacity="0.18" stroke-width="0.85"/>
+        <g transform="translate(153, 4.3)"><g transform="scale(0.7500)">
+      <path d="M 5.4 6.2 H 18.6 L 17.2 20.6 A 1.8 1.8 0 0 1 15.4 22.2 H 8.6 A 1.8 1.8 0 0 1 6.8 20.6 Z" fill="#FFFFFF" fill-opacity="0.88" stroke="#CBD5E1" stroke-width="0.8"/>
+      <ellipse cx="12" cy="6.2" rx="6.6" ry="1.6" fill="#E5E7EB" stroke="#CBD5E1" stroke-width="0.7"/>
+      <line x1="9.2" y1="9.2" x2="9.8" y2="19.4" stroke="#94A3B8" stroke-opacity="0.7" stroke-width="1.0" stroke-linecap="round"/>
+      <line x1="12.0" y1="9.2" x2="12.0" y2="19.6" stroke="#94A3B8" stroke-opacity="0.7" stroke-width="1.0" stroke-linecap="round"/>
+      <line x1="14.8" y1="9.2" x2="14.2" y2="19.4" stroke="#94A3B8" stroke-opacity="0.7" stroke-width="1.0" stroke-linecap="round"/>
+    </g></g>
       </g>
     </g>
 
-    <!-- Adjacent Space Preview peeking in during TopSwitch phase -->
-    <g transform="translate(310, 70)">
-      <g class="mini-win-next" filter="url(#winShadow)">
-        <rect x="0" y="0" width="80" height="120" rx="10" fill="#0F172A"/>
-        <path d="M 10 0 H 70 A 10 10 0 0 1 80 10 V 22 H 0 V 10 A 10 10 0 0 1 10 0 Z" fill="#1E293B"/>
-        <rect x="14" y="38" width="42" height="5" rx="2.5" fill="#38BDF8"/>
-        <rect x="14" y="52" width="52" height="5" rx="2.5" fill="#4ADE80"/>
-        <rect x="14" y="66" width="36" height="5" rx="2.5" fill="#C084FC"/>
+    
+    <!-- Authentic macOS Light Frosted Menu Bar -->
+    <g>
+      <rect x="22" y="18" width="380" height="22" fill="#FFFFFF" fill-opacity="0.58"/>
+      
+      <rect class="top-zone-glow" x="22" y="18" width="380" height="22" fill="url(#menuActiveBlue)"/>
+      <line class="top-zone-glow" x1="22" y1="39.4" x2="402" y2="39.4" stroke="#007AFF" stroke-opacity="0.72" stroke-width="1.25"/>
+      <line x1="22" y1="39.6" x2="402" y2="39.6" stroke="#000000" stroke-opacity="0.07" stroke-width="0.75"/>
+      <g transform="translate(35.5, 23.7) scale(0.84)">
+        <path d="M 6.18 1.56 C 6.62 1.02 6.92 0.28 6.84 -0.46 C 6.20 -0.43 5.42 -0.03 4.96 0.50 C 4.55 0.97 4.20 1.72 4.30 2.44 C 5.01 2.50 5.74 2.09 6.18 1.56 Z M 6.82 2.66 C 5.79 2.60 4.91 3.25 4.42 3.25 C 3.92 3.25 3.16 2.69 2.34 2.71 C 1.27 2.73 0.28 3.33 -0.26 4.28 C -1.38 6.21 -0.55 9.08 0.53 10.65 C 1.06 11.42 1.69 12.28 2.52 12.25 C 3.32 12.22 3.63 11.73 4.60 11.73 C 5.56 11.73 5.84 12.25 6.68 12.23 C 7.55 12.22 8.09 11.45 8.61 10.68 C 9.22 9.79 9.47 8.93 9.48 8.88 C 9.46 8.87 7.82 8.24 7.80 6.35 C 7.78 4.77 9.09 4.01 9.15 3.97 C 8.41 2.89 7.27 2.77 6.82 2.66 Z" fill="#1D1D1F" fill-opacity="0.90"/>
+      </g>
+      
+      <text x="48" y="32.2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9.2" font-weight="700" fill="#1D1D1F" fill-opacity="0.92">Safari</text>
+      
+      <rect x="88.0" y="27.4" width="16" height="3.2" rx="1.6" fill="#1D1D1F" opacity="0.30"/>
+      <rect x="112.0" y="27.4" width="18" height="3.2" rx="1.6" fill="#1D1D1F" opacity="0.30"/>
+      <rect x="138.0" y="27.4" width="14" height="3.2" rx="1.6" fill="#1D1D1F" opacity="0.24"/>
+      
+      <g transform="translate(314.0, 23.8)" opacity="0.86">
+        <rect x="0.5" y="0.5" width="9.5" height="6.0" rx="1.5" fill="none" stroke="#1D1D1F" stroke-width="1.05"/>
+        <path d="M 5.25 4.8 V 8.8 M 3.7 7.3 L 5.25 8.9 L 6.8 7.3" fill="none" stroke="#1D1D1F" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="2.0" y1="10.4" x2="8.5" y2="10.4" stroke="#1D1D1F" stroke-width="1.05" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(331.0, 23.8)" opacity="0.86">
+        <rect x="3.8" y="1.0" width="3.4" height="8.4" rx="1.7" fill="#1D1D1F"/>
+        <path d="M 2.2 3.4 L 0.5 5.2 L 2.2 7.0 M 8.8 3.4 L 10.5 5.2 L 8.8 7.0" fill="none" stroke="#1D1D1F" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g transform="translate(349.0, 25.0)" fill="none" stroke="#1D1D1F" stroke-opacity="0.82" stroke-linecap="round">
+        <path d="M 0.6 2.6 A 6.8 6.8 0 0 1 9.8 2.6" stroke-width="1.15"/>
+        <path d="M 2.3 4.8 A 4.2 4.2 0 0 1 8.1 4.8" stroke-width="1.15"/>
+        <circle cx="5.2" cy="7.2" r="0.95" fill="#1D1D1F" stroke="none"/>
+      </g>
+      <text x="390.0" y="32.2" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9.4" font-weight="600" fill="#1D1D1F" fill-opacity="0.88" letter-spacing="-0.1">9:41</text>
+    </g>
+
+    <g transform="translate(212, 29)">
+      <circle class="comp-ripple-top" cx="0" cy="0" r="8.5" fill="none" stroke="#007AFF" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(171, 237)">
+      <circle class="comp-ripple-bot" cx="0" cy="0" r="8.5" fill="none" stroke="#007AFF" stroke-width="1.5"/>
+    </g>
+
+    <g class="comp-cursor" filter="url(#cursorShadow)">
+      <g transform="scale(0.88)">
+        
+    <path d="M 0 0 L 0 15.8 L 3.7 12.3 L 6.3 17.8 L 8.5 16.8 L 5.9 11.3 L 10.9 11.3 Z"
+          fill="#111111" stroke="#FFFFFF" stroke-width="1.35" stroke-linejoin="round"/>
       </g>
     </g>
-
-    <!-- TOP EDGE: Menu Bar -->
-    <rect x="24" y="20" width="372" height="24" fill="#0F172A" opacity="0.72"/>
-    <rect class="top-zone-glow" x="24" y="20" width="372" height="24" fill="url(#topPulseGrad)"/>
-    <circle cx="38" cy="32" r="3.4" fill="#FFFFFF" opacity="0.95"/>
-    <rect x="50" y="29.5" width="28" height="4.5" rx="2.2" fill="#FFFFFF" opacity="0.9"/>
-    <rect x="86" y="30" width="18" height="3.8" rx="1.9" fill="#FFFFFF" opacity="0.6"/>
-    <rect x="362" y="29.5" width="22" height="4.5" rx="2.2" fill="#FFFFFF" opacity="0.9"/>
-
-    <!-- Top Edge Label Pill -->
-    <g class="hint-top" transform="translate(144, 50)">
-      <rect x="0" y="0" width="132" height="20" rx="10" fill="#0F172A" opacity="0.82" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="0.9"/>
-      <text x="66" y="13.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9.8" font-weight="600" fill="#E0F2FE">↑ 顶部滚轮切桌面</text>
-    </g>
-
-    <!-- Bottom Edge Label Pill -->
-    <g class="hint-bot" transform="translate(144, 198)">
-      <rect x="0" y="0" width="132" height="20" rx="10" fill="#0F172A" opacity="0.82" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="0.9"/>
-      <text x="66" y="13.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9.8" font-weight="600" fill="#E0F2FE">↓ 底部点击收窗口</text>
-    </g>
-
-    <!-- BOTTOM EDGE: Dock -->
-    <g transform="translate(122, 224)" filter="url(#dockShadow)">
-      <rect x="0" y="0" width="176" height="30" rx="10" fill="#FFFFFF" opacity="0.24" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="1"/>
-      <rect class="bot-zone-glow" x="0" y="0" width="176" height="30" rx="10" fill="none" stroke="#38BDF8" stroke-width="2"/>
-      <rect x="14" y="4.5" width="20" height="20" rx="5.2" fill="url(#dockIcoBrowser)"/>
-      <rect x="44" y="4.5" width="20" height="20" rx="5.2" fill="url(#dockIcoCode)"/>
-      <rect x="74" y="4.5" width="20" height="20" rx="5.2" fill="url(#dockIcoNotes)"/>
-      <rect x="104" y="4.5" width="20" height="20" rx="5.2" fill="url(#dockIcoMsg)"/>
-      <line x1="135" y1="6" x2="135" y2="24" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1"/>
-      <rect x="144" y="6.5" width="18" height="16" rx="4" fill="#E2E8F0" opacity="0.85"/>
-    </g>
   </g>
-  <rect x="24" y="20" width="372" height="242" rx="14" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1"/>
+  <rect x="22" y="18" width="380" height="240" rx="14" fill="none" stroke="#000000" stroke-opacity="0.10" stroke-width="0.9"/>
 
-  <!-- Connector Lines -->
-  <path d="M 396 32 H 424" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1.6" stroke-dasharray="4 3"/>
-  <circle cx="426" cy="32" r="3" fill="#38BDF8"/>
-
-  <path d="M 396 239 H 424" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1.6" stroke-dasharray="4 3"/>
-  <circle cx="426" cy="239" r="3" fill="#38BDF8"/>
-
-  <!-- Right Side: Two Matching Sibling Cards -->
-  <!-- Top Card: TopSwitch -->
-  <g transform="translate(436, 22)">
-    <rect class="card-top-ring" x="0" y="0" width="340" height="108" rx="16" fill="#182032" stroke="#38BDF8" stroke-width="1.4"/>
-    <g transform="translate(18, 27)">
-      
-    <g transform="scale(2.1667)">
-      <rect x="0" y="0" width="24" height="24" rx="6" fill="url(#tsIconGrad)"/>
-      <rect x="9.1" y="5.2" width="5.8" height="13.6" rx="2.9" fill="#FFFFFF" opacity="0.95"/>
-      <line x1="10.7" y1="9.2" x2="13.3" y2="9.2" stroke="#0284C7" stroke-width="1.3" stroke-linecap="round"/>
-      <line x1="10.7" y1="12" x2="13.3" y2="12" stroke="#0284C7" stroke-width="1.3" stroke-linecap="round"/>
-      <line x1="10.7" y1="14.8" x2="13.3" y2="14.8" stroke="#0284C7" stroke-width="1.3" stroke-linecap="round"/>
-      <path d="M 6.8 9.2 L 4.0 12 L 6.8 14.8" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 17.2 9.2 L 20.0 12 L 17.2 14.8" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    
-    </g>
-    <text x="84" y="45" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="14.5" font-weight="700" fill="#F8FAFC">TopSwitch · 屏幕顶部</text>
-    <text x="84" y="68" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11.5" fill="#94A3B8">菜单栏滚动切桌面 · 按住 ⌥ 切应用</text>
-    <rect x="84" y="79" width="76" height="20" rx="10" fill="#0369A1" stroke="#38BDF8" stroke-opacity="0.7" stroke-width="0.9"/>
-    <text x="122" y="92.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10" font-weight="600" fill="#E0F2FE">当前项目</text>
+  <g class="conn-top">
+    <path d="M 402 29 H 420 Q 426 29 426 35 V 68 Q 426 74 432 74 H 442" fill="none" stroke="#007AFF" stroke-width="1.35"/>
+    <circle cx="442" cy="74" r="2.7" fill="#007AFF"/>
+  </g>
+  <g class="conn-bot">
+    <path d="M 402 237 H 420 Q 426 237 426 231 V 208 Q 426 202 432 202 H 442" fill="none" stroke="#007AFF" stroke-width="1.35"/>
+    <circle cx="442" cy="202" r="2.7" fill="#007AFF"/>
   </g>
 
-  <!-- Bottom Card: DockFlip -->
-  <g transform="translate(436, 152)">
-    <rect class="card-bot-ring" x="0" y="0" width="340" height="108" rx="16" fill="#182032" stroke="#38BDF8" stroke-width="1.4"/>
-    <g transform="translate(18, 27)">
-      
-    <g transform="scale(2.1667)">
-      <rect x="0" y="0" width="24" height="24" rx="6" fill="url(#dfIconGrad)"/>
-      <rect x="4.5" y="4.5" width="15" height="9.2" rx="2.2" fill="#FFFFFF" opacity="0.32" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="0.9"/>
-      <path d="M 12 8.2 V 16.2 M 8.8 13.2 L 12 16.4 L 15.2 13.2" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="4.8" y="18.2" width="14.4" height="2" rx="1" fill="#FFFFFF" opacity="0.9"/>
+  <g transform="translate(448, 20)">
+    <g filter="url(#cardSoftShadow)">
+      <rect x="0" y="0" width="330" height="108" rx="15" fill="#FFFFFF" stroke="#000000" stroke-opacity="0.07" stroke-width="0.9"/>
     </g>
+    <rect class="card-top-active" x="0" y="0" width="330" height="108" rx="15" fill="#007AFF" fill-opacity="0.04" stroke="#007AFF" stroke-opacity="0.62" stroke-width="1.3"/>
+    <g transform="translate(18, 29)" filter="url(#iconShadow)">
+      <g transform="scale(2.0833)">
+      <rect x="0" y="0" width="24" height="24" rx="5.8" fill="url(#tsIconGrad)"/>
+      <rect x="0.4" y="0.4" width="23.2" height="23.2" rx="5.4" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="0.8"/>
+      <rect x="8.8" y="4.8" width="6.4" height="14.4" rx="3.2" fill="#FFFFFF" fill-opacity="0.96"/>
+      <line x1="10.5" y1="9.2" x2="13.5" y2="9.2" stroke="#0A7BFF" stroke-width="1.35" stroke-linecap="round"/>
+      <line x1="10.5" y1="12.0" x2="13.5" y2="12.0" stroke="#0A7BFF" stroke-width="1.35" stroke-linecap="round"/>
+      <line x1="10.5" y1="14.8" x2="13.5" y2="14.8" stroke="#0A7BFF" stroke-width="1.35" stroke-linecap="round"/>
+      <path d="M 6.7 8.8 L 3.8 12.0 L 6.7 15.2" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 17.3 8.8 L 20.2 12.0 L 17.3 15.2" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    </g>
+    <text x="82" y="42" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="14.2" font-weight="600" fill="#1D1D1F">TopSwitch<tspan font-size="11.4" font-weight="500" fill="#86868B">  ·  屏幕顶部</tspan></text>
+    <text x="82" y="63" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11.4" fill="#6E6E73">菜单栏滚动切桌面 · 按住 ⌥ 切应用</text>
     
+      <rect x="82" y="75" width="70" height="20" rx="10" fill="#EBF4FF" stroke="#007AFF" stroke-opacity="0.26" stroke-width="0.8"/>
+      <text x="117.0" y="88.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9.8" font-weight="600" fill="#0066D6">当前项目</text>
+  </g>
+
+  <g transform="translate(448, 148)">
+    <g filter="url(#cardSoftShadow)">
+      <rect x="0" y="0" width="330" height="108" rx="15" fill="#FFFFFF" stroke="#000000" stroke-opacity="0.07" stroke-width="0.9"/>
     </g>
-    <text x="84" y="45" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="14.5" font-weight="700" fill="#F8FAFC">DockFlip · 屏幕底部</text>
-    <text x="84" y="68" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11.5" fill="#94A3B8">再点程序坞图标 · 藏应用或收窗口</text>
-    <rect x="84" y="79" width="76" height="20" rx="10" fill="#1E293B" stroke="#475569" stroke-opacity="0.7" stroke-width="0.9"/>
-    <text x="122" y="92.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="10" font-weight="600" fill="#E0F2FE">同系列搭档</text>
+    <rect class="card-bot-active" x="0" y="0" width="330" height="108" rx="15" fill="#007AFF" fill-opacity="0.04" stroke="#007AFF" stroke-opacity="0.62" stroke-width="1.3"/>
+    <g transform="translate(18, 29)" filter="url(#iconShadow)">
+      <g transform="scale(2.0833)">
+      <rect x="0" y="0" width="24" height="24" rx="5.8" fill="url(#dfIconGrad)"/>
+      <rect x="0.4" y="0.4" width="23.2" height="23.2" rx="5.4" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="0.8"/>
+      <rect x="4.6" y="4.2" width="14.8" height="10.2" rx="2.3" fill="#FFFFFF" fill-opacity="0.34" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="0.75"/>
+      <path d="M 6.9 4.2 H 17.1 A 2.3 2.3 0 0 1 19.4 6.5 V 7.2 H 4.6 V 6.5 A 2.3 2.3 0 0 1 6.9 4.2 Z" fill="#FFFFFF" fill-opacity="0.58"/>
+      <circle cx="6.6" cy="5.7" r="0.62" fill="#007AFF"/>
+      <circle cx="8.3" cy="5.7" r="0.62" fill="#007AFF"/>
+      <circle cx="10.0" cy="5.7" r="0.62" fill="#007AFF"/>
+      <path d="M 12 8.4 V 16.4 M 9.0 13.6 L 12 16.7 L 15.0 13.6" fill="none" stroke="#FFFFFF" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="4.5" y="18.6" width="15.0" height="2.2" rx="1.1" fill="#FFFFFF" fill-opacity="0.52" stroke="#FFFFFF" stroke-opacity="0.78" stroke-width="0.55"/>
+    </g>
+    </g>
+    <text x="82" y="42" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="14.2" font-weight="600" fill="#1D1D1F">DockFlip<tspan font-size="11.4" font-weight="500" fill="#86868B">  ·  屏幕底部</tspan></text>
+    <text x="82" y="63" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="11.4" fill="#6E6E73">点按程序坞图标 · 隐藏或收放窗口</text>
+    
+      <rect x="82" y="75" width="70" height="20" rx="10" fill="#F2F3F7" stroke="#000000" stroke-opacity="0.06" stroke-width="0.8"/>
+      <text x="117.0" y="88.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', sans-serif" font-size="9.8" font-weight="500" fill="#636366">同系列搭档</text>
   </g>
 </svg>
