@@ -92,10 +92,12 @@ struct TopSwitchCoreBench {
 }
 SWIFT
 
-swiftc -O -whole-module-optimization -parse-as-library \
+swiftc -O -whole-module-optimization -parse-as-library -package-name TopSwitch \
     "$ROOT_DIR/Sources/TopSwitchCore/Localization.swift" \
     "$ROOT_DIR/Sources/TopSwitchCore/Shortcuts.swift" \
     "$ROOT_DIR/Sources/TopSwitchCore/Models.swift" \
+    "$ROOT_DIR/Sources/TopSwitchCore/NativeAppSwitcher.swift" \
+    "$ROOT_DIR/Sources/TopSwitchCore/SpaceSwitcher.swift" \
     "$ROOT_DIR/Sources/TopSwitchCore/MenuBarGeometry.swift" \
     "$ROOT_DIR/Sources/TopSwitchCore/ScrollGestureRecognizer.swift" \
     "$TMP_DIR/BenchMain.swift" \

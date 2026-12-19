@@ -61,8 +61,22 @@ public enum L10n {
         }
     }
 
-    /// 自动发现当前资源 Bundle 中所有可用的 `.lproj` 语言代码（排除 Base，统一规范为标准 BCP-47 大小写）
-    public static var availableLocalizations: [String] {
+    /// 进程内安装包静态资源清单（Swift 原生 `static let` 线程安全一次性初始化，避免反复遍历目录）
+    private static let cachedLprojURLsByNormalizedCode: [String: URL] = {
+        var map: [String: URL] = [:]
+        for url in discoveredLprojURLs() {
+            let key = url.deletingPathExtension()
+                .lastPathComponent
+                .lowercased()
+                .replacingOccurrences(of: "_", with: "-")
+            if map[key] == nil {
+                map[key] = url
+            }
+        }
+        return map
+    }()
+
+    private static let cachedAvailableLocalizations: [String] = {
         var result: [String] = []
         var seenLower: Set<String> = []
 
@@ -74,7 +88,7 @@ public enum L10n {
             result.append(canonical)
         }
 
-        for url in discoveredLprojURLs() {
+        for url in cachedLprojURLsByNormalizedCode.values {
             appendIfNew(url.deletingPathExtension().lastPathComponent)
         }
         for code in Bundle.module.localizations {
@@ -85,6 +99,17 @@ public enum L10n {
             if rhs.caseInsensitiveCompare(defaultLanguageCode) == .orderedSame { return false }
             return lhs.localizedCaseInsensitiveCompare(rhs) == .orderedAscending
         }
+    }()
+
+    private static let cachedBundledLanguageOptions: [LanguageOption] = {
+        cachedAvailableLocalizations.map { code in
+            LanguageOption(code: code, displayName: nativeDisplayName(forLocalization: code))
+        }
+    }()
+
+    /// 自动发现当前资源 Bundle 中所有可用的 `.lproj` 语言代码（排除 Base，统一规范为标准 BCP-47 大小写）
+    public static var availableLocalizations: [String] {
+        cachedAvailableLocalizations
     }
 
     /// 规范化 BCP-47 语言代码大小写（例如 `zh-hans` -> `zh-Hans`，`pt-br` -> `pt-BR`，`en` -> `en`）
@@ -128,9 +153,7 @@ public enum L10n {
 
     /// 供设置页语言选择器展示的所有具体语种选项（不含「跟随系统」）
     public static var bundledLanguageOptions: [LanguageOption] {
-        availableLocalizations.map { code in
-            LanguageOption(code: code, displayName: nativeDisplayName(forLocalization: code))
-        }
+        cachedBundledLanguageOptions
     }
 
     /// 系统自动解析出的语言代码（忽略用户手动覆盖，用于「跟随系统」副标题展示当前实际匹配到的语种）
@@ -157,11 +180,16 @@ public enum L10n {
 
     /// 当前生效的目标语言代码（优先级：测试覆盖 > 用户手动选择 > 系统首选语言自动匹配）
     public static var currentLanguageCode: String {
-        if let forced = overrideLanguageCodeForTesting {
+        lock.lock()
+        let forced = _overrideLanguageCodeForTesting
+        let manual = _preferredLanguageOverride
+        lock.unlock()
+
+        if let forced {
             return forced
         }
-        let available = availableLocalizations
-        if let manual = preferredLanguageOverride,
+        let available = cachedAvailableLocalizations
+        if let manual,
            let matched = available.first(where: { $0.caseInsensitiveCompare(manual) == .orderedSame }) {
             return matched
         }
@@ -229,8 +257,18 @@ public enum L10n {
 
     /// 读取指定 Key 的本地化字符串（若目标语言缺失该 Key，自动回退英文 `en.lproj`）
     public static func string(_ key: String) -> String {
-        let missingSentinel = "__TOPSWITCH_L10N_MISSING__"
+        string(key, forLocalization: currentLanguageCode)
+    }
+
+    /// 读取带格式化占位符的本地化字符串
+    public static func format(_ key: String, _ args: CVarArg...) -> String {
         let lang = currentLanguageCode
+        let template = string(key, forLocalization: lang)
+        return String(format: template, locale: Locale(identifier: lang), arguments: args)
+    }
+
+    private static func string(_ key: String, forLocalization lang: String) -> String {
+        let missingSentinel = "__TOPSWITCH_L10N_MISSING__"
 
         if let langBundle = bundle(forLocalization: lang) {
             let value = langBundle.localizedString(forKey: key, value: missingSentinel, table: "Localizable")
@@ -247,12 +285,6 @@ public enum L10n {
         }
 
         return Bundle.module.localizedString(forKey: key, value: key, table: "Localizable")
-    }
-
-    /// 读取带格式化占位符的本地化字符串
-    public static func format(_ key: String, _ args: CVarArg...) -> String {
-        let template = string(key)
-        return String(format: template, locale: Locale(identifier: currentLanguageCode), arguments: args)
     }
 
     /// 读取指定语言 `Localizable.strings` 的完整字典（供单元测试检查多语言 Key 完整度）
@@ -313,12 +345,7 @@ public enum L10n {
             .lowercased()
             .replacingOccurrences(of: "_", with: "-")
 
-        if let match = discoveredLprojURLs().first(where: {
-            $0.deletingPathExtension()
-                .lastPathComponent
-                .lowercased()
-                .replacingOccurrences(of: "_", with: "-") == normalizedTarget
-        }) {
+        if let match = cachedLprojURLsByNormalizedCode[normalizedTarget] {
             return match
         }
         if let url = Bundle.module.url(forResource: code, withExtension: "lproj") {

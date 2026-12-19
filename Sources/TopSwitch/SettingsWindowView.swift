@@ -516,9 +516,6 @@ struct SettingsWindowView: View {
                 .accessibilityLabel(title)
                 .accessibilityValue(recordingHint(for: target))
                 .accessibilityHint(L10n.string("shortcuts.recording.cancel"))
-        } else if target == .globalSettingsHotKey, settings.settingsHotKey == nil {
-            Button(L10n.string("shortcuts.record")) { recorder.startRecording(for: target) }
-                .accessibilityLabel(L10n.string("shortcuts.recording.label"))
         } else {
             shortcutMenu(target, title: title, modifier: modifier, inline: inline)
         }
@@ -556,9 +553,9 @@ struct SettingsWindowView: View {
             return settings.spaceActivationConflict
         case .appSwitchModifier:
             // 重复的触发键只在被挡住的一行显示。应用切换优先于桌面切换。
-            if settings.enableSpaceSwitching, settings.optionScrollSwitchesApps,
-               settings.appSwitchModifier == settings.spaceSwitchModifier { return nil }
-            return settings.appActivationConflict
+            return settings.optionScrollSwitchesApps
+                ? ShortcutConflictDetector.runtimeAppSwitchConflict(in: settings.configSnapshot())
+                : settings.appActivationConflict
         case .globalSettingsHotKey where settings.enableSettingsHotKey:
             return appState.hotKeyRegistrationError.map { ShortcutConflictResult(severity: .blocking, message: $0) }
                 ?? systemShortcutConflict
@@ -569,13 +566,11 @@ struct SettingsWindowView: View {
 
     private func shortcutMenu(_ target: ShortcutRecordingTarget, title: String,
                               modifier: ModifierKeyMask?, inline: Bool) -> some View {
-        let global = target == .globalSettingsHotKey
         let bypass = target == .scrollBypassModifier
         let empty = L10n.string(inline ? "switching.direct"
             : (modifier != nil && !bypass ? "shortcuts.placeholder.none" : "shortcuts.placeholder.not_set"))
         let value: String
         if let modifier { value = modifier.isEmpty ? empty : modifier.displayName }
-        else if global { value = settings.settingsHotKey?.displayString ?? empty }
         else { value = settings.appSwitchCancelKeyCode.map(KeyCodeFormatter.displaySymbol(for:)) ?? empty }
         let label: String
         if inline, let modifier {
@@ -606,9 +601,6 @@ struct SettingsWindowView: View {
             Button(L10n.string("shortcuts.record")) { recorder.startRecording(for: target) }
             if inline, settings.appSwitchModifier != settings.spaceSwitchModifier {
                 Button(L10n.string("shortcuts.swap_triggers")) { recorder.swapSpaceAndAppModifiers() }
-            }
-            if global, settings.settingsHotKey != nil {
-                Button(L10n.string("shortcuts.clear")) { recorder.clearGlobalSettingsHotKey() }
             }
             if target == .appSwitchCancelKey {
                 if settings.appSwitchCancelKeyCode != nil {

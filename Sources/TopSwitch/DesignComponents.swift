@@ -93,13 +93,8 @@ enum SwitchingStatus {
     }
 
     private static func blockedTriggers(in config: RecognizerConfig) -> (spaces: Bool, apps: Bool) {
-        let bypass = config.scrollBypassModifier
-        let appWins = config.optionScrollSwitchesApps && config.spaceSwitchModifier == config.appSwitchModifier
-        let spaces = config.enableSpaceSwitching &&
-            (appWins || (!bypass.isEmpty && config.spaceSwitchModifier.isSuperset(of: bypass)))
-        let apps = config.optionScrollSwitchesApps &&
-            !bypass.isEmpty && config.appSwitchModifier.isSuperset(of: bypass)
-        return (spaces, apps)
+        let status = ShortcutConflictDetector.runtimeBlockedTriggers(in: config)
+        return (status.spaceBlocked != nil, status.appBlocked != nil)
     }
 
     /// Derive menu state without allocating a settings window or its view model.

@@ -170,7 +170,14 @@ public final class SkyLightHotKeyBridge: @unchecked Sendable {
 
     public func readHotKeyBinding(for direction: SpaceDirection) -> SpaceHotKeyBinding? {
         let hotKeyID = (direction == .left) ? Self.hotKeySpaceLeft : Self.hotKeySpaceRight
+        return readHotKeyBinding(id: hotKeyID, enabledOnly: false)
+    }
+
+    func readHotKeyBinding(id hotKeyID: Int32, enabledOnly: Bool = false) -> SpaceHotKeyBinding? {
         guard let getValueFn = getValueFn, let isEnabledFn = isEnabledFn else {
+            return nil
+        }
+        if enabledOnly && !isEnabledFn(hotKeyID) {
             return nil
         }
 
@@ -183,7 +190,7 @@ public final class SkyLightHotKeyBridge: @unchecked Sendable {
             return nil
         }
 
-        let enabled = isEnabledFn(hotKeyID)
+        let enabled = enabledOnly ? true : isEnabledFn(hotKeyID)
         let flags = CGEventFlags(rawValue: UInt64(modifiers))
         return SpaceHotKeyBinding(
             hotKeyID: hotKeyID,
