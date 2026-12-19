@@ -5,14 +5,16 @@ All notable changes to **TopSwitch** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.3] - 2026-12-19
 
-- 修复设置窗口误用隐藏表单高度的问题。原表单重新显示后，即使没有新的布局回调，窗口也能继续跟随内容缩放。
+- 修复设置窗口因隐藏页面的尺寸变化而丢失手动高度的问题。原页面重新显示后，窗口会继续随内容缩放。
 - 修复恢复默认设置后异常偏好值仍留在本地的问题。互换或重置触发键时，手势识别只读取完整的按键组合。
 - 统一切换状态、行内提示和辅助功能提示的冲突判断。旧配置同时存在跳过键冲突和触发键重复时，优先提示跳过键冲突。
 - 复用本地化资源和系统快捷键查询逻辑。校验按键时仍读取当前已启用的系统快捷键，找到匹配项后即可停止查询。
 
 Settings now ignores hidden forms and resumes resizing when the same form returns. Resetting preferences clears invalid stored values. Swapping or resetting triggers no longer exposes an intermediate combination to the gesture recognizer. Conflict messages and accessibility hints agree on which trigger is blocked, with bypass taking priority. TopSwitch reuses localization resources and stops checking enabled system shortcuts at the first match.
+
+支持 macOS 13 及以上版本的 Apple Silicon 和 Intel Mac。升级前请退出旧版。Homebrew 用户可运行 `brew upgrade --cask topswitch`。安装包使用项目自签名证书，未经 Apple 公证。
 
 ## [1.3.2] - 2026-12-14
 
