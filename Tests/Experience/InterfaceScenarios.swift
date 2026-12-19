@@ -336,4 +336,77 @@ func runStatusScenarios(_ check: (String, Bool) -> Void) {
     check("S10 旧版跳过键冲突时仅应用不可用", SwitchingStatus(state) == .conflict && !bypass.spaces && bypass.apps)
     state.isEventTapRunning = false
     check("S11 监听失效时优先提供重试", SwitchingStatus(state) == .stopped)
+
+    // S12: 旧文档迟到通知不得清除手动高度（隐藏、移除、共存、空窗期、父容器隐藏），而活动文档真实变矮应自动收缩
+    func makeWindow() -> SettingsWindow {
+        let view = SettingsWindowView(
+            appState: state, settings: settings, launchAtLogin: state.launchAtLogin,
+            navigation: state.navigation, recorder: state.shortcutRecorder
+        )
+        return SettingsWindow(view: view)
+    }
+    func runVisibilityCase(_ mode: String) -> Bool {
+        let window = makeWindow()
+        defer { window.close() }
+        guard let host = window.contentView else { return false }
+        let frame = NSRect(x: 0, y: 0, width: 400, height: 80)
+        // 隔离表单自带滚动视图，确保 gap 与 ancestor 仅由测试视图决定可见候选。
+        host.subviews.forEach { $0.isHidden = true }
+        let wrapper = NSView(frame: frame)
+        let old = NSScrollView(frame: frame)
+        old.documentView = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 410))
+        wrapper.addSubview(old)
+        host.addSubview(wrapper)
+        window.fitContentNow()
+        window.setContentSize(NSSize(width: 620, height: 300))
+        window.handleLiveResizeEnded()
+        let next = NSScrollView(frame: frame)
+        next.documentView = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 400))
+        switch mode {
+        case "gap":
+            old.isHidden = true
+            old.documentView?.setFrameSize(NSSize(width: 400, height: 215))
+            host.addSubview(next)
+        case "ancestor":
+            wrapper.isHidden = true
+            host.addSubview(next, positioned: .below, relativeTo: wrapper)
+            guard !old.isHidden && old.isHiddenOrHasHiddenAncestor && !next.isHiddenOrHasHiddenAncestor else { return false }
+            old.documentView?.setFrameSize(NSSize(width: 400, height: 215))
+        case "active":
+            old.documentView?.setFrameSize(NSSize(width: 400, height: 215))
+        default:
+            if mode == "hidden" { old.isHidden = true }
+            if mode == "detached" { old.removeFromSuperview() }
+            host.addSubview(next)
+            old.documentView?.setFrameSize(NSSize(width: 400, height: 215))
+        }
+        window.fitContentNow()
+        let expected: CGFloat = mode == "active" ? 215 : 300
+        return abs(window.contentRect(forFrameRect: window.frame).height - expected) <= 0.5
+    }
+    let staleModesFailed = ["hidden", "detached", "overlap"].filter { !runVisibilityCase($0) }
+    let activeShrinkWorks = runVisibilityCase("active")
+    let gapPreserved = runVisibilityCase("gap")
+    let ancestorPreserved = runVisibilityCase("ancestor")
+    check("S12 旧文档迟到通知保留手动高度，活动文档真实变矮自动收缩", staleModesFailed.isEmpty && activeShrinkWorks)
+    check("S13 gap：隐藏旧文档先发通知再挂载新视图时保留手动高度", gapPreserved)
+    check("S14 ancestor：隐藏旧视图父容器且新视图在其下方时保留手动高度", ancestorPreserved)
+
+    // 直接检查通知，避免 fitContentNow() 重新绑定观察者而掩盖漏报。
+    let controller = SettingsHostingController(rootView: EmptyView())
+    let wrapper = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 80))
+    let scroll = NSScrollView(frame: wrapper.bounds)
+    let document = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 410))
+    scroll.documentView = document
+    wrapper.addSubview(scroll)
+    controller.view.addSubview(wrapper)
+    _ = controller.measuredContentHeight()
+    var reports: [CGFloat] = []
+    controller.onContentHeightChanged = { reports.append($0) }
+    wrapper.isHidden = true
+    document.setFrameSize(NSSize(width: 400, height: 390))
+    wrapper.isHidden = false
+    document.setFrameSize(NSSize(width: 400, height: 230))
+    document.setFrameSize(NSSize(width: 400, height: 380))
+    check("S15 隐藏期间不报告高度，重新显示后无需布局即可继续收缩和增高", reports == [230, 380])
 }

@@ -306,16 +306,18 @@ public enum ShortcutConflictDetector {
         return nil
     }
 
-    /// 运行期配置受阻判定：先跳过键，双触发同键时应用切换优先、桌面切换受阻。
+    /// 运行期配置受阻判定：与 ScrollGestureRecognizer.target 一致，先判定跳过键覆盖，再判定同键时应用优先于桌面。
     package static func runtimeBlockedTriggers(in config: RecognizerConfig) -> TriggerConflictStatus {
-        let spaceBlocked: ModifierConflictReason? = config.enableSpaceSwitching
-            ? triggerConflict(
-                for: config.spaceSwitchModifier,
-                against: config.appSwitchModifier,
-                otherEnabled: config.optionScrollSwitchesApps,
-                bypassModifier: config.scrollBypassModifier
-            )
-            : nil
+        let spaceBlocked: ModifierConflictReason?
+        if !config.enableSpaceSwitching {
+            spaceBlocked = nil
+        } else if isMasked(config.spaceSwitchModifier, byBypass: config.scrollBypassModifier) {
+            spaceBlocked = .maskedByBypass
+        } else if config.optionScrollSwitchesApps && config.spaceSwitchModifier == config.appSwitchModifier {
+            spaceBlocked = .sameAsOtherTrigger
+        } else {
+            spaceBlocked = nil
+        }
         let appBlocked: ModifierConflictReason? = config.optionScrollSwitchesApps
             && isMasked(config.appSwitchModifier, byBypass: config.scrollBypassModifier)
             ? .maskedByBypass
@@ -323,13 +325,24 @@ public enum ShortcutConflictDetector {
         return TriggerConflictStatus(spaceBlocked: spaceBlocked, appBlocked: appBlocked)
     }
 
-    /// 已启用应用切换时的运行期阻塞提示（应用优先于桌面，仅在被跳过键覆盖时提示阻塞）
-    package static func runtimeAppSwitchConflict(in config: RecognizerConfig) -> ShortcutConflictResult? {
-        guard runtimeBlockedTriggers(in: config).appBlocked == .maskedByBypass else { return nil }
-        return ShortcutConflictResult(
-            severity: .blocking,
-            message: L10n.format("conflict.same_as_bypass", config.scrollBypassModifier.displayName)
-        )
+    /// 已生效配置在运行期的诊断提示（与 runtimeBlockedTriggers 同源，保证行内提示与辅助功能说明一致）
+    package static func runtimeTriggerConflict(forApps apps: Bool, in config: RecognizerConfig) -> ShortcutConflictResult? {
+        let status = runtimeBlockedTriggers(in: config)
+        let reason = apps ? status.appBlocked : status.spaceBlocked
+        switch reason {
+        case .maskedByBypass:
+            return ShortcutConflictResult(
+                severity: .blocking,
+                message: L10n.format("conflict.same_as_bypass", config.scrollBypassModifier.displayName)
+            )
+        case .sameAsOtherTrigger:
+            return ShortcutConflictResult(
+                severity: .blocking,
+                message: L10n.format("conflict.space_same_as_app", config.appSwitchModifier.displayName)
+            )
+        default:
+            return nil
+        }
     }
 
     /// 检测「桌面切换触发修饰键」冲突（允许空掩码 = 无需快捷键直接滚动）
@@ -504,17 +517,11 @@ public enum ShortcutConflictDetector {
         let bridge = SkyLightHotKeyBridge.shared
         guard bridge.isAvailable else { return .ok }
         for entry in symbolicHotKeyCatalog {
-            guard let binding = bridge.readHotKeyBinding(id: entry.id, enabledOnly: true) else { continue }
-            let combo = KeyCombo(
-                keyCode: UInt32(binding.keyCode),
-                modifiers: ModifierKeyMask.from(cgEventFlags: binding.flags)
+            guard enabledSystemHotKeyCombo(for: entry.id, using: bridge) == candidate else { continue }
+            return ShortcutConflictResult(
+                severity: .blocking,
+                message: L10n.format("conflict.global_system", L10n.string(entry.nameKey))
             )
-            if combo == candidate {
-                return ShortcutConflictResult(
-                    severity: .blocking,
-                    message: L10n.format("conflict.global_system", L10n.string(entry.nameKey))
-                )
-            }
         }
 
         return .ok
@@ -525,19 +532,17 @@ public enum ShortcutConflictDetector {
         let bridge = SkyLightHotKeyBridge.shared
         guard bridge.isAvailable else { return [] }
 
-        var entries: [SystemHotKeyEntry] = []
-        for entry in symbolicHotKeyCatalog {
-            guard let binding = bridge.readHotKeyBinding(id: entry.id, enabledOnly: true) else { continue }
-            entries.append(
-                SystemHotKeyEntry(
-                    name: L10n.string(entry.nameKey),
-                    combo: KeyCombo(
-                        keyCode: UInt32(binding.keyCode),
-                        modifiers: ModifierKeyMask.from(cgEventFlags: binding.flags)
-                    )
-                )
-            )
+        return symbolicHotKeyCatalog.compactMap { entry in
+            guard let combo = enabledSystemHotKeyCombo(for: entry.id, using: bridge) else { return nil }
+            return SystemHotKeyEntry(name: L10n.string(entry.nameKey), combo: combo)
         }
-        return entries
+    }
+
+    private static func enabledSystemHotKeyCombo(for hotKeyID: Int32, using bridge: SkyLightHotKeyBridge) -> KeyCombo? {
+        guard let binding = bridge.readHotKeyBinding(id: hotKeyID, enabledOnly: true) else { return nil }
+        return KeyCombo(
+            keyCode: UInt32(binding.keyCode),
+            modifiers: ModifierKeyMask.from(cgEventFlags: binding.flags)
+        )
     }
 }

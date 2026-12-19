@@ -1064,16 +1064,74 @@ runTest("Shortcuts: symmetric space/app modifiers, swap, bypass, and persistence
     try expectEqual(reloadedCleared.configSnapshot().spaceSwitchModifier, [])
     try expectEqual(reloadedCleared.configSnapshot().appSwitchModifier, .option)
 
-    // Batch reset from swapped triggers never publishes transient equal-modifier snapshot
+    // Batch reset from swapped triggers never publishes transient equal-modifier snapshot (0, 0)
     reloadedCleared.swapSpaceAndAppModifiers()
-    var observedDuringReset: [RecognizerConfig] = []
-    let resetSub = reloadedCleared.$spaceSwitchModifier.dropFirst().sink { _ in
-        observedDuringReset.append(reloadedCleared.configSnapshot())
+    var spaceSnapshots: [RecognizerConfig] = []
+    var appSnapshots: [RecognizerConfig] = []
+    let spaceSub = reloadedCleared.$spaceSwitchModifier.dropFirst().sink { _ in
+        spaceSnapshots.append(reloadedCleared.configSnapshot())
+    }
+    let appSub = reloadedCleared.$appSwitchModifier.dropFirst().sink { _ in
+        appSnapshots.append(reloadedCleared.configSnapshot())
     }
     reloadedCleared.resetShortcutsToDefaults()
-    resetSub.cancel()
-    try expectTrue(!observedDuringReset.isEmpty && observedDuringReset.allSatisfy { $0.spaceSwitchModifier != $0.appSwitchModifier },
-                   "Batch shortcut reset must not expose transient conflicting snapshot")
+    spaceSub.cancel()
+    appSub.cancel()
+    let allObserved = spaceSnapshots + appSnapshots
+    try expectTrue(!spaceSnapshots.isEmpty && !appSnapshots.isEmpty,
+                   "Both $spaceSwitchModifier and $appSwitchModifier must fire during batch reset")
+    try expectTrue(allObserved.allSatisfy { snap in
+        (snap.spaceSwitchModifier == .option && snap.appSwitchModifier == [])
+            || (snap.spaceSwitchModifier == [] && snap.appSwitchModifier == .option)
+    }, "Batch reset must only expose complete old or new pair, never transient (0, 0)")
+    let finalAfterReset = reloadedCleared.configSnapshot()
+    try expectEqual(finalAfterReset.spaceSwitchModifier.rawValue, 0)
+    try expectEqual(finalAfterReset.appSwitchModifier.rawValue, 2)
+}
+
+runTest("Settings: explicit reset clears malformed stored values while preserving unrelated keys") {
+    let suiteName = "com.topswitch.tests.malformed-reset.\(UUID().uuidString)"
+    guard let suite = UserDefaults(suiteName: suiteName) else {
+        throw AssertionError(description: "Failed to create isolated UserDefaults suite")
+    }
+    defer { suite.removePersistentDomain(forName: suiteName) }
+
+    suite.setPersistentDomain([
+        "topswitch.appLanguage": "ja",
+        "topswitch.spaceSwitchModifierRaw": 16,
+        "topswitch.wheelCooldownSeconds": Double.nan,
+        "topswitch.swipeThresholdPt": Double.infinity,
+        "com.topswitch.unrelated": "keep"
+    ], forName: suiteName)
+
+    let settings = TopSwitchSettings(userDefaults: suite, syncsGlobalLanguage: false)
+    // Init normalizes in memory without overwriting malformed disk entries
+    try expectEqual(settings.appLanguage, L10n.systemLanguageOption)
+    try expectEqual(settings.spaceSwitchModifier.rawValue, 0)
+    try expectEqual(settings.wheelCooldownSeconds, 0.25)
+    try expectEqual(settings.swipeThresholdPt, 22.0)
+    try expectEqual(suite.string(forKey: "topswitch.appLanguage"), "ja")
+    try expectEqual(suite.integer(forKey: "topswitch.spaceSwitchModifierRaw"), 16)
+
+    // Shortcut-only reset fixes shortcut key without touching unrelated or non-shortcut preferences
+    settings.resetShortcutsToDefaults()
+    try expectEqual(suite.integer(forKey: "topswitch.spaceSwitchModifierRaw"), 0)
+    try expectEqual(suite.string(forKey: "topswitch.appLanguage"), "ja")
+    try expectEqual(suite.string(forKey: "com.topswitch.unrelated"), "keep")
+
+    // Full reset persists canonical defaults for all managed keys and is idempotent
+    settings.resetToDefaults()
+    settings.resetToDefaults()
+    let domain = suite.persistentDomain(forName: suiteName) ?? [:]
+    try expectEqual(domain["topswitch.appLanguage"] as? String, "system")
+    try expectEqual(domain["topswitch.spaceSwitchModifierRaw"] as? Int, 0)
+    try expectEqual(domain["topswitch.wheelCooldownSeconds"] as? Double, 0.25)
+    try expectEqual(domain["topswitch.swipeThresholdPt"] as? Double, 22.0)
+    try expectEqual(domain["com.topswitch.unrelated"] as? String, "keep")
+
+    let reloaded = TopSwitchSettings(userDefaults: suite, syncsGlobalLanguage: false)
+    try expectEqual(reloaded.configSnapshot(), RecognizerConfig())
+    try expectEqual(reloaded.appLanguage, "system")
 }
 
 runTest("ShortcutConflictDetector: catches internal, dual-trigger, native Cmd+Tab, reserved macOS, and dynamic system conflicts") {
@@ -1157,16 +1215,50 @@ runTest("ShortcutConflictDetector: catches internal, dual-trigger, native Cmd+Ta
     let duplicateBlocked = ShortcutConflictDetector.runtimeBlockedTriggers(in: legacyDuplicate)
     try expectEqual(duplicateBlocked.spaceBlocked, .sameAsOtherTrigger)
     try expectEqual(duplicateBlocked.appBlocked, nil)
-    try expectEqual(ShortcutConflictDetector.runtimeAppSwitchConflict(in: legacyDuplicate), nil)
+    try expectEqual(ShortcutConflictDetector.runtimeTriggerConflict(forApps: false, in: legacyDuplicate)?.severity, .blocking)
+    try expectEqual(ShortcutConflictDetector.runtimeTriggerConflict(forApps: true, in: legacyDuplicate), nil)
 
+    // Bypass takes precedence over same-trigger conflict for BOTH spaces and apps at runtime
     let duplicateWithBypass = RecognizerConfig(
         enableSpaceSwitching: true, optionScrollSwitchesApps: true,
         spaceSwitchModifier: .option, appSwitchModifier: .option, scrollBypassModifier: .option
     )
     let bothBlocked = ShortcutConflictDetector.runtimeBlockedTriggers(in: duplicateWithBypass)
-    try expectTrue(bothBlocked.spaceBlocked != nil)
+    try expectEqual(bothBlocked.spaceBlocked, .maskedByBypass)
     try expectEqual(bothBlocked.appBlocked, .maskedByBypass)
-    try expectEqual(ShortcutConflictDetector.runtimeAppSwitchConflict(in: duplicateWithBypass)?.severity, .blocking)
+    let spaceBypassMsg = ShortcutConflictDetector.runtimeTriggerConflict(forApps: false, in: duplicateWithBypass)
+    let appBypassMsg = ShortcutConflictDetector.runtimeTriggerConflict(forApps: true, in: duplicateWithBypass)
+    try expectEqual(spaceBypassMsg?.severity, .blocking)
+    try expectEqual(spaceBypassMsg, appBypassMsg)
+
+    // Superset bypass, disabled side, and clean config
+    let supersetBypass = RecognizerConfig(
+        enableSpaceSwitching: true, optionScrollSwitchesApps: true,
+        spaceSwitchModifier: [.control, .option], appSwitchModifier: [.shift, .option], scrollBypassModifier: .option
+    )
+    let supersetBlocked = ShortcutConflictDetector.runtimeBlockedTriggers(in: supersetBypass)
+    try expectEqual(supersetBlocked.spaceBlocked, .maskedByBypass)
+    try expectEqual(supersetBlocked.appBlocked, .maskedByBypass)
+
+    let spaceDisabledSame = RecognizerConfig(
+        enableSpaceSwitching: false, optionScrollSwitchesApps: true,
+        spaceSwitchModifier: .option, appSwitchModifier: .option, scrollBypassModifier: []
+    )
+    let spaceDisabledStatus = ShortcutConflictDetector.runtimeBlockedTriggers(in: spaceDisabledSame)
+    try expectEqual(spaceDisabledStatus.spaceBlocked, nil)
+    try expectEqual(spaceDisabledStatus.appBlocked, nil)
+
+    let appDisabledSame = RecognizerConfig(
+        enableSpaceSwitching: true, optionScrollSwitchesApps: false,
+        spaceSwitchModifier: .option, appSwitchModifier: .option, scrollBypassModifier: []
+    )
+    let appDisabledStatus = ShortcutConflictDetector.runtimeBlockedTriggers(in: appDisabledSame)
+    try expectEqual(appDisabledStatus.spaceBlocked, nil)
+    try expectEqual(appDisabledStatus.appBlocked, nil)
+
+    let cleanStatus = ShortcutConflictDetector.runtimeBlockedTriggers(in: RecognizerConfig())
+    try expectEqual(cleanStatus.spaceBlocked, nil)
+    try expectEqual(cleanStatus.appBlocked, nil)
 
     // 5. KeyCodeFormatter function key SSOT (F1-F15)
     let expectedFnKeys: Set<UInt32> = [96, 97, 98, 99, 100, 101, 103, 105, 107, 109, 111, 113, 118, 120, 122]

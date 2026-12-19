@@ -41,6 +41,7 @@ Move the pointer anywhere in the menu bar (no need to aim for the icon) and scro
 
 ## Features
 
+- **Custom triggers** — Swap the Space and app triggers or choose a key to bypass switching. [Settings → Switching](GUIDE_EN.md#settings) shows which trigger a conflict affects.
 - **Per-device directions** — Set vertical and horizontal directions independently for your mouse wheel and trackpad, separately for Spaces and apps.
 - **Smooth scrolling** — TopSwitch prefers raw wheel movement when available and filters duplicate events from scrolling utilities.
 - **Live gesture preview & sensitivity** — Test swipes and tune trigger distance or wheel interval right inside Settings without leaving your desktop.
@@ -109,7 +110,7 @@ TopSwitch is a free, self-signed open-source app and isn’t notarized through A
 | [FAQ & Troubleshooting](GUIDE_EN.md#faq--troubleshooting) | Common questions, Space switching checks, timed pauses, and smooth-scroll tools |
 | [Homebrew & Verification (中文)](HOMEBREW.md) | Installing, upgrading, uninstalling, and SHA-256 verification |
 | [Security & Privacy (中文)](SECURITY.md) | Permission scope, input event handling, local data, and vulnerability reporting |
-| [Changelog](CHANGELOG.md) | Release notes and fixes for each version |
+| [Changelog](CHANGELOG.md) | Shortcut conflicts, preference resets, Settings window fixes, and release history |
 | [Feedback & Issues](https://github.com/Gotit-zhx/top-switch/issues/new/choose) | Ask a question, suggest a feature, or report a bug (also in **Settings → About**) |
 | [Contributing (中文)](CONTRIBUTING.md) | Local builds, tests, and release workflow (for developers) |
 

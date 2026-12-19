@@ -31,6 +31,8 @@ final class SettingsHostingController<Content: View>: NSHostingController<Conten
         let document = scrollView?.documentView
         guard document !== observedDocument else { return }
         if let previous = observedDocument {
+            // 临时隐藏时不测量，但保留监听，重新显示同一文档时可能没有布局回调。
+            if document == nil, previous.isDescendant(of: view), previous.isHiddenOrHasHiddenAncestor { return }
             NotificationCenter.default.removeObserver(self, name: NSView.frameDidChangeNotification, object: previous)
         }
         observedDocument = document
@@ -45,8 +47,11 @@ final class SettingsHostingController<Content: View>: NSHostingController<Conten
     }
 
     @objc private func documentFrameDidChange(_ notification: Notification) {
-        let scrollView = observedDocument?.enclosingScrollView ?? findActiveScrollView(in: view)
-        reportCurrentHeight(in: scrollView)
+        let activeScrollView = findActiveScrollView(in: view)
+        if activeScrollView?.documentView !== (notification.object as? NSView) {
+            refreshDocumentObserver(using: activeScrollView)
+        }
+        reportCurrentHeight(in: activeScrollView)
     }
 
     private func currentDocumentHeight(in scrollView: NSScrollView?) -> CGFloat? {
@@ -72,7 +77,7 @@ final class SettingsHostingController<Content: View>: NSHostingController<Conten
             }
         }
         collect(root)
-        return scrollViews.last(where: { !$0.isHidden }) ?? scrollViews.last
+        return scrollViews.last(where: { !$0.isHiddenOrHasHiddenAncestor })
     }
 }
 

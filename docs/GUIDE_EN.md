@@ -77,6 +77,8 @@ The default global shortcut for Settings is **`⌃⌥⌘,`**. If you hide the me
 
 Point anywhere in the menu bar and scroll with a mouse wheel or swipe with two fingers. When switching apps, release `⌥ Option` to confirm or press `Esc` to cancel. A gesture that starts inside a window keeps scrolling that window even if the pointer drifts into the menu bar.
 
+After you resize Settings vertically, longer lists scroll within the height you chose. The window shrinks when the content gets shorter than that height. Changing tabs or languages recalculates the height.
+
 <table>
   <tr>
     <th width="50%" align="center">Sensitivity</th>
@@ -103,7 +105,8 @@ Point anywhere in the menu bar and scroll with a mouse wheel or swipe with two f
 </table>
 
 - **Per-device directions** — Open **Direction…** under Space or App switching to invert horizontal and vertical directions independently for your mouse wheel and trackpad.
-- **Shortcuts** — Swap Space and App triggers or set bypass/cancel keys under **Switching**, and customize the global Settings shortcut under **General**.
+- **Shortcuts** — Choose **Swap Triggers** under **Switching** to exchange the Space and app gestures without resetting other preferences. Customize the global Settings shortcut under **General**.
+- **Bypass Switching** — Hold the bypass key before you start scrolling to pass the gesture through. If you choose `⌥ Option`, both `⌥` and `⌃⌥` bypass switching. Pick triggers that leave out `⌥` or change the bypass key. If an older configuration assigns both actions the same trigger, app switching takes priority unless bypass applies.
 - **Sensitivity & preview** — Test swipes in place and adjust trigger distance (`22 pt` default) or scroll wheel interval (`250 ms` default) without leaving your desktop.
 - **App Exceptions** — Drag `.app` bundles into the list (or press `⌘N`) to disable switching in specific apps, search when listing more than 5 apps, or switch modes to enable switching **only** in listed apps.
 
@@ -150,7 +153,7 @@ Try the preview in **Settings → Sensitivity**, then test in the target app. If
 <details>
 <summary><strong>How do I reset settings or uninstall TopSwitch?</strong></summary>
 
-- **Reset**: Click **Reset to Defaults…** at the bottom of **Settings → General** (keeps Login Items and system permissions intact).
+- **Reset** — Confirm **Reset to Defaults…** in **Settings → General** to restore preferences and shortcuts, re-enable switching, clear app exceptions, and end timed pauses. Login items and system permissions stay unchanged.
 - **Uninstall**: Quit TopSwitch and move it to the Trash, or run `brew uninstall --cask topswitch` (add `--zap` to also remove preferences).
 
 </details>

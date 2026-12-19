@@ -229,12 +229,20 @@ struct SettingsWindowView: View {
         }
     }
 
+    private func triggerConflict(apps: Bool) -> ShortcutConflictResult? {
+        let enabled = apps ? settings.optionScrollSwitchesApps : settings.enableSpaceSwitching
+        if enabled {
+            return ShortcutConflictDetector.runtimeTriggerConflict(forApps: apps, in: settings.configSnapshot())
+        }
+        return apps ? settings.appActivationConflict : settings.spaceActivationConflict
+    }
+
     private func switchingRow(apps: Bool) -> some View {
         let tab: SettingsTab = apps ? .appSwitch : .spaces
         let target: ShortcutRecordingTarget = apps ? .appSwitchModifier : .spaceSwitchModifier
         let modifier = apps ? settings.appSwitchModifier : settings.spaceSwitchModifier
         let enabled = apps ? $settings.optionScrollSwitchesApps : $settings.enableSpaceSwitching
-        let conflict = apps ? settings.appActivationConflict : settings.spaceActivationConflict
+        let conflict = triggerConflict(apps: apps)
         let blocked = !enabled.wrappedValue && conflict != nil
         let shown = navigation.showingDirections(for: tab)
         let title = L10n.string(apps ? "shortcuts.app_trigger.title" : "shortcuts.space_trigger.title")
@@ -550,12 +558,9 @@ struct SettingsWindowView: View {
         }
         switch target {
         case .spaceSwitchModifier:
-            return settings.spaceActivationConflict
+            return triggerConflict(apps: false)
         case .appSwitchModifier:
-            // 重复的触发键只在被挡住的一行显示。应用切换优先于桌面切换。
-            return settings.optionScrollSwitchesApps
-                ? ShortcutConflictDetector.runtimeAppSwitchConflict(in: settings.configSnapshot())
-                : settings.appActivationConflict
+            return triggerConflict(apps: true)
         case .globalSettingsHotKey where settings.enableSettingsHotKey:
             return appState.hotKeyRegistrationError.map { ShortcutConflictResult(severity: .blocking, message: $0) }
                 ?? systemShortcutConflict
