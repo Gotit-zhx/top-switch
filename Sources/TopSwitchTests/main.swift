@@ -1,3 +1,4 @@
+import Combine
 import CoreGraphics
 import Darwin
 import Foundation
@@ -1060,6 +1061,19 @@ runTest("Shortcuts: symmetric space/app modifiers, swap, bypass, and persistence
     try expectEqual(reloadedCleared.scrollBypassModifier, [])
     try expectEqual(reloadedCleared.appSwitchCancelKeyCode, 53)
     try expectEqual(reloadedCleared.settingsHotKey, .defaultSettingsHotKey)
+    try expectEqual(reloadedCleared.configSnapshot().spaceSwitchModifier, [])
+    try expectEqual(reloadedCleared.configSnapshot().appSwitchModifier, .option)
+
+    // Batch reset from swapped triggers never publishes transient equal-modifier snapshot
+    reloadedCleared.swapSpaceAndAppModifiers()
+    var observedDuringReset: [RecognizerConfig] = []
+    let resetSub = reloadedCleared.$spaceSwitchModifier.dropFirst().sink { _ in
+        observedDuringReset.append(reloadedCleared.configSnapshot())
+    }
+    reloadedCleared.resetShortcutsToDefaults()
+    resetSub.cancel()
+    try expectTrue(!observedDuringReset.isEmpty && observedDuringReset.allSatisfy { $0.spaceSwitchModifier != $0.appSwitchModifier },
+                   "Batch shortcut reset must not expose transient conflicting snapshot")
 }
 
 runTest("ShortcutConflictDetector: catches internal, dual-trigger, native Cmd+Tab, reserved macOS, and dynamic system conflicts") {
@@ -1122,6 +1136,47 @@ runTest("ShortcutConflictDetector: catches internal, dual-trigger, native Cmd+Ta
     try expectEqual(validDefault.severity, .none)
     let validF9 = ShortcutConflictDetector.validateGlobalSettingsHotKey(KeyCombo(keyCode: 101, modifiers: []), systemHotKeys: dynamicSystem)
     try expectEqual(validF9.severity, .none)
+
+    // 4. Unified pure modifier conflict rules & runtime precedence (bypass > app > space)
+    try expectEqual(
+        ShortcutConflictDetector.triggerConflict(for: .option, against: .option, otherEnabled: true, bypassModifier: []),
+        .sameAsOtherTrigger
+    )
+    try expectEqual(
+        ShortcutConflictDetector.triggerConflict(for: .option, against: .option, otherEnabled: false, bypassModifier: []),
+        nil
+    )
+    try expectEqual(
+        ShortcutConflictDetector.triggerConflict(for: [.control, .option], against: [], otherEnabled: true, bypassModifier: .control),
+        .maskedByBypass
+    )
+    let legacyDuplicate = RecognizerConfig(
+        enableSpaceSwitching: true, optionScrollSwitchesApps: true,
+        spaceSwitchModifier: .option, appSwitchModifier: .option, scrollBypassModifier: []
+    )
+    let duplicateBlocked = ShortcutConflictDetector.runtimeBlockedTriggers(in: legacyDuplicate)
+    try expectEqual(duplicateBlocked.spaceBlocked, .sameAsOtherTrigger)
+    try expectEqual(duplicateBlocked.appBlocked, nil)
+    try expectEqual(ShortcutConflictDetector.runtimeAppSwitchConflict(in: legacyDuplicate), nil)
+
+    let duplicateWithBypass = RecognizerConfig(
+        enableSpaceSwitching: true, optionScrollSwitchesApps: true,
+        spaceSwitchModifier: .option, appSwitchModifier: .option, scrollBypassModifier: .option
+    )
+    let bothBlocked = ShortcutConflictDetector.runtimeBlockedTriggers(in: duplicateWithBypass)
+    try expectTrue(bothBlocked.spaceBlocked != nil)
+    try expectEqual(bothBlocked.appBlocked, .maskedByBypass)
+    try expectEqual(ShortcutConflictDetector.runtimeAppSwitchConflict(in: duplicateWithBypass)?.severity, .blocking)
+
+    // 5. KeyCodeFormatter function key SSOT (F1-F15)
+    let expectedFnKeys: Set<UInt32> = [96, 97, 98, 99, 100, 101, 103, 105, 107, 109, 111, 113, 118, 120, 122]
+    for code in UInt32(0)...127 {
+        let isFn = KeyCodeFormatter.isFunctionKey(code)
+        try expectEqual(isFn, expectedFnKeys.contains(code), "isFunctionKey mismatch for keyCode=\(code)")
+        if isFn {
+            try expectTrue(KeyCodeFormatter.displaySymbol(for: code).hasPrefix("F"), "Function key must have F-symbol")
+        }
+    }
 }
 
 runTest("Localization: resolves system languages, supports future .lproj bundles, and verifies 100% key/placeholder parity") {

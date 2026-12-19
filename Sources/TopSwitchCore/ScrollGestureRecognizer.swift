@@ -279,54 +279,42 @@ public final class ScrollGestureRecognizer {
         return (rawX * sign, rawY * sign)
     }
 
+    /// 公共设备与轴向反转开关选择（编译期内联，保持热路径零额外开销）
+    @inline(__always)
+    private func isDirectionInverted(
+        axis: ScrollAxis, trackpad: Bool,
+        wheelV: Bool, wheelH: Bool, swipeV: Bool, swipeH: Bool
+    ) -> Bool {
+        switch (trackpad, axis) {
+        case (false, .vertical): return wheelV
+        case (false, .horizontal): return wheelH
+        case (true, .vertical): return swipeV
+        case (true, .horizontal): return swipeH
+        }
+    }
+
     /// 统一的桌面切换方向解析（dominant > 0 -> .left，dominant < 0 -> .right）
     private func resolveSpaceDirection(
-        dominant: Double,
-        axis: ScrollAxis,
-        isPhasedTrackpad: Bool,
-        config: RecognizerConfig
+        dominant: Double, axis: ScrollAxis, isPhasedTrackpad: Bool, config: RecognizerConfig
     ) -> SpaceDirection {
-        var direction: SpaceDirection = dominant > 0 ? .left : .right
-        let shouldInvert: Bool
-        switch (isPhasedTrackpad, axis) {
-        case (false, .vertical):
-            shouldInvert = config.invertWheelVertical
-        case (false, .horizontal):
-            shouldInvert = config.invertWheelHorizontal
-        case (true, .vertical):
-            shouldInvert = config.invertSwipeVertical
-        case (true, .horizontal):
-            shouldInvert = config.invertSwipeHorizontal
-        }
-        if shouldInvert {
-            direction = direction.flipped
-        }
-        return direction
+        let inverted = isDirectionInverted(
+            axis: axis, trackpad: isPhasedTrackpad,
+            wheelV: config.invertWheelVertical, wheelH: config.invertWheelHorizontal,
+            swipeV: config.invertSwipeVertical, swipeH: config.invertSwipeHorizontal
+        )
+        return (dominant > 0) != inverted ? .left : .right
     }
 
     /// 独立的应用切换方向解析（dominant > 0 -> .previous，dominant < 0 -> .next，使用独立应用切换反转开关）
     private func resolveAppSwitchDirection(
-        dominant: Double,
-        axis: ScrollAxis,
-        isPhasedTrackpad: Bool,
-        config: RecognizerConfig
+        dominant: Double, axis: ScrollAxis, isPhasedTrackpad: Bool, config: RecognizerConfig
     ) -> AppSwitchDirection {
-        var direction: AppSwitchDirection = dominant > 0 ? .previous : .next
-        let shouldInvert: Bool
-        switch (isPhasedTrackpad, axis) {
-        case (false, .vertical):
-            shouldInvert = config.invertAppSwitchWheelVertical
-        case (false, .horizontal):
-            shouldInvert = config.invertAppSwitchWheelHorizontal
-        case (true, .vertical):
-            shouldInvert = config.invertAppSwitchSwipeVertical
-        case (true, .horizontal):
-            shouldInvert = config.invertAppSwitchSwipeHorizontal
-        }
-        if shouldInvert {
-            direction = direction.flipped
-        }
-        return direction
+        let inverted = isDirectionInverted(
+            axis: axis, trackpad: isPhasedTrackpad,
+            wheelV: config.invertAppSwitchWheelVertical, wheelH: config.invertAppSwitchWheelHorizontal,
+            swipeV: config.invertAppSwitchSwipeVertical, swipeH: config.invertAppSwitchSwipeHorizontal
+        )
+        return (dominant > 0) != inverted ? .previous : .next
     }
 
     // MARK: - 离散滚轮

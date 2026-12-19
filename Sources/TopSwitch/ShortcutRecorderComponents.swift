@@ -87,19 +87,29 @@ final class ShortcutRecorderController: ObservableObject {
         feedbackResult = .ok
     }
 
+    private func applyValidation(
+        _ result: ShortcutConflictResult,
+        for target: ShortcutRecordingTarget,
+        onAllowed: () -> Void
+    ) {
+        feedbackTarget = target
+        feedbackResult = result
+        if result.severity != .blocking {
+            onAllowed()
+        }
+    }
+
     /// 设置桌面切换触发修饰键（允许空掩码 = 无需快捷键，含冲突检测）
     func applySpaceSwitchModifier(_ candidate: ModifierKeyMask) {
         stopRecording()
-        guard let settings = settings else { return }
+        guard let settings else { return }
         let check = ShortcutConflictDetector.validateSpaceSwitchModifier(
             candidate,
             appSwitchModifier: settings.appSwitchModifier,
             appSwitchEnabled: settings.optionScrollSwitchesApps,
             bypassModifier: settings.scrollBypassModifier
         )
-        feedbackTarget = .spaceSwitchModifier
-        feedbackResult = check
-        if check.severity != .blocking {
+        applyValidation(check, for: .spaceSwitchModifier) {
             settings.spaceSwitchModifier = candidate
         }
     }
@@ -107,16 +117,14 @@ final class ShortcutRecorderController: ObservableObject {
     /// 设置应用切换触发修饰键（允许空掩码 = 无需快捷键，含冲突检测）
     func applyAppSwitchModifier(_ candidate: ModifierKeyMask) {
         stopRecording()
-        guard let settings = settings else { return }
+        guard let settings else { return }
         let check = ShortcutConflictDetector.validateAppSwitchModifier(
             candidate,
             spaceSwitchModifier: settings.spaceSwitchModifier,
             spaceSwitchEnabled: settings.enableSpaceSwitching,
             bypassModifier: settings.scrollBypassModifier
         )
-        feedbackTarget = .appSwitchModifier
-        feedbackResult = check
-        if check.severity != .blocking {
+        applyValidation(check, for: .appSwitchModifier) {
             settings.appSwitchModifier = candidate
         }
     }
@@ -124,7 +132,7 @@ final class ShortcutRecorderController: ObservableObject {
     /// 一键互换桌面切换与应用切换的触发修饰键
     func swapSpaceAndAppModifiers() {
         stopRecording()
-        guard let settings = settings else { return }
+        guard let settings else { return }
         // 已停用的触发键可能和跳过键冲突。交换前检查它是否会让另一项失效。
         let bypass = ShortcutConflictDetector.validateBypassModifier(
             settings.scrollBypassModifier,
@@ -155,7 +163,7 @@ final class ShortcutRecorderController: ObservableObject {
     /// 设置临时跳过切屏修饰键（含冲突检测）
     func applyBypassModifier(_ candidate: ModifierKeyMask) {
         stopRecording()
-        guard let settings = settings else { return }
+        guard let settings else { return }
         let check = ShortcutConflictDetector.validateBypassModifier(
             candidate,
             spaceSwitchModifier: settings.spaceSwitchModifier,
@@ -163,9 +171,7 @@ final class ShortcutRecorderController: ObservableObject {
             appSwitchModifier: settings.appSwitchModifier,
             appSwitchEnabled: settings.optionScrollSwitchesApps
         )
-        feedbackTarget = .scrollBypassModifier
-        feedbackResult = check
-        if check.severity != .blocking {
+        applyValidation(check, for: .scrollBypassModifier) {
             settings.scrollBypassModifier = candidate
         }
     }
@@ -215,7 +221,7 @@ final class ShortcutRecorderController: ObservableObject {
                 return nil
             }
         }
-        let currentModifiers = modifierMask(from: event.modifierFlags)
+        let currentModifiers = ModifierKeyMask.from(cgEventFlags: CGEventFlags(rawValue: UInt64(event.modifierFlags.rawValue)))
 
         switch target {
         case .spaceSwitchModifier, .appSwitchModifier, .scrollBypassModifier:
@@ -260,9 +266,7 @@ final class ShortcutRecorderController: ObservableObject {
                     ? ShortcutConflictDetector.validateCancelKeyCode(code)
                     : ShortcutConflictResult(severity: .blocking, message: L10n.string("conflict.cancel_single"))
                 stopRecording()
-                feedbackTarget = .appSwitchCancelKey
-                feedbackResult = check
-                if check.severity != .blocking {
+                applyValidation(check, for: .appSwitchCancelKey) {
                     settings.appSwitchCancelKeyCode = code
                 }
                 return nil
@@ -306,15 +310,6 @@ final class ShortcutRecorderController: ObservableObject {
             }
             return nil
         }
-    }
-
-    private func modifierMask(from flags: NSEvent.ModifierFlags) -> ModifierKeyMask {
-        var mask: ModifierKeyMask = []
-        if flags.contains(.control) { mask.insert(.control) }
-        if flags.contains(.option) { mask.insert(.option) }
-        if flags.contains(.shift) { mask.insert(.shift) }
-        if flags.contains(.command) { mask.insert(.command) }
-        return mask
     }
 }
 

@@ -95,8 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var didPresentLaunchUI = false
     private var wakeRecoveryWorkItem: DispatchWorkItem?
     private var cancellables = Set<AnyCancellable>()
-    private var screenObserver: NSObjectProtocol?
-    private var clockObserver: NSObjectProtocol?
+    private var defaultObservers: [NSObjectProtocol] = []
     private var workspaceObservers: [NSObjectProtocol] = []
     private var distributedObservers: [NSObjectProtocol] = []
     private var terminatedAsDuplicate: Bool = false
@@ -206,10 +205,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         hotKeyMonitor = nil
         eventTapService.stop()
 
-        if let clockObserver { NotificationCenter.default.removeObserver(clockObserver) }
-        if let screenObserver = screenObserver {
-            NotificationCenter.default.removeObserver(screenObserver)
+        for observer in defaultObservers {
+            NotificationCenter.default.removeObserver(observer)
         }
+        defaultObservers.removeAll()
         for observer in workspaceObservers {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
         }
@@ -469,15 +468,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             .store(in: &cancellables)
     }
 
+    private func setHotKeyRegistrationError(_ message: String?) {
+        hotKeyRegistrationError = message
+        appState?.hotKeyRegistrationError = message
+    }
+
     private func refreshLocalizedChrome() {
         setupMainMenu()
         settingsWindow?.refreshLabels()
         updateStatusIconAppearance()
         appState?.shortcutRecorder.clearFeedback()
         if hotKeyRegistrationError != nil, let hotKey = settings.settingsHotKey {
-            let errorMessage = L10n.format("conflict.global_occupied", hotKey.displayString)
-            hotKeyRegistrationError = errorMessage
-            appState?.hotKeyRegistrationError = errorMessage
+            setHotKeyRegistrationError(L10n.format("conflict.global_occupied", hotKey.displayString))
         }
     }
 
@@ -562,13 +564,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             let registered = ensureHotKeyMonitor().start(hotKey: hotKey)
             // 这里同步的是已保存的组合（如恢复默认）。不让另一组旧键在后台继续工作。
             if !registered { hotKeyMonitor?.stop() }
-            let errorMessage = registered ? nil : L10n.format("conflict.global_occupied", hotKey.displayString)
-            hotKeyRegistrationError = errorMessage
-            appState?.hotKeyRegistrationError = errorMessage
+            setHotKeyRegistrationError(registered ? nil : L10n.format("conflict.global_occupied", hotKey.displayString))
         } else {
             hotKeyMonitor?.stop()
-            hotKeyRegistrationError = nil
-            appState?.hotKeyRegistrationError = nil
+            setHotKeyRegistrationError(nil)
         }
     }
 
@@ -584,27 +583,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         statusItem = item
     }
 
-    private func closeAndReleaseSettingsWindow() {
+    private func detachSettingsWindow(_ window: SettingsWindow) {
         appState?.shortcutRecorder.stopRecording()
-        guard let window = settingsWindow else { return }
-        if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .cancel) }
         window.delegate = nil
-        window.orderOut(nil)
         window.contentViewController = nil
-        window.close()
         settingsWindow = nil
         releaseUIContextIfIdle()
     }
 
+    private func closeAndReleaseSettingsWindow() {
+        appState?.shortcutRecorder.stopRecording()
+        guard let window = settingsWindow else { return }
+        if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .cancel) }
+        window.orderOut(nil)
+        detachSettingsWindow(window)
+        window.close()
+    }
+
     func windowWillClose(_ notification: Notification) {
-        guard let closedWindow = notification.object as? NSWindow, closedWindow === settingsWindow else {
+        guard let closedWindow = notification.object as? SettingsWindow, closedWindow === settingsWindow else {
             return
         }
-        appState?.shortcutRecorder.stopRecording()
-        settingsWindow?.contentViewController = nil
-        settingsWindow?.delegate = nil
-        settingsWindow = nil
-        releaseUIContextIfIdle()
+        detachSettingsWindow(closedWindow)
     }
 
     func showSettingsWindow(tab: SettingsTab? = nil) {
@@ -653,20 +653,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
+    private func refreshDisplayGeometry() {
+        refreshMenuBarRegions()
+        appState?.refreshDisplays()
+    }
+
     private func observeSystemChanges() {
-        clockObserver = NotificationCenter.default.addObserver(forName: .NSSystemClockDidChange, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.session.recheckDeadline() }
-        }
-        screenObserver = NotificationCenter.default.addObserver(
-            forName: NSApplication.didChangeScreenParametersNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.refreshMenuBarRegions()
-                self?.appState?.refreshDisplays()
+        let defaultCenter = NotificationCenter.default
+        defaultObservers.append(
+            defaultCenter.addObserver(forName: .NSSystemClockDidChange, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.session.recheckDeadline() }
             }
-        }
+        )
+        defaultObservers.append(
+            defaultCenter.addObserver(
+                forName: NSApplication.didChangeScreenParametersNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.refreshDisplayGeometry() }
+            }
+        )
 
         let wsCenter = NSWorkspace.shared.notificationCenter
 
@@ -676,10 +683,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
-                Task { @MainActor in
-                    self?.refreshMenuBarRegions()
-                    self?.appState?.refreshDisplays()
-                }
+                Task { @MainActor in self?.refreshDisplayGeometry() }
             }
         )
 
