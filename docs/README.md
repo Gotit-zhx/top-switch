@@ -1,6 +1,6 @@
 # TopSwitch 文档目录
 
-[项目主页](../README.md) · [English Overview](README_EN.md) · [更新日志](CHANGELOG.md)
+[中文主页](README_ZH.md) · [English Overview](../README.md) · [官方网站](https://gotit-zhx.github.io/top-switch/zh/) · [更新日志](CHANGELOG.md)
 
 ## 用户文档
 
@@ -13,7 +13,9 @@
 | [Homebrew 安装与校验](HOMEBREW.md) | 通过 Homebrew 安装、升级、卸载，以及手动校验 `.dmg` 的 SHA-256 |
 | [安全与隐私](SECURITY.md) | 为什么需要辅助功能权限、数据存储范围、系统接口说明与安全漏洞上报 |
 | [更新日志](CHANGELOG.md) | 各版本的新增功能、体验改进与问题修复 |
-| [English User Guide](GUIDE_EN.md) | Complete English setup, settings, and FAQ guide |
+| [English User Guide](GUIDE_EN.md) | Complete English setup, settings, and usage guide |
+| [English FAQ](FAQ_EN.md) | Complete English troubleshooting, diagnostics, and comparison FAQ |
+| [AI / LLM 索引](../llms.txt) | `llms.txt` 与 [`llms-full.txt`](../llms-full.txt) 机器可读项目参考文档 |
 
 ### 演示动画与示意图
 

@@ -1,0 +1,57 @@
+# TopSwitch
+
+> TopSwitch is a free, MIT-licensed native Swift utility for macOS 13+ (Apple Silicon & Intel) that lets you scroll anywhere across the entire top menu bar with a mouse wheel or trackpad to switch macOS Spaces (virtual desktops) or drive the native ⌘Tab app switcher—bringing Linux GNOME/KDE top-bar scroll ergonomics to Mac with zero icon aiming.
+
+## Verified Specifications
+
+- **Price & License**: Free · MIT
+- **Compatibility**: macOS 13+ Universal
+- **Installer Size**: 4.6 MB DMG
+- **External Deps**: 0 Packages (Swift)
+- **Default Tuning**: 22 pt · 250 ms
+- **Privacy**: 100% Offline · 0 Telemetry
+- **Bundle Identifier**: `com.topswitch.app`
+- **Latest Release**: `v1.3.3` (2026-12-19)
+- **Direct Download**: https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.3/TopSwitch-1.3.3.dmg
+- **DMG SHA-256**: `f320500e780c85249c1872d4fc286b5c8a9f1f6bfc2db44ad01a708b07c967bc`
+
+## Quick Install (Homebrew Cask)
+
+```bash
+brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git
+brew trust --cask gotit-zhx/top-switch/topswitch
+brew install --cask topswitch
+```
+
+## Key Capabilities
+
+- **Mos & LinearMouse Smooth-Scroll Compatible**: Reads scroll events across HID and login-session layers, prefers raw wheel deltas on stepped mice to prevent direction flips, and deduplicates forwarded events from smooth-scrolling utilities.
+- **Live Gesture Preview & Tunable Sensitivity**: Practice scrolling right inside Settings → Sensitivity without switching away from your desktop. Tune trackpad trigger distance (22 pt default) and stepped wheel interval (250 ms default).
+- **Respects Your Existing System Shortcuts**: Reads your active macOS Mission Control Space shortcuts directly (including custom bindings) without ever modifying system settings. Includes per-display Switching Diagnostics to spot disabled shortcuts or single-Space setups immediately.
+- **Timed Pauses & Per-App Exceptions**: Right-click the menu bar icon to pause for 5, 15, 30, or 60 minutes during screen sharing or meetings, or add games and remote-desktop apps to App Exceptions (supports both exclude list and allowlist modes).
+- **Conflict-Aware Custom Triggers**: Swap Space and App triggers with one button, pick modifier combinations or a temporary Bypass Switching key, and see clear inline hints whenever triggers conflict.
+- **Persistent Signing & Zero Background Waste**: Automatically pauses monitoring when locked, asleep, or excluded, backs off cleanly while awaiting permissions, and uses a persistent signing requirement (com.topswitch.app) so Accessibility survives upgrades.
+
+## Primary Pages
+
+- [Official Website (English)](https://gotit-zhx.github.io/top-switch/): Overview, animated demos, verified specs, installation, and FAQ
+- [Official Website (简体中文)](https://gotit-zhx.github.io/top-switch/zh/): 中文官网主页、功能演示、安装与常见问题
+- [Comparison & Alternatives (English)](https://gotit-zhx.github.io/top-switch/compare/): Side-by-side matrix comparing TopSwitch with native macOS and comparable utilities
+- [同类工具对比（简体中文）](https://gotit-zhx.github.io/top-switch/zh/compare/): 与 macOS 原生行为及同类工具的客观功能对比
+- [FAQ & Troubleshooting (English)](https://gotit-zhx.github.io/top-switch/faq/): Complete questions on Accessibility permission, Gatekeeper, compatibility, and troubleshooting
+- [常见问题与排查（简体中文）](https://gotit-zhx.github.io/top-switch/zh/faq/): 权限隐私、自签名打开、常见排查与卸载指南
+- [Complete Single-File Handbook](https://gotit-zhx.github.io/top-switch/llms-full.txt): Full bilingual knowledge base for AI assistants and RAG pipelines
+
+## Repository Documentation
+
+- [GitHub Repository](https://github.com/Gotit-zhx/top-switch): Source code (native Swift, zero external package dependencies)
+- [User Guide (English)](https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE_EN.md): Setup, settings, shortcuts, and troubleshooting
+- [使用指南（中文）](https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md): 完整中文安装与设置指南
+- [Security & Privacy](https://github.com/Gotit-zhx/top-switch/blob/main/docs/SECURITY.md): Exact Accessibility event scope, local storage, and source audit map
+- [Homebrew & SHA-256 Verification](https://github.com/Gotit-zhx/top-switch/blob/main/docs/HOMEBREW.md): Tap, upgrade, uninstall, and checksum verification
+- [Changelog](https://github.com/Gotit-zhx/top-switch/blob/main/docs/CHANGELOG.md): Release history and technical notes
+- [Homebrew Cask Definition](https://github.com/Gotit-zhx/top-switch/blob/main/Casks/topswitch.rb): Version, URL, SHA-256, and zap paths
+
+## Companion App
+
+- [DockFlip](https://gotit-zhx.github.io/dock-flip/): Free, MIT-licensed native Swift macOS utility that lets you click the active app's Dock icon to hide, minimize, or Smart Minimize windows and right-click Mission Control previews to close. ([GitHub](https://github.com/Gotit-zhx/dock-flip), [llms.txt](https://gotit-zhx.github.io/dock-flip/llms.txt))

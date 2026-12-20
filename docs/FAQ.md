@@ -1,6 +1,6 @@
 # TopSwitch 常见问题与排查（FAQ）
 
-[项目主页](../README.md) · [文档目录](README.md) · [使用指南](GUIDE.md) · [Homebrew 与校验](HOMEBREW.md) · [安全与隐私](SECURITY.md)
+[中文主页](README_ZH.md) · [中文官网](https://gotit-zhx.github.io/top-switch/zh/faq/) · [文档目录](README.md) · [使用指南](GUIDE.md) · [Homebrew 与校验](HOMEBREW.md) · [安全与隐私](SECURITY.md) · [English FAQ](FAQ_EN.md)
 
 [权限与隐私](#权限与隐私) · [安装与升级](#安装与升级) · [切桌面或切应用没反应](#在菜单栏滚动没有反应怎么办) · [第三方工具与特殊场景](#第三方工具与特殊场景) · [提问与反馈](#还没解决)
 
@@ -117,6 +117,14 @@ TopSwitch 优先在 HID 层读取滚动，也会接收工具直接发到登录�
 前往「设置 → 灵敏度」，在虚线框内直接试滑调节（不会切走当前窗口）：
 - **滚轮连跳**：把「滚轮切换间隔」调大（例如从默认的 `250 ms` 调到 `350 ms`）；
 - **触控板太灵敏**：把「滑动触发距离」调大（例如从默认的 `22 pt` 调到 `32 pt`）；觉得太难触发则适当调小。
+
+---
+
+### TopSwitch 和 WhichSpace、BetterTouchTool、SketchyBar 有什么区别？
+
+- **TopSwitch** 免费、MIT 开源、零联网且不替换原生 macOS 菜单栏，支持在**整个顶部菜单栏任意位置免瞄准滚动**，同时覆盖虚拟桌面（Spaces）与原生 `⌘Tab` 应用切换，并内置窗口起滑防误切和 Mos/LinearMouse 原始增量兼容。
+- **WhichSpace** 侧重显示当前桌面编号图标（可与 TopSwitch 并行使用）；**BetterTouchTool** 是商业自动化套装；**SketchyBar** 需编写脚本替换原生菜单栏。
+- 完整横向对比见 [TopSwitch 竞品对比页](https://gotit-zhx.github.io/top-switch/zh/compare/)。
 
 ---
 

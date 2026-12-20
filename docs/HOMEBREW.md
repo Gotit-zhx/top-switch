@@ -1,6 +1,6 @@
 # TopSwitch 的 Homebrew 安装、升级与校验
 
-[项目主页](../README.md) · [文档目录](README.md) · [使用指南](GUIDE.md) · [常见问题](FAQ.md) · [安全与隐私](SECURITY.md)
+[中文主页](README_ZH.md) · [English](../README.md) · [文档目录](README.md) · [使用指南](GUIDE.md) · [常见问题](FAQ.md) · [安全与隐私](SECURITY.md)
 
 如果你习惯用 [Homebrew](https://brew.sh) 管理 Mac 小工具，可以直接通过本仓库的 Cask 安装和更新 TopSwitch。支持 **macOS 13 及以上版本**（Apple Silicon 与 Intel 通用）。
 

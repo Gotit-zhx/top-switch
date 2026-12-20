@@ -1,75 +1,99 @@
 <p align="center">
-  <img src="docs/assets/app-icon.png" width="88" height="88" alt="TopSwitch 应用图标">
+  <img src="docs/assets/app-icon.png" width="88" height="88" alt="TopSwitch macOS app icon">
 </p>
 
 <h1 align="center">TopSwitch</h1>
 
 <p align="center">
-  在顶部菜单栏滚动，用鼠标或触控板切换桌面和应用。
+  <strong>Scroll anywhere on the macOS menu bar with a mouse or trackpad to switch Spaces and native <code>⌘Tab</code> apps.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Gotit-zhx/top-switch/releases/latest"><img src="https://img.shields.io/github/v/release/Gotit-zhx/top-switch?label=%E7%89%88%E6%9C%AC&color=0EA5E9&style=flat-square" alt="最新版本"></a>
-  <img src="https://img.shields.io/badge/macOS-13%2B%20%C2%B7%20Universal-475569?style=flat-square" alt="macOS 13+ Apple Silicon & Intel">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT 开源协议"></a>
+  <a href="https://github.com/Gotit-zhx/top-switch/releases/latest"><img src="https://img.shields.io/github/v/release/Gotit-zhx/top-switch?label=Release&color=0EA5E9&style=flat-square" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/macOS-13%2B%20%C2%B7%20Universal-475569?style=flat-square" alt="macOS 13+ Apple Silicon and Intel">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT License"></a>
+  <a href="https://gotit-zhx.github.io/top-switch/"><img src="https://img.shields.io/badge/Website-gotit--zhx.github.io-0284C7?style=flat-square" alt="Official Website"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Gotit-zhx/top-switch/releases/latest"><strong>下载最新版</strong></a> ·
-  <a href="#功能亮点">功能亮点</a> ·
-  <a href="#安装与上手">安装与上手</a> ·
-  <a href="docs/GUIDE.md">使用指南</a> ·
-  <a href="docs/FAQ.md">常见问题</a> ·
-  <a href="docs/README_EN.md">English</a>
+  <a href="https://gotit-zhx.github.io/top-switch/"><strong>Website</strong></a> ·
+  <a href="https://github.com/Gotit-zhx/top-switch/releases/latest"><strong>Download</strong></a> ·
+  <a href="#features">Features</a> ·
+  <a href="#comparison">Compare</a> ·
+  <a href="#install--setup">Install</a> ·
+  <a href="docs/GUIDE_EN.md">User Guide</a> ·
+  <a href="docs/FAQ_EN.md">FAQ</a> ·
+  <a href="docs/README_ZH.md">简体中文</a>
 </p>
 
 ---
 
-## 在菜单栏滚动切换
+> **What is TopSwitch?** TopSwitch is a free, MIT-licensed native Swift utility for **macOS 13+** (Apple Silicon & Intel) that lets you scroll **anywhere across the entire top macOS menu bar** with a mouse wheel or trackpad to **switch Spaces (virtual desktops)** or drive the **native `⌘Tab` app switcher**—bringing Linux GNOME/KDE top-bar scroll switching to Mac without aiming for a small icon or replacing the menu bar. It ships as a **4.6 MB** Universal DMG with **zero external Swift dependencies**, **zero network requests**, and **zero telemetry**.
 
-把指针移到屏幕顶部的菜单栏任意位置（无需对准图标），直接滚动即可切换：
+| Requirement | Installer | Dependencies | Default Sensitivity | Privacy | License |
+| --- | --- | --- | --- | --- | --- |
+| macOS 13+ (Ventura – Tahoe) · Apple Silicon & Intel | 4.6 MB Universal DMG | 0 external Swift packages | 22 pt trackpad · 250 ms wheel | 100% offline · 0 telemetry | Free · MIT |
 
-- **切换桌面**　在菜单栏拨动滚轮或双指左右滑动，顺滑切到相邻桌面。
-- **切换应用**　按住 `⌥ Option` 滚动唤出原生应用切换栏，松开确认，按 `Esc` 取消。
-- **防误切保护**　在网页、文档或画布里开始滚动，中途指针飘进菜单栏时依然只滚动原窗口。
+## Scroll Anywhere on the Menu Bar
+
+Move your pointer anywhere onto the top menu bar (no aiming at a status icon; works with auto-hidden menu bars and full-screen apps too) and scroll:
+
+- **Switch Spaces** — Roll your mouse wheel or swipe with two fingers horizontally to move smoothly between adjacent macOS virtual desktops.
+- **Switch Apps (`⌘Tab`)** — Hold `⌥ Option` (customizable) and scroll to browse macOS’s native app switcher. Release to confirm or press `Esc` to cancel.
+- **Built-In Scroll Guard** — A scroll gesture that starts inside a window keeps scrolling that window even if your cursor drifts upward into the menu bar.
 
 <p align="center">
-  <img src="docs/assets/demo-space-switch-zh.svg" width="264" alt="切换桌面">
-  <img src="docs/assets/demo-app-switch-zh.svg" width="264" alt="切换应用">
-  <img src="docs/assets/demo-smart-zone-zh.svg" width="264" alt="窗口内起滑防误触">
+  <img src="docs/assets/demo-space-switch.svg" width="264" alt="TopSwitch switch macOS Spaces from the menu bar animation">
+  <img src="docs/assets/demo-app-switch.svg" width="264" alt="TopSwitch native Command+Tab app switching animation">
+  <img src="docs/assets/demo-smart-zone.svg" width="264" alt="TopSwitch window scroll guard animation">
 </p>
 
-## 功能亮点
+## Features
 
-- **自定义触发键**　在「切换行为」中互换桌面与应用的触发键，或设一个临时跳过键。遇到[按键冲突](docs/FAQ.md#触发键冲突怎么处理)时，可直接在对应行调整。
-- **鼠标与触控板独立调向**　桌面切换与应用切换各自支持为鼠标滚轮、触控板分别反转上下与左右方向。
-- **减少平滑滚动误触**　优先读取滚轮原始增量，过滤同一格滚动产生的重复切换。
-- **内置试滑与灵敏度调节**　在设置中直接试滑并微调触发距离与滚轮间隔，无需切走当前窗口。
-- **定时暂停与应用例外**　开会、投屏时可一键暂停 5–60 分钟；也可按应用自动停用（或仅在指定应用中启用）。
-- **轻量原生，零联网运行**　尊重你已设定的系统桌面快捷键；完全本地运行，不联网、不收集数据、不记录输入历史。
+- **Custom triggers & conflict alerts** — Swap Space and App triggers in one click, configure a temporary **Bypass Switching** key, and see clear inline conflict notices in [Settings → Switching](docs/GUIDE_EN.md#settings).
+- **Independent mouse & trackpad directions** — Invert vertical and horizontal scroll directions separately for your mouse wheel and trackpad, independently for Spaces and apps.
+- **Mos & LinearMouse smooth-scroll ready** — Reads events across HID and login-session layers, prefers raw wheel deltas on stepped mice, and deduplicates forwarded events from scrolling utilities.
+- **Live gesture preview & sensitivity tuning** — Practice gestures directly inside Settings without leaving your desktop, adjusting trackpad trigger distance (`22 pt` default) and wheel interval (`250 ms` default).
+- **Timed pauses, app exceptions & diagnostics** — Pause for **5–60 minutes** during meetings or screen sharing, exclude (or allowlist) specific apps, and inspect every display’s Spaces and system shortcuts with built-in **Diagnostics**.
+- **Native, persistent-signed & 100% offline** — Respects your existing macOS Mission Control shortcuts without modifying system settings; `0` external packages, `0` network traffic, and `0` input history stored.
 
 <p align="center">
-  <a href="docs/assets/settings-window.png">
+  <a href="docs/assets/settings-window-en.png">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/settings-window-dark.png">
-      <img src="docs/assets/settings-window.png" width="760" alt="TopSwitch 切换行为与方向设置界面">
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/settings-window-en-dark.png">
+      <img src="docs/assets/settings-window-en.png" width="760" alt="TopSwitch Switching Behavior and per-device direction settings">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <sub>分别设置桌面与应用切换的触发键与方向 · <a href="docs/GUIDE.md#分别调整桌面与应用方向">了解方向、灵敏度与应用例外</a></sub>
+  <sub>Customize trigger keys and scroll directions separately for mouse and trackpad · <a href="docs/GUIDE_EN.md#settings">Explore Settings &amp; Exceptions</a></sub>
 </p>
 
-## 安装与上手
+## Comparison
 
-支持 **macOS 13 及以上版本**，原生兼容 Apple Silicon 与 Intel Mac。
+Looking for a free, open-source macOS tool to switch Spaces and apps by scrolling on the top menu bar?
 
-### 直接下载（推荐）
+| Tool | Price & License | Trigger Zone | Spaces & Native `⌘Tab` Apps | Window Scroll Guard | Mos / LinearMouse Raw Delta |
+| --- | --- | --- | --- | --- | --- |
+| **TopSwitch** | **Free · MIT Open Source** | **Entire top menu bar** | **Both (Spaces + `⌘Tab`)** | **Yes (built-in)** | **Yes (raw delta + dedupe)** |
+| macOS Native | Built-in | Keyboard / 3–4 finger swipe | Separate shortcuts | N/A | N/A |
+| WhichSpace | Free · MIT Open Source | Single Space-number icon | Spaces only | Icon-bounded | Standard scroll |
+| Scroll Wheel Mission Control | Free · Open Source | Middle-click + scroll | Spaces / Mission Control | Button-gated | Basic |
+| BetterTouchTool | Paid (closed) | Manual trigger setup | Manual setup | Manual rules | Custom config |
+| SketchyBar | Free · GPL-3.0 | Replaces system menu bar | Shell scripting required | Custom script | Custom script |
 
-从 [**GitHub Releases**](https://github.com/Gotit-zhx/top-switch/releases/latest) 下载最新的 `.dmg` 安装包，将 **TopSwitch** 拖入「应用程序」文件夹后打开。
+> Read the full side-by-side breakdown and recommendations on the [TopSwitch Comparison Page](https://gotit-zhx.github.io/top-switch/compare/).
 
-### Homebrew 安装
+## Install & Setup
+
+Requires **macOS 13 or later** (native Universal Binary for Apple Silicon & Intel Macs).
+
+### Direct download (Recommended)
+
+Download the latest `.dmg` from [**GitHub Releases**](https://github.com/Gotit-zhx/top-switch/releases/latest), drag **TopSwitch.app** into **Applications**, and open it.
+
+### Homebrew Cask
 
 ```bash
 brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git
@@ -77,45 +101,47 @@ brew trust --cask gotit-zhx/top-switch/topswitch
 brew install --cask topswitch
 ```
 
-> 升级、卸载与安装包 SHA-256 校验，请查看 [Homebrew 安装与校验](docs/HOMEBREW.md)。
+> Skip `brew trust` if your Homebrew version does not include it. For upgrades, uninstalling (`--zap`), and SHA-256 verification, see [Homebrew & Verification](docs/HOMEBREW.md).
 
-### 首次打开与授权
+### First launch & Accessibility permission
 
-首次启动时，按欢迎窗口引导在系统设置中开启**辅助功能**权限，点击「开始使用」即可生效。详细步骤见 [首次使用引导](docs/GUIDE.md#第一次使用)。
+On first launch, follow the welcome window to grant **Accessibility** access in **System Settings → Privacy & Security** (**Device Control and Data Access** on macOS 27+), then click **Get Started**. See [First-time setup](docs/GUIDE_EN.md#first-time-setup) for step-by-step instructions.
 
 <details>
-<summary>首次打开提示「无法验证开发者」？</summary>
+<summary>macOS says it can’t verify the developer?</summary>
 
-TopSwitch 是免费开源软件，使用项目自签名证书发布，未购买 Apple 付费公证。确认来自本仓库 [Releases](https://github.com/Gotit-zhx/top-switch/releases/latest)（建议顺手[核对 SHA-256](docs/HOMEBREW.md#安装包校验)）后，可参考 [Apple 官方说明](https://support.apple.com/zh-cn/102445)在「系统设置 → 隐私与安全性」中允许打开。
+TopSwitch is a free, self-signed open-source app and is not notarized through Apple’s paid program. After confirming you downloaded it from [GitHub Releases](https://github.com/Gotit-zhx/top-switch/releases/latest) (and optionally verifying the `.sha256` file), follow [Apple’s official instructions](https://support.apple.com/en-us/102445) under **System Settings → Privacy & Security** to allow opening it.
 
 </details>
 
-> **隐私说明**：辅助功能权限仅用于识别菜单栏滚动并触发系统切换快捷键。TopSwitch 完全在本地运行，不联网、不收集任何使用数据。详见 [安全与隐私](docs/SECURITY.md)。
+> **Privacy**: Accessibility access is used only to detect menu bar scrolling and trigger system Space or app switching shortcuts. TopSwitch runs 100% locally with zero network requests and zero analytics. See [Security & Privacy](docs/SECURITY.md).
 
-## 同系列小工具
+## Companion App
 
-**TopSwitch** 管屏幕顶部的菜单栏，同系列的 [**DockFlip**](https://github.com/Gotit-zhx/dock-flip) 管屏幕底部的程序坞——点按前台应用的程序坞图标，即可隐藏应用或收放窗口。两款工具彼此独立，可按需单独安装，也可搭配使用。
+**TopSwitch** activates the top edge of your screen (the menu bar), while its independent sibling [**DockFlip**](https://github.com/Gotit-zhx/dock-flip) ([Website](https://gotit-zhx.github.io/dock-flip/)) activates the bottom edge — click the active app’s Dock icon to hide, minimize, or Smart Minimize windows, and right-click Mission Control previews to close. Use either tool standalone or pair both together.
 
 <p align="center">
-  <a href="https://github.com/Gotit-zhx/dock-flip">
-    <img src="docs/assets/series-companion-zh.svg" width="760" alt="TopSwitch 与 DockFlip 上下边缘搭档动画演示">
+  <a href="https://gotit-zhx.github.io/dock-flip/">
+    <img src="docs/assets/series-companion.svg" width="760" alt="TopSwitch top menu bar and DockFlip bottom Dock companion animation">
   </a>
 </p>
 
-## 文档与反馈
+## Documentation & Resources
 
-| 文档 | 说明 |
+| Resource | What’s inside |
 | --- | --- |
-| [使用指南](docs/GUIDE.md) | 首次授权、菜单栏操作、方向调整、快捷键、试滑灵敏度与应用例外 |
-| [常见问题](docs/FAQ.md) | 无法切桌面排查、多显示器说明、搭配 Mos / LinearMouse 等常见问题 |
-| [Homebrew 与校验](docs/HOMEBREW.md) | 使用 Homebrew 安装、升级、卸载与校验安装包完整性 |
-| [安全与隐私](docs/SECURITY.md) | 权限用途、输入事件使用范围、本地数据与漏洞报告入口 |
-| [更新日志](docs/CHANGELOG.md) | 查看快捷键冲突提示、默认设置与窗口高度修复及历次更新 |
-| [问题与建议](https://github.com/Gotit-zhx/top-switch/issues/new/choose) | 提问咨询、提出功能想法或反馈异常（也可在「设置 → 关于」直达） |
-| [参与贡献](docs/CONTRIBUTING.md) | 本地编译、测试与代码提交说明（面向开发者） |
+| [Official Website](https://gotit-zhx.github.io/top-switch/) ([中文官网](https://gotit-zhx.github.io/top-switch/zh/)) | Bilingual landing page, comparison matrix, structured FAQ, and direct download |
+| [User Guide (English)](docs/GUIDE_EN.md) · [使用指南（中文）](docs/GUIDE.md) | First-time setup, menu bar controls, directions, sensitivity, and app exceptions |
+| [FAQ & Troubleshooting (English)](docs/FAQ_EN.md) · [常见问题（中文）](docs/FAQ.md) | Space switching diagnostics, Mos/LinearMouse tips, trigger conflicts, and timed pauses |
+| [Homebrew & SHA-256 Verification](docs/HOMEBREW.md) | Installing, upgrading, uninstalling, and verifying `.dmg` checksums |
+| [Security & Privacy](docs/SECURITY.md) | Permission scope, input event handling, local data, source audit map, and vulnerability reporting |
+| [Changelog](docs/CHANGELOG.md) | Release history, shortcut conflict handling, and performance improvements |
+| [AI & LLM Index (`llms.txt`)](llms.txt) · [Full Reference (`llms-full.txt`)](llms-full.txt) | Machine-readable specifications and documentation for AI assistants and search agents |
+| [Feedback & Issues](https://github.com/Gotit-zhx/top-switch/issues/new/choose) | Ask a question, suggest a feature, or report a bug (also in **Settings → About**) |
+| [Contributing](docs/CONTRIBUTING.md) | Local builds, tests, and release workflow (for developers) |
 
 ---
 
 <p align="center">
-  <sub><a href="docs/README.md">完整文档目录</a> · <a href="docs/README_EN.md">English</a> · <a href="https://github.com/Gotit-zhx">@Gotit-zhx</a> · <a href="LICENSE">MIT 协议</a></sub>
+  <sub><a href="https://gotit-zhx.github.io/top-switch/">Website</a> · <a href="docs/README_ZH.md">简体中文主页</a> · <a href="docs/README.md">Docs Index</a> · <a href="CITATION.cff">Cite</a> · <a href="https://github.com/Gotit-zhx">@Gotit-zhx</a> · <a href="LICENSE">MIT License</a></sub>
 </p>

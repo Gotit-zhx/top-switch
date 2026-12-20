@@ -4,8 +4,8 @@ cask "topswitch" do
 
   url "https://github.com/Gotit-zhx/top-switch/releases/download/v#{version}/TopSwitch-#{version}.dmg"
   name "TopSwitch"
-  desc "Switch macOS Spaces and drive native Command+Tab from the menu bar"
-  homepage "https://github.com/Gotit-zhx/top-switch"
+  desc "Scroll on the macOS menu bar to switch Spaces and native Command+Tab apps"
+  homepage "https://gotit-zhx.github.io/top-switch/"
 
   livecheck do
     url :url

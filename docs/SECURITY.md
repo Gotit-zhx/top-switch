@@ -1,6 +1,6 @@
 # TopSwitch 的安全与隐私
 
-[项目主页](../README.md) · [文档目录](README.md) · [使用指南](GUIDE.md) · [常见问题](FAQ.md) · [Homebrew 与校验](HOMEBREW.md)
+[中文主页](README_ZH.md) · [English](../README.md) · [文档目录](README.md) · [使用指南](GUIDE.md) · [常见问题](FAQ.md) · [Homebrew 与校验](HOMEBREW.md)
 
 ## 核心承诺
 

@@ -1,6 +1,6 @@
 # TopSwitch 使用指南
 
-[项目主页](../README.md) · [文档目录](README.md) · [常见问题](FAQ.md) · [Homebrew 与校验](HOMEBREW.md) · [安全与隐私](SECURITY.md) · [English](GUIDE_EN.md)
+[中文主页](README_ZH.md) · [官方网站](https://gotit-zhx.github.io/top-switch/zh/) · [文档目录](README.md) · [常见问题](FAQ.md) · [Homebrew 与校验](HOMEBREW.md) · [安全与隐私](SECURITY.md) · [English](GUIDE_EN.md)
 
 [第一次使用](#第一次使用) · [菜单栏与设置](#菜单栏与设置) · [切换桌面](#在顶部菜单栏切换桌面) · [切换应用](#切换应用) · [方向设置](#分别调整桌面与应用方向) · [快捷键与重置](#快捷键与恢复默认设置) · [试滑与灵敏度](#试滑与灵敏度) · [临时暂停与应用例外](#临时暂停和应用例外) · [反馈](#提问与反馈)
 

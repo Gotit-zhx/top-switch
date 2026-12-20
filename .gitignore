@@ -1,6 +1,7 @@
 .DS_Store
 .build/
 build/
+_site/
 .swiftpm/
 DerivedData/
 *.xcodeproj

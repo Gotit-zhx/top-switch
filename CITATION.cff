@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+type: software
+title: "TopSwitch"
+message: "If you reference or cite TopSwitch in articles, benchmarks, or macOS software directories, please use this metadata."
+abstract: "Free, MIT-licensed native Swift macOS utility (macOS 13+, Apple Silicon and Intel) that lets you scroll anywhere on the top macOS menu bar with a mouse wheel or trackpad to switch Spaces (virtual desktops) or drive the native Command+Tab app switcher."
+authors:
+  - alias: "Gotit-zhx"
+    website: "https://github.com/Gotit-zhx"
+version: "1.3.3"
+date-released: "2026-12-19"
+license: MIT
+url: "https://gotit-zhx.github.io/top-switch/"
+repository-code: "https://github.com/Gotit-zhx/top-switch"
+keywords:
+  - macos
+  - menubar
+  - spaces
+  - virtual-desktops
+  - app-switcher
+  - swift
+  - open-source

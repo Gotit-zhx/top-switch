@@ -1,6 +1,6 @@
 # 参与 TopSwitch 开发与贡献
 
-[项目主页](../README.md) · [文档目录](README.md) · [使用指南](GUIDE.md) · [安全与隐私](SECURITY.md) · [Homebrew 与校验](HOMEBREW.md)
+[中文主页](README_ZH.md) · [English](../README.md) · [文档目录](README.md) · [使用指南](GUIDE.md) · [安全与隐私](SECURITY.md) · [Homebrew 与校验](HOMEBREW.md)
 
 不管是修正文档错别字、提出更顺手的手势建议，还是提交 Swift 代码补丁，都欢迎参与。
 
