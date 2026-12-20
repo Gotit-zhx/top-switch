@@ -809,6 +809,14 @@ def render_head(
         indent=2,
     ).replace("</", "<\\/")
 
+    ver = cfg.get("verification", {})
+    ver_lines: list[str] = []
+    if ver.get("google"):
+        ver_lines.append(f'  <meta name="google-site-verification" content="{esc(ver["google"])}">')
+    if ver.get("bing"):
+        ver_lines.append(f'  <meta name="msvalidate.01" content="{esc(ver["bing"])}">')
+    ver_block = ("\n" + "\n".join(ver_lines)) if ver_lines else ""
+
     return f"""\
 <!doctype html>
 <html lang="{esc(loc['lang'])}">
@@ -818,7 +826,7 @@ def render_head(
   <title>{esc(title)}</title>
   <meta name="description" content="{esc(description)}">
   <meta name="robots" content="{esc(robots_content)}">
-  <meta name="author" content="{esc(cfg['owner'])}">
+  <meta name="author" content="{esc(cfg['owner'])}">{ver_block}
   <meta name="theme-color" content="#f6f9fe" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="{esc(canonical)}">

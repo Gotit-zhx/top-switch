@@ -11,6 +11,9 @@
   ],
   "dmg_size": "4.6 MB",
   "date_published": "2026-12-05",
+  "verification": {
+    "google": "MJn4SU5lvOhabVXTK1ehZn_210NsSSZt8gfCPkNV28U"
+  },
   "brew_commands": [
     "brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git",
     "brew trust --cask gotit-zhx/top-switch/topswitch",
