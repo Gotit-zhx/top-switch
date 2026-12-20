@@ -25,7 +25,10 @@
   - 仓库 Description（英文优先+中文补充）、Homepage（指向官网）、满额 20 个 Topics 均已同步
   - `1200×630` Social preview 已上传生效（[`docs/assets/og-en.png`](assets/og-en.png)）
   - [`CITATION.cff`](../CITATION.cff) 与 [`Casks/topswitch.rb`](../Casks/topswitch.rb) 均指向官网并保持版本一致
-- **站外待办（Earned Media）**：Google Search Console、Bing Webmaster Tools、Awesome-Mac PR、AlternativeTo、Product Hunt、Reddit/V2EX/Show HN 跟踪台账维护在同级优化目录。
+- **搜索引擎主动收录（2026-12-20 已完成）**：
+  - **Google Search Console**：已通过 `HTML 标记` 验证 `https://gotit-zhx.github.io/top-switch/`，已提交 `sitemap.xml`、`feed.xml` 并已请求首页编入索引
+  - **Bing Webmaster Tools**：已通过 GSC 导入验证，`sitemap.xml`（`Success` · 12 URLs · 0 errors）与 `feed.xml`（`Success` · 10 URLs · 0 errors）均已生效，并主动通过 URL Submission 推送 6 个核心页面
+- **站外待办（Earned Media）**：Awesome-Mac PR、AlternativeTo、Product Hunt、Reddit/V2EX/Show HN 跟踪台账维护在同级优化目录。
 
 ---
 
