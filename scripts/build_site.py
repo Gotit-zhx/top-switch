@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """SSOT static website, JSON-LD, sitemap.xml, Atom feed, .md mirrors, and llms.txt generator.
 
-Visual system inspired by Mos (mos.caldis.me): pure-black obsidian canvas (#000),
-ambient flow-field canvas, subtle film grain, floating frosted-glass navbar,
-editorial Syne + Space Grotesk + IBM Plex Mono + PingFang SC typography, hand-drawn
-SVG hero underline, interactive Section 01 live simulator, dark metallic macOS window
-bezels with atmospheric halos, Homebrew modal, and full SEO/GEO machine readability.
+Flagship user-first dark obsidian visual system inspired by Mos (mos.caldis.me) and
+Apple/Linear editorial hierarchy: pure #000 obsidian canvas, luminous 320-streak orbital
+vortex flow-field, subtle app-signature sapphire/cyan studio lighting, Plus Jakarta Sans +
+Inter + IBM Plex Mono + PingFang SC typography, strict Primary -> Secondary visual
+hierarchy, interactive Apple-grade macOS simulators, machined titanium bezels, collapsible
+FAQ accordion, and 100% preserved SEO/GEO technical layer.
 """
 
 from __future__ import annotations
@@ -26,22 +27,33 @@ from typing import Any
 STYLE_CSS = """\
 :root {
   --bg0: #000000;
-  --bg1: #090909;
-  --fg0: rgba(255, 255, 255, 0.94);
+  --bg1: #07080b;
+  --fg0: rgba(255, 255, 255, 0.96);
   --fg1: rgba(255, 255, 255, 0.68);
-  --fg2: rgba(255, 255, 255, 0.56);
-  --fg3: rgba(255, 255, 255, 0.46);
+  --fg2: rgba(255, 255, 255, 0.48);
+  --fg3: rgba(255, 255, 255, 0.36);
   --border: rgba(255, 255, 255, 0.10);
-  --border-soft: rgba(255, 255, 255, 0.07);
-  --surface: rgba(0, 0, 0, 0.78);
-  --glass: rgba(10, 11, 14, 0.58);
+  --border-soft: rgba(255, 255, 255, 0.065);
+  --surface: rgba(9, 10, 14, 0.78);
+  --glass: rgba(10, 11, 16, 0.64);
+  --accent: #3b9eff;
+  --accent-bright: #7ec4ff;
+  --accent-soft: rgba(59, 158, 255, 0.14);
+  --accent-glow: rgba(30, 136, 255, 0.28);
   --teal: #2ec8b0;
-  --teal-ink: #082420;
-  --amber: #fcbb00;
+  --teal-ink: #06211d;
+  --amber: #f5b841;
   --font-cjk: "PingFang SC", "PingFang TC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-display: "Syne", var(--font-cjk), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-body: "Space Grotesk", var(--font-cjk), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", var(--font-cjk), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-body: "Inter", var(--font-cjk), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html[data-app="top-switch"] {
+  --accent: #2ad0ff;
+  --accent-bright: #8ee7ff;
+  --accent-soft: rgba(42, 208, 255, 0.14);
+  --accent-glow: rgba(42, 208, 255, 0.25);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -61,24 +73,27 @@ body {
   color: var(--fg0);
   font-family: var(--font-body);
   font-size: 16px;
-  line-height: 1.7;
+  line-height: 1.68;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(59, 158, 255, 0.28);
   color: #ffffff;
 }
 
-/* Top ambient glow + subtle film-grain scanlines (Mos signature) */
+/* Layered obsidian studio atmosphere + luminous orbital vortex canvas */
 .ambient-glow {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(120% 80% at 50% -8%, rgba(58, 60, 72, 0.24), transparent 56%);
+  background:
+    radial-gradient(64% 48% at 56% 18%, var(--accent-soft), transparent 66%),
+    radial-gradient(88% 58% at 46% -4%, rgba(135, 165, 220, 0.13), transparent 58%);
 }
 
 #flow-canvas {
@@ -88,7 +103,8 @@ body {
   height: 100%;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.72;
+  opacity: 0.92;
+  transition: opacity 0.45s ease;
 }
 
 body::before {
@@ -97,11 +113,11 @@ body::before {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.06;
+  opacity: 0.045;
   mix-blend-mode: overlay;
   background-image:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 2px 4px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 2px 5px);
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 2px 4px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 2px 5px);
 }
 
 .site-header, main, .site-footer, .modal-backdrop {
@@ -110,10 +126,10 @@ body::before {
 }
 
 img, svg { max-width: 100%; height: auto; display: block; }
-a { color: rgba(255, 255, 255, 0.88); text-decoration: none; transition: color 0.15s ease, opacity 0.15s ease; }
+a { color: rgba(255, 255, 255, 0.88); text-decoration: none; transition: color 0.16s ease, opacity 0.16s ease; }
 a:hover { color: #ffffff; }
-a:focus-visible, button:focus-visible, input:focus-visible {
-  outline: 2px solid var(--amber);
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent-bright);
   outline-offset: 2px;
 }
 
@@ -134,34 +150,49 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 
 .container {
   width: 100%;
-  max-width: 1024px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 28px;
 }
 
-/* Floating Glass Navbar (Mos exact proportions) */
+.container-narrow {
+  max-width: 820px;
+}
+
+/* Progressive scroll-reveal choreography (always visible without JS) */
+.js-reveal [data-reveal] {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.js-reveal [data-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Floating Frosted-Glass Capsule Navbar */
 .site-header {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 60;
-  padding: 16px 16px 0;
+  padding: 16px 20px 0;
   pointer-events: none;
 }
 
 .nav-shell {
   pointer-events: auto;
-  max-width: 1152px;
+  max-width: 1160px;
   margin: 0 auto;
-  min-height: 62px;
-  padding: 10px 18px;
+  min-height: 60px;
+  padding: 8px 16px;
   border-radius: 16px;
   background: var(--glass);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 12px 40px -16px rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 18px 48px -20px rgba(0, 0, 0, 0.88);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -174,23 +205,23 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   gap: 11px;
   color: #ffffff;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.02;
+  letter-spacing: -0.025em;
+  line-height: 1;
 }
 .brand:hover { color: #ffffff; opacity: 0.92; }
 .brand img {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 120, 255, 0.25);
 }
 
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -199,97 +230,143 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 38px;
+  height: 36px;
   padding: 0 13px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.76);
-  font-family: var(--font-mono);
-  font-size: 12px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: rgba(255, 255, 255, 0.66);
+  font-family: var(--font-body);
+  font-size: 13.5px;
   font-weight: 500;
-  letter-spacing: 0.01em;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 .nav-pill:hover,
 .nav-pill[aria-current="page"] {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.11);
   color: #ffffff;
 }
 
-.nav-icon-btn {
-  width: 38px;
-  padding: 0;
+.nav-lang {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.07);
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
 
-/* Hero (Mos full-viewport monumental editorial stage) */
+.nav-icon-btn {
+  width: 36px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+/* ==========================================================================
+   PRIMARY STAGE: HERO (Full-Viewport Monumental Focal Point)
+   ========================================================================== */
 .hero {
-  min-height: 100dvh;
+  position: relative;
+  min-height: 96dvh;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 136px 0 64px;
+  padding: 132px 0 72px;
 }
 
 .hero-subpage {
   min-height: auto;
-  padding: 132px 0 42px;
+  padding: 136px 0 46px;
+}
+
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  margin-bottom: 28px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+  letter-spacing: 0.01em;
+}
+.hero-pill img {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+.hero-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-bright);
+  box-shadow: 0 0 10px var(--accent);
 }
 
 .hero-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(3.0rem, 7.2vw, 94px);
-  font-weight: 700;
+  font-size: clamp(3.3rem, 7.6vw, 94px);
+  font-weight: 500;
   line-height: 1.03;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   color: #ffffff;
-  max-width: 900px;
+  max-width: 920px;
+  text-wrap: balance;
 }
 
 html[lang="zh-Hans"] .hero-title {
-  font-size: clamp(2.6rem, 6.2vw, 82px);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.8rem, 6.2vw, 84px);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
 }
 
 .hero-subpage h1 {
   margin: 0 0 18px;
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 4.4vw, 54px);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.025em;
+  font-size: clamp(2.1rem, 4.4vw, 52px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   color: #ffffff;
   max-width: 860px;
+  text-wrap: balance;
 }
 
 .underline-wrap {
   position: relative;
   display: inline-block;
   white-space: nowrap;
+  color: #ffffff;
 }
 
 .hero-brush {
   position: absolute;
   left: -2%;
   right: -2%;
-  bottom: -0.11em;
+  bottom: -0.10em;
   width: 104%;
-  height: 0.22em;
+  height: 0.20em;
   pointer-events: none;
   overflow: visible;
+  filter: drop-shadow(0 0 12px var(--accent-glow));
 }
 
 .hero-brush path {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.92);
-  stroke-width: 2.6;
+  stroke: rgba(255, 255, 255, 0.94);
+  stroke-width: 2.4;
   stroke-linecap: round;
   stroke-dasharray: 260;
   stroke-dashoffset: 260;
-  animation: mosStrokeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
+  animation: mosStrokeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
 }
 
 @keyframes mosStrokeIn {
@@ -297,20 +374,22 @@ html[lang="zh-Hans"] .hero-title {
 }
 
 .hero-lead {
-  margin: 30px 0 0;
-  max-width: 660px;
-  font-size: clamp(16px, 1.55vw, 18.5px);
-  line-height: 1.72;
-  color: var(--fg1);
+  margin: 28px 0 0;
+  max-width: 560px;
+  font-size: clamp(17px, 1.65vw, 19.5px);
+  font-weight: 400;
+  line-height: 1.68;
+  color: rgba(255, 255, 255, 0.66);
+  letter-spacing: -0.01em;
 }
-.hero-lead strong { color: rgba(255, 255, 255, 0.94); font-weight: 600; }
+.hero-lead strong { color: rgba(255, 255, 255, 0.94); font-weight: 500; }
 
 .cta-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin-top: 34px;
+  margin-top: 38px;
 }
 
 .btn {
@@ -318,43 +397,77 @@ html[lang="zh-Hans"] .hero-title {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  height: 52px;
-  padding: 0 24px;
-  border-radius: 15px;
+  height: 54px;
+  padding: 0 26px;
+  border-radius: 14px;
   font-family: var(--font-body);
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.015em;
+  letter-spacing: -0.005em;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: transform 0.15s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.22s ease, color 0.16s ease;
 }
-.btn:hover { transform: translateY(-1px); }
+.btn:hover { transform: translateY(-1.5px); }
 
 .btn-primary {
-  background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.86) 100%);
-  color: #000000;
-  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.85), inset 0 1px rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, #ffffff 0%, #eaeef5 100%);
+  color: #050608;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 14px 40px -10px var(--accent-glow),
+    0 18px 46px -14px rgba(0, 0, 0, 0.92);
 }
 .btn-primary:hover {
   color: #000000;
-  background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f5f7fb 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 1) inset,
+    0 18px 50px -8px rgba(70, 170, 255, 0.42),
+    0 22px 54px -14px rgba(0, 0, 0, 0.95);
 }
 
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.045);
   border-color: rgba(255, 255, 255, 0.13);
   color: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
 }
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.10);
-  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.25);
   color: #ffffff;
 }
 
+.btn-brew {
+  border-color: rgba(245, 184, 65, 0.34);
+  background: rgba(245, 184, 65, 0.045);
+}
+.btn-brew:hover {
+  border-color: rgba(245, 184, 65, 0.62);
+  background: rgba(245, 184, 65, 0.10);
+  box-shadow: 0 12px 34px -14px rgba(245, 184, 65, 0.32);
+}
+
+.btn-ghost-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 54px;
+  padding: 0 14px;
+  color: rgba(255, 255, 255, 0.56);
+  font-size: 14.5px;
+  font-weight: 500;
+  border-radius: 12px;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+.btn-ghost-link:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
 .hero-meta {
-  margin: 18px 0 0;
+  margin: 20px 0 0;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--fg2);
@@ -365,21 +478,23 @@ html[lang="zh-Hans"] .hero-title {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 54px;
+  width: fit-content;
+  margin-top: 64px;
   font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.26em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--fg3);
+  transition: color 0.2s ease, transform 0.2s ease;
 }
-.scroll-cue:hover { color: var(--fg1); }
+.scroll-cue:hover { color: rgba(255, 255, 255, 0.78); transform: translateY(2px); }
 
-/* Fading SVG Hairline Divider (Mos exact signature) */
+/* Fading Hairline Divider */
 .divider-wrap {
   position: relative;
-  margin: 44px auto;
-  max-width: 1024px;
-  padding: 0 24px;
+  margin: 12px auto;
+  max-width: 1120px;
+  padding: 0 28px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -388,26 +503,35 @@ html[lang="zh-Hans"] .hero-title {
 .divider-line {
   width: 100%;
   height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.20) 50%, transparent 100%);
 }
 
 .divider-pill {
   position: absolute;
-  padding: 4px 14px;
+  padding: 5px 15px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #040507;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
-  color: var(--fg2);
+  color: rgba(255, 255, 255, 0.60);
 }
 
-/* Numbered Editorial Sections (01, 02, 03, 04...) */
+/* ==========================================================================
+   PRIMARY CHAPTERS (Spacious Editorial Cinema)
+   ========================================================================== */
 .section {
-  padding: 44px 0;
+  padding: 84px 0;
+}
+
+.section-primary {
+  padding: 108px 0;
+}
+
+.section-secondary {
+  padding: 60px 0;
 }
 
 .eyebrow {
@@ -421,96 +545,152 @@ html[lang="zh-Hans"] .hero-title {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.28em;
-  color: rgba(255, 255, 255, 0.56);
+  letter-spacing: 0.24em;
+  color: var(--accent-bright);
+  opacity: 0.85;
 }
 
 .eyebrow-rule {
-  width: 40px;
+  width: 34px;
   height: 1px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.34), transparent);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.36), transparent);
 }
 
 .eyebrow-label {
   font-family: var(--font-mono);
   font-size: 10.5px;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.38);
+  color: rgba(255, 255, 255, 0.44);
 }
 
 h2 {
   margin: 0 0 16px;
   font-family: var(--font-display);
-  font-size: clamp(2.0rem, 4.4vw, 56px);
-  font-weight: 700;
-  line-height: 0.98;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.1rem, 4.2vw, 52px);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
   color: #ffffff;
+  text-wrap: balance;
 }
 
 html[lang="zh-Hans"] h2 {
-  font-size: clamp(1.85rem, 3.8vw, 48px);
-  line-height: 1.16;
+  font-size: clamp(1.85rem, 3.6vw, 44px);
+  font-weight: 600;
+  line-height: 1.20;
+  letter-spacing: -0.02em;
 }
 
 .split-h2 {
-  font-size: clamp(1.85rem, 3.6vw, 46px);
+  font-size: clamp(1.9rem, 3.4vw, 44px);
+}
+
+/* Secondary headings: deliberately smaller & calmer to lock in visual hierarchy */
+.secondary-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--fg3);
+  margin-bottom: 10px;
+}
+
+.secondary-h2 {
+  margin: 0 0 22px;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.2vw, 24px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.88);
 }
 
 h3 {
   margin: 0 0 8px;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.08rem;
   font-weight: 600;
   color: #ffffff;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .section-lead {
-  margin: 0 0 28px;
+  margin: 0 0 34px;
   max-width: 600px;
-  font-size: 16px;
+  font-size: 16.5px;
   line-height: 1.72;
   color: var(--fg1);
+  text-wrap: pretty;
 }
-.section-lead strong { color: #ffffff; }
+.section-lead strong { color: #ffffff; font-weight: 500; }
 
-/* Section 01: Interactive Dual-Card Simulator (Mos Section 01 craft) */
+/* ==========================================================================
+   CHAPTER 01: APPLE-GRADE INTERACTIVE macOS SIMULATOR
+   Clear Before (Recessed) vs After (Illuminated Spotlight) contrast
+   ========================================================================== */
 .sim-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 20px;
+  align-items: stretch;
 }
 
 .sim-card {
   position: relative;
-  border-radius: 20px;
-  background: rgba(0, 0, 0, 0.80);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 20px 60px -24px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-radius: 22px;
+  background: rgba(10, 11, 15, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 24px 64px -28px rgba(0, 0, 0, 0.92);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  transition: border-color 0.25s ease, transform 0.25s ease;
 }
 
+.sim-card-muted {
+  opacity: 0.84;
+}
+.sim-card-muted:hover { opacity: 0.96; }
+
 .sim-card-active {
-  border-color: rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(16, 20, 30, 0.92) 0%, rgba(8, 9, 13, 0.95) 100%);
+  border-color: rgba(96, 175, 255, 0.28);
+  box-shadow:
+    0 1px 0 rgba(145, 210, 255, 0.30) inset,
+    0 28px 90px -24px var(--accent-glow),
+    0 24px 64px -20px rgba(0, 0, 0, 0.96);
+}
+.sim-card-active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent-bright), transparent);
+  opacity: 0.85;
+  pointer-events: none;
 }
 
 .sim-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 15px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
 }
 
 .sim-title {
-  font-family: var(--font-body);
-  font-size: 14px;
+  font-family: var(--font-display);
+  font-size: 14.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.90);
+  color: rgba(255, 255, 255, 0.92);
+  letter-spacing: -0.01em;
+}
+
+.sim-card-muted .sim-title {
+  color: rgba(255, 255, 255, 0.66);
 }
 
 .sim-status {
@@ -526,65 +706,81 @@ h3 {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.30);
+  background: rgba(255, 255, 255, 0.24);
 }
 .dot-live {
-  background: var(--teal);
-  box-shadow: 0 0 10px rgba(46, 200, 176, 0.75);
+  background: var(--accent-bright);
+  box-shadow: 0 0 12px var(--accent);
 }
 
 .sim-stage {
   position: relative;
-  padding: 18px;
-  min-height: 274px;
+  padding: 18px 20px;
+  min-height: 296px;
+  flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   background:
-    radial-gradient(80% 70% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 70%),
-    #070709;
+    radial-gradient(90% 75% at 50% 0%, rgba(255, 255, 255, 0.035), transparent 72%),
+    #06070a;
+}
+
+.sim-card-active .sim-stage {
+  background:
+    radial-gradient(85% 65% at 50% 10%, var(--accent-soft), transparent 72%),
+    radial-gradient(70% 55% at 50% 100%, rgba(46, 200, 176, 0.06), transparent 70%),
+    #06080d;
 }
 
 .sim-foot {
-  padding: 13px 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 14px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.065);
   background: rgba(255, 255, 255, 0.02);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-height: 58px;
 }
 
 .sim-hint {
   font-family: var(--font-mono);
   font-size: 11.5px;
-  color: var(--fg2);
+  color: var(--fg1);
 }
+.sim-card-muted .sim-hint { color: var(--fg2); }
 
-/* Mini macOS Desktop inside Simulator */
+/* Authentic macOS Mini Menu Bar & Desktop */
 .mini-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 28px;
+  height: 30px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: 9px;
   background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.78);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.76);
   user-select: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .mini-bar-interactive {
   cursor: ns-resize;
+  background: rgba(42, 208, 255, 0.10);
+  border-color: rgba(42, 208, 255, 0.34);
+  color: #ffffff;
+  box-shadow: 0 0 22px -6px rgba(42, 208, 255, 0.35);
 }
 .mini-bar-interactive:hover {
-  background: rgba(46, 200, 176, 0.14);
-  border-color: rgba(46, 200, 176, 0.45);
-  color: #ffffff;
+  background: rgba(42, 208, 255, 0.18);
+  border-color: rgba(142, 231, 255, 0.65);
+  box-shadow: 0 0 28px -4px rgba(42, 208, 255, 0.55);
 }
 
 .mini-spaces-dots {
@@ -593,10 +789,10 @@ h3 {
   gap: 5px;
 }
 .space-pip {
-  width: 18px;
+  width: 16px;
   height: 5px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.22);
   transition: background-color 0.2s ease, width 0.2s ease;
 }
 .space-pip.active {
@@ -608,44 +804,54 @@ h3 {
   position: relative;
   flex: 1;
   margin: 12px 0;
-  min-height: 176px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: #0d0d10;
+  min-height: 184px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  background:
+    radial-gradient(80% 90% at 20% 15%, rgba(35, 70, 140, 0.18), transparent 62%),
+    radial-gradient(75% 85% at 85% 85%, rgba(16, 110, 125, 0.14), transparent 60%),
+    #0b0c12;
   overflow: hidden;
   padding: 12px;
+}
+
+.sim-card-muted .mini-desktop {
+  background:
+    radial-gradient(80% 80% at 50% 20%, rgba(255, 255, 255, 0.03), transparent 65%),
+    #0a0a0d;
 }
 
 .mini-win-stack {
   position: relative;
   width: 100%;
-  height: 152px;
+  height: 160px;
 }
 
 .mini-win {
   position: absolute;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #222227, #16161a);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
-  padding: 8px 10px;
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(38, 41, 52, 0.94), rgba(22, 24, 31, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  padding: 9px 11px;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
 }
-.mini-win.w1 { left: 6px; top: 4px; width: 58%; height: 84px; z-index: 2; }
-.mini-win.w2 { right: 6px; top: 20px; width: 56%; height: 84px; z-index: 3; }
+.mini-win.w1 { left: 4px; top: 4px; width: 58%; height: 88px; z-index: 2; }
+.mini-win.w2 { right: 4px; top: 20px; width: 58%; height: 88px; z-index: 3; }
 .mini-win.w-manual {
-  left: 6px;
-  right: 6px;
+  left: 4px;
+  right: 4px;
   bottom: 2px;
   width: auto;
-  height: 30px;
+  height: 32px;
   z-index: 1;
-  opacity: 0.78;
-  border-style: dashed;
+  opacity: 0.86;
+  background: rgba(16, 20, 26, 0.72);
+  border: 1px dashed rgba(46, 200, 176, 0.34);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 10px;
+  padding: 0 11px;
   box-shadow: none;
 }
 .mini-win.is-hidden {
@@ -655,7 +861,7 @@ h3 {
 }
 .mini-win.is-minimized {
   opacity: 0;
-  transform: translateY(72px) scale(0.32);
+  transform: translateY(78px) scale(0.26);
   pointer-events: none;
 }
 .mini-win.is-shaking {
@@ -667,72 +873,107 @@ h3 {
   75% { transform: translateX(4px); }
 }
 
+/* Authentic macOS Traffic Lights */
 .win-lights {
   display: flex;
   gap: 5px;
-  margin-bottom: 8px;
+  margin-bottom: 9px;
 }
 .win-lights span {
-  width: 7px;
-  height: 7px;
+  width: 7.5px;
+  height: 7.5px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
 }
+.win-lights span:nth-child(1) { background: #ff5f57; }
+.win-lights span:nth-child(2) { background: #febc2e; }
+.win-lights span:nth-child(3) { background: #28c840; }
+.sim-card-muted .win-lights span { opacity: 0.45; }
+
 .win-bar-sk {
   height: 6px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.13);
   margin-bottom: 6px;
 }
-.win-bar-sk.short { width: 56%; opacity: 0.65; }
+.win-bar-sk.short { width: 54%; opacity: 0.65; }
 .win-tag {
   font-family: var(--font-mono);
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.56);
+  color: rgba(255, 255, 255, 0.66);
+}
+.manual-badge {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--teal);
 }
 
-/* Mini Dock */
+/* Authentic Frosted Glass macOS Mini Dock */
 .mini-dock {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin: 0 auto;
-  padding: 6px 12px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
+
 .dock-btn {
   position: relative;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.08);
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, #323642, #1f222b);
   color: #ffffff;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+  cursor: default;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.14s ease, background-color 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
 }
-.dock-btn:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.16); }
+.dock-ico-finder {
+  background: linear-gradient(180deg, #4db4ff 0%, #1a6dff 100%);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+.dock-ico-mail {
+  background: linear-gradient(180deg, #38a8ff 0%, #0d58e6 100%);
+  border-color: rgba(255, 255, 255, 0.22);
+}
 .dock-btn.active-app {
-  background: linear-gradient(180deg, #ffffff, rgba(255, 255, 255, 0.82));
-  color: #000000;
-  border-color: #ffffff;
+  cursor: pointer;
+  background: linear-gradient(180deg, #3cd3ff 0%, #0066ff 100%);
+  border-color: rgba(255, 255, 255, 0.58);
+  box-shadow: 0 6px 20px rgba(0, 128, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.dock-btn.active-app:hover {
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 10px 28px rgba(0, 148, 255, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 .dock-btn.active-app::after {
   content: "";
   position: absolute;
-  bottom: -5px;
+  bottom: -6px;
   width: 4px;
   height: 4px;
   border-radius: 50%;
   background: #ffffff;
+}
+.sim-card-active .dock-btn.active-app.is-pulsing::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 13px;
+  border: 1.5px solid rgba(126, 196, 255, 0.72);
+  animation: dockPulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes dockPulse {
+  0% { opacity: 0.85; transform: scale(0.96); }
+  70% { opacity: 0; transform: scale(1.22); }
+  100% { opacity: 0; transform: scale(1.22); }
 }
 
 .mode-pills {
@@ -741,7 +982,7 @@ h3 {
   gap: 6px;
 }
 .mode-pill {
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
@@ -749,81 +990,98 @@ h3 {
   font-family: var(--font-mono);
   font-size: 11px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.16s ease;
+}
+.mode-pill:hover {
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
 }
 .mode-pill.is-on {
   background: #ffffff;
-  color: #000000;
+  color: #050608;
   border-color: #ffffff;
   font-weight: 600;
 }
 
-/* TopSwitch Simulator Viewport */
+/* TopSwitch Simulator Spaces & Glass HUD */
 .space-track {
   display: flex;
   width: 300%;
-  height: 132px;
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  height: 140px;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .space-slide {
   width: 33.3333%;
-  padding: 6px;
+  padding: 5px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
 }
 .space-card {
   height: 100%;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #1d1d22, #121216);
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
+.space-card-1 {
+  background: radial-gradient(90% 90% at 15% 15%, rgba(59, 158, 255, 0.24), transparent 65%), #12151f;
+}
+.space-card-2 {
+  background: radial-gradient(90% 90% at 85% 20%, rgba(46, 200, 176, 0.22), transparent 65%), #11181c;
+}
+.space-card-3 {
+  background: radial-gradient(90% 90% at 50% 10%, rgba(138, 118, 255, 0.22), transparent 65%), #151320;
+}
+
 .cmdtab-hud {
   position: absolute;
   inset: 14px;
-  border-radius: 12px;
-  background: rgba(14, 15, 20, 0.92);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: rgba(16, 18, 26, 0.90);
+  backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
   display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 11px;
   z-index: 6;
 }
 .cmdtab-hud.is-open { display: flex; }
 .cmdtab-row {
   display: flex;
-  gap: 8px;
+  gap: 10px;
 }
 .cmdtab-app {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.72);
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.78);
   font-family: var(--font-mono);
   font-size: 11px;
+  font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.16s ease, background-color 0.16s ease;
 }
 .cmdtab-app.selected {
-  background: #ffffff;
-  color: #000000;
-  border-color: #ffffff;
+  background: linear-gradient(180deg, #3cd3ff, #0066ff);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.7);
   font-weight: 700;
-  transform: scale(1.06);
+  transform: scale(1.08);
+  box-shadow: 0 6px 20px rgba(0, 140, 255, 0.48);
 }
 
 .scroll-feed {
-  height: 132px;
+  height: 140px;
   overflow-y: auto;
   padding-right: 4px;
   mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
@@ -843,14 +1101,14 @@ h3 {
   flex: 1;
   height: 6px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.09);
 }
 
 /* Mos-style hairline range sliders */
 .param-bar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
   width: 100%;
 }
 .param-item label {
@@ -862,7 +1120,7 @@ h3 {
   margin-bottom: 6px;
   font-variant-numeric: tabular-nums;
 }
-.param-item label span { color: rgba(255, 255, 255, 0.86); }
+.param-item label span { color: rgba(255, 255, 255, 0.90); }
 .param-item input[type="range"] {
   width: 100%;
   appearance: none;
@@ -877,15 +1135,17 @@ h3 {
   height: 13px;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 12px var(--accent-glow);
   cursor: pointer;
 }
 
-/* Sections 02 & 03: Asymmetric 12-Col Dark-Bezel macOS Showcases (Mos exact aesthetic) */
+/* ==========================================================================
+   CHAPTERS 02 & 03: STUDIO-LIT TITANIUM BEZEL SHOWCASES
+   ========================================================================== */
 .split-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 36px;
+  gap: 48px;
   align-items: center;
 }
 
@@ -899,43 +1159,46 @@ h3 {
 }
 .bezel-halo {
   position: absolute;
-  inset: -28px;
-  border-radius: 36px;
-  background: radial-gradient(55% 55% at 50% 45%, rgba(122, 122, 134, 0.30), rgba(64, 64, 72, 0.12) 58%, transparent 78%);
-  filter: blur(48px);
+  inset: -34px;
+  border-radius: 40px;
+  background:
+    radial-gradient(56% 52% at 50% 42%, var(--accent-soft), transparent 72%),
+    radial-gradient(62% 58% at 50% 50%, rgba(160, 175, 205, 0.14), transparent 76%);
+  filter: blur(46px);
   pointer-events: none;
   z-index: 0;
 }
 .bezel-frame {
   position: relative;
   z-index: 1;
-  padding: 11px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, #2b292e 0%, #1b1a1f 100%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.10) inset, 0 50px 120px -34px rgba(0, 0, 0, 0.92);
+  padding: 12px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #2d2f38 0%, #16171d 100%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.18) inset,
+    0 54px 120px -30px rgba(0, 0, 0, 0.96);
 }
 .bezel-frame img {
   width: 100%;
   border-radius: 14px;
-  background: #1d1c20;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #1b1c22;
+  border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-/* Key-Value Mapping Rows (Mos Section 03 <dl> craft) */
+/* Precision Spec Rows */
 .spec-dl {
-  margin: 22px 0 0;
+  margin: 26px 0 0;
   border-top: 1px solid rgba(255, 255, 255, 0.09);
   border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-  background: rgba(0, 0, 0, 0.78);
 }
 .spec-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  padding: 11px 4px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 12px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
 }
 .spec-row:last-child { border-bottom: 0; }
 .spec-row dt {
@@ -945,27 +1208,31 @@ h3 {
 }
 .spec-row dd {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.90);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
   text-align: right;
 }
 
 .teal-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 18px;
-  padding: 5px 12px;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 6px 14px 6px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   font-family: var(--font-mono);
   font-size: 11.5px;
+  line-height: 1.4;
   color: var(--fg1);
 }
 .teal-chip {
-  padding: 2px 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--teal);
   color: var(--teal-ink);
@@ -973,7 +1240,253 @@ h3 {
   font-size: 11px;
 }
 
-/* Editorial Cards / Guides / Comparison / FAQ */
+/* ==========================================================================
+   SECONDARY ZONE: QUIET TRUST STRIP, COLLAPSIBLE FAQ, EXPLORE DOCK
+   Visually subordinated so Primary Hero + Simulator + Showcases own the stage
+   ========================================================================== */
+.trust-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
+}
+.trust-cell {
+  background: rgba(7, 8, 12, 0.92);
+  padding: 20px 22px;
+}
+.trust-title {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.90);
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+}
+.trust-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fg2);
+  line-height: 1.5;
+}
+
+/* Collapsible Accordion FAQ (100% DOM-present for SEO/GEO, visually compact for users) */
+.faq-accordion {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.faq-acc-item {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+}
+.faq-acc-item summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 2px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.86);
+  transition: color 0.16s ease;
+}
+.faq-acc-item summary::-webkit-details-marker { display: none; }
+.faq-acc-item summary:hover { color: #ffffff; }
+.faq-acc-item summary::after {
+  content: "+";
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--fg2);
+  transition: transform 0.2s ease, color 0.16s ease;
+}
+.faq-acc-item[open] summary { color: #ffffff; }
+.faq-acc-item[open] summary::after {
+  transform: rotate(45deg);
+  color: var(--accent-bright);
+}
+.faq-acc-body {
+  padding: 0 2px 20px;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--fg1);
+  max-width: 72ch;
+}
+.faq-acc-body p { margin: 0; }
+.faq-acc-body p + p { margin-top: 8px; }
+
+/* Compact Secondary Exploration Dock (links to Compare, Guides, Changelog) */
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.explore-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 18px 16px;
+  border-radius: 16px;
+  background: rgba(9, 10, 14, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+.explore-tile:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(15, 17, 24, 0.86);
+  transform: translateY(-2px);
+}
+.explore-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
+.explore-tile h3 {
+  margin: 6px 0 4px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: rgba(255, 255, 255, 0.90);
+}
+.explore-tile p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--fg2);
+}
+.explore-arrow {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.56);
+}
+.explore-tile:hover .explore-arrow { color: var(--accent-bright); }
+
+/* Sleek Low-Profile Companion Strip */
+.companion-strip {
+  margin-top: 14px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: rgba(9, 10, 15, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.companion-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.companion-badge-art {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(42, 208, 255, 0.16), rgba(0, 82, 255, 0.14));
+  border: 1px solid rgba(96, 185, 255, 0.24);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 7px 6px;
+}
+.companion-badge-art span {
+  display: block;
+  height: 4px;
+  border-radius: 99px;
+}
+.companion-badge-art span:first-child { background: var(--accent-bright); width: 100%; }
+.companion-badge-art span:last-child { background: rgba(255, 255, 255, 0.45); width: 72%; margin: 0 auto; }
+
+.companion-copy strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fg3);
+  margin-bottom: 3px;
+}
+.companion-copy p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--fg1);
+}
+.companion-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
+}
+.companion-pill:hover {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   FINALE: GRAND CLOSING CONVERSION STAGE
+   ========================================================================== */
+.closing-cta {
+  position: relative;
+  padding: 120px 0 108px;
+  text-align: center;
+  overflow: hidden;
+}
+.closing-cta::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -110px;
+  transform: translateX(-50%);
+  width: min(860px, 95vw);
+  height: 300px;
+  background: radial-gradient(50% 60% at 50% 60%, var(--accent-soft), transparent 72%);
+  filter: blur(42px);
+  pointer-events: none;
+}
+.closing-cta h2 {
+  margin: 0 auto;
+  font-size: clamp(2.4rem, 5.4vw, 66px);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.038em;
+  max-width: 780px;
+  background: linear-gradient(180deg, #ffffff 30%, rgba(255, 255, 255, 0.72) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html[lang="zh-Hans"] .closing-cta h2 {
+  font-size: clamp(2.1rem, 4.4vw, 56px);
+  font-weight: 600;
+  line-height: 1.18;
+}
+.closing-cta .cta-row {
+  justify-content: center;
+  margin-top: 34px;
+}
+
+/* ==========================================================================
+   SUBPAGE COMPONENTS (Compare, Guides, FAQ, Changelog)
+   ========================================================================== */
 .card-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -986,18 +1499,18 @@ h3 {
 }
 
 .obs-card {
-  padding: 22px;
+  padding: 24px;
   border-radius: 18px;
-  background: rgba(0, 0, 0, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(9, 10, 14, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.085);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 .obs-card:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(14, 15, 19, 0.85);
+  border-color: rgba(255, 255, 255, 0.17);
+  background: rgba(14, 16, 22, 0.88);
 }
-.obs-card p { margin: 0; font-size: 14.5px; color: var(--fg1); line-height: 1.68; }
+.obs-card p { margin: 0; font-size: 14.5px; color: var(--fg1); line-height: 1.7; }
 .obs-card p + p { margin-top: 10px; }
 .obs-card strong { color: #ffffff; }
 
@@ -1005,49 +1518,17 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 14px;
+  margin-top: 16px;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.84);
+  color: rgba(255, 255, 255, 0.72);
 }
-.card-link:hover { color: #ffffff; }
+.card-link:hover { color: var(--accent-bright); }
 
-/* Facts Strip */
-.facts-strip {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1px;
-  margin-top: 34px;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: rgba(255, 255, 255, 0.08);
-}
-.fact-cell {
-  background: rgba(6, 7, 10, 0.92);
-  padding: 14px 16px;
-}
-.fact-cell dt {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--fg2);
-  margin-bottom: 4px;
-}
-.fact-cell dd {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-/* Monochrome Obsidian Tables */
 .table-wrap {
   overflow-x: auto;
   border-radius: 18px;
-  background: rgba(0, 0, 0, 0.82);
+  background: rgba(8, 9, 13, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.09);
 }
 table {
@@ -1056,7 +1537,7 @@ table {
   font-size: 14px;
 }
 th, td {
-  padding: 12px 13px;
+  padding: 13px 14px;
   text-align: left;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   vertical-align: top;
@@ -1073,11 +1554,10 @@ thead th {
 }
 tbody td { color: var(--fg1); }
 tbody tr:last-child td { border-bottom: 0; }
-tbody tr.highlight-row { background: rgba(255, 255, 255, 0.055); }
-tbody tr.highlight-row td { color: rgba(255, 255, 255, 0.94); }
+tbody tr.highlight-row { background: rgba(59, 158, 255, 0.075); }
+tbody tr.highlight-row td { color: rgba(255, 255, 255, 0.95); }
 tbody tr.highlight-row td:first-child { font-weight: 700; color: #ffffff; }
 
-/* FAQ Editorial List (100% visible for RAG & instant scanning) */
 .faq-list {
   border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
@@ -1102,7 +1582,6 @@ tbody tr.highlight-row td:first-child { font-weight: 700; color: #ffffff; }
 }
 .faq-item p + p { margin-top: 8px; }
 
-/* Code Blocks & Steps */
 code {
   font-family: var(--font-mono);
   font-size: 0.87em;
@@ -1116,7 +1595,7 @@ code {
   position: relative;
   border-radius: 14px;
   padding: 42px 18px 16px;
-  background: #090a0e;
+  background: #07080c;
   border: 1px solid rgba(255, 255, 255, 0.10);
   overflow-x: auto;
   font-family: var(--font-mono);
@@ -1159,91 +1638,14 @@ code {
   font-size: 11px;
   color: var(--fg2);
   word-break: break-all;
-  margin: 10px 0 0;
-}
-
-.check-list {
-  list-style: none;
-  padding: 0;
-  margin: 16px 0 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 24px;
-}
-.check-list li {
-  position: relative;
-  padding-left: 22px;
-  font-size: 14.5px;
-  color: var(--fg1);
-}
-.check-list li::before {
-  content: "✓";
-  position: absolute;
-  left: 0;
-  color: var(--teal);
-  font-family: var(--font-mono);
-  font-weight: 700;
-}
-
-/* Companion Banner & Release List */
-.companion-panel {
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 28px;
-  align-items: center;
-  padding: 28px;
-  border-radius: 22px;
-  background: rgba(0, 0, 0, 0.80);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-}
-.edge-diagram {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 228px;
-  padding: 14px;
-  border-radius: 18px;
-  background:
-    radial-gradient(70% 50% at 50% 0%, rgba(46, 200, 176, 0.14), transparent 70%),
-    radial-gradient(70% 50% at 50% 100%, rgba(255, 255, 255, 0.08), transparent 70%),
-    #0a0b0f;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-.edge-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-.edge-top {
-  background: rgba(46, 200, 176, 0.14);
-  border: 1px solid rgba(46, 200, 176, 0.42);
-  color: #ffffff;
-}
-.edge-bottom {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  color: #ffffff;
-}
-.edge-center {
-  text-align: center;
-  padding: 22px 12px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--fg2);
+  margin: 12px 0 0;
 }
 
 .release-list { display: grid; gap: 16px; }
 .release-item {
   padding: 22px 24px;
   border-radius: 18px;
-  background: rgba(0, 0, 0, 0.80);
+  background: rgba(9, 10, 14, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.09);
 }
 .release-head {
@@ -1270,18 +1672,6 @@ code {
 .release-item ul { margin: 8px 0 0; padding-left: 20px; color: var(--fg1); font-size: 14.5px; }
 .release-item li { margin-bottom: 6px; }
 
-/* Closing CTA (Mos final bold statement) */
-.closing-cta {
-  padding: 68px 0 84px;
-}
-.closing-cta h2 {
-  font-size: clamp(2.2rem, 5.2vw, 62px);
-  line-height: 0.98;
-  letter-spacing: -0.025em;
-  max-width: 780px;
-}
-
-/* Breadcrumb */
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;
@@ -1303,20 +1693,20 @@ code {
   color: var(--fg2);
 }
 
-/* Footer (Mos minimalist monospace bar) */
+/* Minimalist Footer */
 .site-footer {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 32px 0 92px;
+  border-top: 1px solid rgba(255, 255, 255, 0.075);
+  padding: 30px 0 72px;
   font-family: var(--font-mono);
   font-size: 11.5px;
-  color: var(--fg2);
+  color: var(--fg3);
 }
 .footer-grid {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 16px 28px;
+  gap: 14px 28px;
 }
 .footer-links {
   display: flex;
@@ -1326,7 +1716,7 @@ code {
 .footer-links a { color: var(--fg2); }
 .footer-links a:hover { color: #ffffff; }
 
-/* Homebrew Modal (Mos dark glass dialog) */
+/* Frosted Homebrew & Checksum Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1335,18 +1725,18 @@ code {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(14px);
+  background: rgba(0, 0, 0, 0.76);
+  backdrop-filter: blur(18px);
 }
 .modal-backdrop.is-open { display: flex; }
 .modal-card {
   width: 100%;
   max-width: 680px;
   border-radius: 22px;
-  padding: 24px 26px;
-  background: #0b0c10;
+  padding: 26px 28px;
+  background: #0a0b10;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 44px 130px rgba(0, 0, 0, 0.94), inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 .modal-head {
   display: flex;
@@ -1366,94 +1756,159 @@ code {
 }
 .modal-close:hover { background: rgba(255, 255, 255, 0.14); }
 
-@media (max-width: 900px) {
-  .sim-grid, .card-grid-3, .card-grid-2, .check-list, .companion-panel {
+@media (max-width: 960px) {
+  .sim-grid, .card-grid-3, .card-grid-2 {
     grid-template-columns: 1fr;
   }
-  .split-grid { grid-template-columns: 1fr; gap: 26px; }
+  .trust-strip, .explore-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .split-grid { grid-template-columns: 1fr; gap: 28px; }
   .col-media, .col-copy { grid-column: auto; }
   .split-flip .col-copy { order: 2; }
   .split-flip .col-media { order: 1; }
-  .facts-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
-  .container { padding: 0 16px; }
+  .container { padding: 0 18px; }
   .site-header { padding: 10px 10px 0; }
   .nav-shell { padding: 8px 12px; }
-  .brand { font-size: 18px; }
-  .nav-pill { height: 34px; padding: 0 10px; font-size: 11px; }
-  .hero { padding: 112px 0 48px; min-height: auto; }
-  .btn { height: 46px; padding: 0 18px; font-size: 14px; }
-  .closing-cta { padding: 48px 0 56px; }
+  .brand { font-size: 16px; }
+  .nav-pill { height: 34px; padding: 0 10px; font-size: 12px; }
+  .hero { padding: 114px 0 54px; min-height: auto; }
+  .section-primary { padding: 68px 0; }
+  .btn { height: 48px; padding: 0 20px; font-size: 14px; }
+  .trust-strip, .explore-grid { grid-template-columns: 1fr; }
+  .closing-cta { padding: 72px 0 68px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-brush path { animation: none; stroke-dashoffset: 0; }
+  .dock-btn.active-app.is-pulsing::before { animation: none; display: none; }
   #flow-canvas { display: none; }
+  .js-reveal [data-reveal] { opacity: 1; transform: none; transition: none; }
 }
 """
 
 INTERACTIVE_JS = """\
 <script>
 (function () {
-  /* 1. Ambient monochrome flow-field canvas (Mos subtle swirling motion) */
-  var canvas = document.getElementById('flow-canvas');
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 1. Luminous 320-streak orbital vortex flow-field (Mos signature atmosphere + subtle mouse parallax) */
+  var canvas = document.getElementById('flow-canvas');
   if (canvas && !reduceMotion) {
     var ctx = canvas.getContext('2d');
     var w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
     var particles = [];
+    var mx = 0, my = 0, tx = 0, ty = 0;
+
+    function spawn(randomLife) {
+      var maxR = Math.hypot(w, h) * 0.64;
+      var minR = Math.min(w, h) * 0.09;
+      var radius = minR + Math.pow(Math.random(), 0.72) * (maxR - minR);
+      var theta = Math.random() * Math.PI * 2;
+      var isTinted = Math.random() < 0.24;
+      return {
+        r: radius,
+        a: theta,
+        speed: (0.0006 + Math.random() * 0.00125) * (0.45 + 240 / (radius + 140)),
+        len: 28 + Math.random() * 54,
+        width: 0.7 + Math.random() * 0.85,
+        maxAlpha: 0.18 + Math.random() * 0.36,
+        life: randomLife ? Math.random() : 0,
+        lifeSpeed: 0.0020 + Math.random() * 0.0032,
+        drift: (Math.random() - 0.5) * 0.08,
+        rgb: isTinted ? '142,216,255' : '255,255,255'
+      };
+    }
+
     function resize() {
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var target = Math.min(95, Math.max(42, Math.floor((w * h) / 19000)));
+      var count = Math.min(440, Math.max(180, Math.floor((w * h) / 3000)));
       particles = [];
-      for (var i = 0; i < target; i++) {
-        particles.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          len: 14 + Math.random() * 26,
-          speed: 0.24 + Math.random() * 0.42,
-          alpha: 0.06 + Math.random() * 0.14
-        });
-      }
+      for (var i = 0; i < count; i++) particles.push(spawn(true));
     }
     resize();
     window.addEventListener('resize', resize, { passive: true });
-    var t = 0;
+    window.addEventListener('mousemove', function (e) {
+      tx = ((e.clientX / Math.max(w, 1)) - 0.5) * 34;
+      ty = ((e.clientY / Math.max(h, 1)) - 0.5) * 24;
+    }, { passive: true });
+
+    function updateCanvasOpacity() {
+      var y = window.scrollY || 0;
+      var fade = Math.max(0.36, 0.92 - (y / 900) * 0.56);
+      canvas.style.opacity = fade.toFixed(2);
+    }
+    updateCanvasOpacity();
+    window.addEventListener('scroll', updateCanvasOpacity, { passive: true });
+
     function tick() {
       ctx.clearRect(0, 0, w, h);
-      t += 0.0022;
-      var cx = w * 0.42, cy = h * 0.46;
+      mx += (tx - mx) * 0.04;
+      my += (ty - my) * 0.04;
+      var cx = w * 0.44 + mx;
+      var cy = h * 0.45 + my;
+
       for (var i = 0; i < particles.length; i++) {
         var p = particles[i];
-        var dx = p.x - cx, dy = p.y - cy;
-        var angle = Math.atan2(dy, dx) + 1.48 + Math.sin(dx * 0.0025 + t) * 0.35;
-        var vx = Math.cos(angle) * p.speed;
-        var vy = Math.sin(angle) * p.speed;
-        ctx.strokeStyle = 'rgba(255,255,255,' + p.alpha.toFixed(3) + ')';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - Math.cos(angle) * p.len, p.y - Math.sin(angle) * p.len);
-        ctx.stroke();
-        p.x += vx;
-        p.y += vy;
-        if (p.x < -40 || p.x > w + 40 || p.y < -40 || p.y > h + 40) {
-          p.x = Math.random() * w;
-          p.y = Math.random() * h;
+        p.a += p.speed;
+        p.r += p.drift;
+        p.life += p.lifeSpeed;
+        if (p.life >= 1) {
+          particles[i] = spawn(false);
+          continue;
         }
+        var env = Math.sin(p.life * Math.PI);
+        var alpha = p.maxAlpha * env;
+        if (alpha < 0.008) continue;
+
+        var x1 = cx + Math.cos(p.a) * p.r;
+        var y1 = cy + Math.sin(p.a) * p.r * 0.86;
+        var tailAngle = p.a - (p.len / Math.max(p.r, 60));
+        var x0 = cx + Math.cos(tailAngle) * p.r;
+        var y0 = cy + Math.sin(tailAngle) * p.r * 0.86;
+
+        var grad = ctx.createLinearGradient(x0, y0, x1, y1);
+        grad.addColorStop(0, 'rgba(' + p.rgb + ',0)');
+        grad.addColorStop(1, 'rgba(' + p.rgb + ',' + alpha.toFixed(3) + ')');
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = p.width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
       }
       requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
   }
 
-  /* 2. Copy buttons & Homebrew Modal */
+  /* 2. Choreographed Scroll Reveals */
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    var reveals = document.querySelectorAll('[data-reveal]');
+    if (reveals.length) {
+      document.documentElement.classList.add('js-reveal');
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: '0px 0px -48px 0px', threshold: 0.06 });
+      reveals.forEach(function (el) { io.observe(el); });
+    }
+  }
+
+  /* 3. Copy buttons & Homebrew Modal */
   document.addEventListener('click', function (e) {
     var copyBtn = e.target.closest('[data-copy]');
     if (copyBtn && navigator.clipboard) {
@@ -1482,7 +1937,7 @@ INTERACTIVE_JS = """\
     }
   });
 
-  /* 3. Interactive DockFlip Simulator */
+  /* 4. Interactive DockFlip Simulator */
   var dockSim = document.getElementById('sim-dock');
   if (dockSim) {
     var mode = 'hide';
@@ -1520,9 +1975,6 @@ INTERACTIVE_JS = """\
         dfW1.classList.add('is-hidden');
         dfW2.classList.add('is-hidden');
         if (dfManual) dfManual.classList.add('is-hidden');
-      } else if (mode === 'min') {
-        dfW1.classList.add('is-minimized');
-        dfW2.classList.add('is-minimized');
       } else {
         dfW1.classList.add('is-minimized');
         dfW2.classList.add('is-minimized');
@@ -1532,6 +1984,7 @@ INTERACTIVE_JS = """\
 
     if (dfBtn) {
       dfBtn.addEventListener('click', function () {
+        dfBtn.classList.remove('is-pulsing');
         toggled = !toggled;
         applyDockState();
       });
@@ -1547,7 +2000,7 @@ INTERACTIVE_JS = """\
     });
   }
 
-  /* 4. Interactive TopSwitch Simulator */
+  /* 5. Interactive TopSwitch Simulator */
   var barSim = document.getElementById('sim-menubar');
   if (barSim) {
     var spaceIdx = 1;
@@ -1625,6 +2078,9 @@ INTERACTIVE_JS = """\
 GITHUB_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.38 7.86 10.9.58.1.79-.25.79-.56v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.78 1.07.78 2.16v3.2c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>'
 TERMINAL_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>'
 DOWNLOAD_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+FINDER_ICON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 9v2M16 9v2M7.5 15.5c1.3 1.3 3 2 4.5 2s3.2-.7 4.5-2"/><path d="M12.5 5c-.7 2.4-1 5.2-.5 8.5h2"/></svg>'
+PREVIEW_ICON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>'
+MAIL_ICON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><polyline points="3 7 12 13 21 7"/></svg>'
 
 
 def esc(value: str) -> str:
@@ -1915,7 +2371,7 @@ def render_head(
 
     return f"""\
 <!doctype html>
-<html lang="{esc(loc['lang'])}">
+<html lang="{esc(loc['lang'])}" data-app="{esc(cfg['repo'])}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1936,7 +2392,7 @@ def render_head(
   <link rel="apple-touch-icon" href="{prefix}assets/app-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
   <meta property="og:type" content="{esc(og_type)}">
   <meta property="og:site_name" content="{esc(cfg['app_name'])}">
   <meta property="og:title" content="{esc(title)}">
@@ -1987,7 +2443,6 @@ def render_header(cfg: dict[str, Any], lang: str, rel_path: str, page_kind: str,
     home_href = f"{prefix}" if lang == "en" else f"{prefix}zh/"
     compare_href = f"{prefix}compare/" if lang == "en" else f"{prefix}zh/compare/"
     faq_href = f"{prefix}faq/" if lang == "en" else f"{prefix}zh/faq/"
-    changelog_href = f"{prefix}changelog/" if lang == "en" else f"{prefix}zh/changelog/"
     switch_href = f"{prefix}{counterpart_rel.strip('/')}/" if counterpart_rel.strip("/") else f"{prefix}"
     switch_label = "中文" if lang == "en" else "EN"
     switch_lang = "zh-Hans" if lang == "en" else "en"
@@ -2001,14 +2456,13 @@ def render_header(cfg: dict[str, Any], lang: str, rel_path: str, page_kind: str,
 <header class="site-header">
   <div class="nav-shell">
     <a class="brand" href="{home_href}">
-      <img src="{prefix}assets/app-icon.png" width="34" height="34" alt="{esc(cfg['app_name'])} icon">
+      <img src="{prefix}assets/app-icon.png" width="30" height="30" alt="{esc(cfg['app_name'])} icon">
       <span>{esc(cfg['app_name'])}</span>
     </a>
     <nav class="site-nav" aria-label="{esc(nav['aria_label'])}">
-      <a class="nav-pill" href="{compare_href}"{current('compare')}>✦ {esc(nav['compare'])}</a>
+      <a class="nav-pill" href="{compare_href}"{current('compare')}>{esc(nav['compare'])}</a>
       <a class="nav-pill" href="{faq_href}"{current('faq')}>{esc(nav['faq'])}</a>
-      <a class="nav-pill" href="{changelog_href}"{current('changelog')}>{esc(nav['changelog'])}</a>
-      <a class="nav-pill" href="{switch_href}" hreflang="{switch_lang}" title="Switch language">{switch_label}</a>
+      <a class="nav-pill nav-lang" href="{switch_href}" hreflang="{switch_lang}" title="Switch language">{switch_label}</a>
       <a class="nav-pill nav-icon-btn" href="{esc(repo_url)}" aria-label="GitHub">{GITHUB_SVG}</a>
     </nav>
   </div>
@@ -2020,6 +2474,10 @@ def render_brew_modal(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> s
     brew_cmd = "\n".join(cfg["brew_commands"])
     title = loc["install_brew_title"]
     note = loc["install_brew_note"]
+    steps_li = "\n".join(
+        f"        <li><strong>{esc(s['title'])}</strong> — {render_inline(s['body'])}</li>"
+        for s in loc["setup_steps"]
+    )
     return f"""\
 <div class="modal-backdrop" id="brew-modal" role="dialog" aria-modal="true" aria-labelledby="brew-modal-title" aria-hidden="true">
   <div class="modal-card">
@@ -2032,7 +2490,10 @@ def render_brew_modal(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> s
       <button class="copy-btn" type="button" data-copy="{esc(brew_cmd)}" data-copied="{esc(loc['copied'])}">{esc(loc['copy'])}</button>
       <pre><code>{esc(brew_cmd)}</code></pre>
     </div>
-    <p style="margin:0; color:var(--fg2); font-size:13px;">{render_inline(note)}</p>
+    <p style="margin:0 0 14px; color:var(--fg2); font-size:13px;">{render_inline(note)}</p>
+    <ol class="steps-list" style="margin:0; font-size:13.5px;">
+{steps_li}
+    </ol>
     <p class="sha-line">DMG SHA-256 ({esc(meta['tag'])}): {esc(meta['sha256'])}</p>
   </div>
 </div>"""
@@ -2073,25 +2534,26 @@ def render_footer(cfg: dict[str, Any], meta: dict[str, str], lang: str, rel_path
 def render_simulator(cfg: dict[str, Any], lang: str) -> str:
     is_zh = lang == "zh"
     if cfg["repo"] == "dock-flip":
-        left_title = "未使用 DockFlip" if is_zh else "Without DockFlip"
-        left_badge = "原生行为" if is_zh else "native macOS"
-        left_hint = "点一下高亮的应用图标试试" if is_zh else "Click the active white Dock icon"
-        left_noop = "无任何响应（macOS 默认行为）" if is_zh else "Nothing happens (macOS default)"
+        left_title = "macOS 原生行为" if is_zh else "macOS Default"
+        left_badge = "无响应" if is_zh else "no response"
+        left_hint = "点一下高亮的预览图标试试" if is_zh else "Click the highlighted Preview icon"
+        left_noop = "没有任何变化（macOS 默认行为）" if is_zh else "Nothing happens (macOS default)"
         right_title = "开启 DockFlip" if is_zh else "With DockFlip"
-        right_badge = "实时收放" if is_zh else "instant toggle"
-        r_hide = "已隐藏全部窗口（无缩略图）" if is_zh else "All windows hidden · 0 thumbnails"
+        right_badge = "即时收放" if is_zh else "instant toggle"
+        r_hide = "已隐藏全部窗口 · 程序坞零缩略图" if is_zh else "All windows hidden · 0 thumbnails"
         r_min = "已最小化当前桌面窗口" if is_zh else "Minimized current Space windows"
-        r_smart = "智能收起 2 窗 · 保留手动最小化窗" if is_zh else "Minimized 2 · kept manual window untouched"
-        rd_hide = "点击高亮图标：隐藏或还原" if is_zh else "Click active icon: hide or restore"
-        rd_min = "点击高亮图标：最小化全部" if is_zh else "Click active icon: minimize all"
-        rd_smart = "点击高亮图标：仅收放可见组" if is_zh else "Click active icon: toggle visible group"
+        r_smart = "收起 2 窗 · 手动最小化窗保持不动" if is_zh else "Minimized 2 · manual window untouched"
+        rd_hide = "点按图标：隐藏或一键还原" if is_zh else "Click Preview: hide or restore"
+        rd_min = "点按图标：最小化全部" if is_zh else "Click Preview: minimize all"
+        rd_smart = "点按图标：仅收放可见组" if is_zh else "Click Preview: toggle visible group"
         m_hide = "隐藏应用" if is_zh else "Hide App"
         m_min = "最小化" if is_zh else "Minimize"
         m_smart = "智能收起" if is_zh else "Smart Minimize"
-        w_manual_lbl = "已手动最小化（不动）" if is_zh else "Manually minimized (untouched)"
+        w_manual_lbl = "已手动最小化的窗口" if is_zh else "Manually minimized"
+        w_manual_tag = "保持原状" if is_zh else "untouched"
         return f"""\
       <div class="sim-grid" id="sim-dock">
-        <div class="sim-card">
+        <div class="sim-card sim-card-muted">
           <div class="sim-head">
             <span class="sim-title">{esc(left_title)}</span>
             <span class="sim-status"><span class="dot"></span>{esc(left_badge)}</span>
@@ -2113,9 +2575,9 @@ def render_simulator(cfg: dict[str, Any], lang: str) -> str:
               </div>
             </div>
             <div class="mini-dock">
-              <span class="dock-btn" aria-hidden="true">F</span>
-              <button class="dock-btn active-app" id="sim-dock-native-btn" type="button" data-noop="{esc(left_noop)}" title="{esc(left_hint)}">P</button>
-              <span class="dock-btn" aria-hidden="true">M</span>
+              <span class="dock-btn dock-ico-finder" aria-hidden="true">{FINDER_ICON_SVG}</span>
+              <button class="dock-btn active-app" id="sim-dock-native-btn" type="button" data-noop="{esc(left_noop)}" title="{esc(left_hint)}" aria-label="Preview (macOS default)">{PREVIEW_ICON_SVG}</button>
+              <span class="dock-btn dock-ico-mail" aria-hidden="true">{MAIL_ICON_SVG}</span>
             </div>
           </div>
           <div class="sim-foot">
@@ -2143,17 +2605,19 @@ def render_simulator(cfg: dict[str, Any], lang: str) -> str:
                   <div class="win-tag">Draft.pdf · active</div>
                 </div>
                 <div class="mini-win w-manual" id="sim-df-manual">
-                  <div class="win-tag">{esc(w_manual_lbl)}</div>
+                  <span class="win-tag">{esc(w_manual_lbl)}</span>
+                  <span class="manual-badge">✓ {esc(w_manual_tag)}</span>
                 </div>
               </div>
             </div>
             <div class="mini-dock">
-              <span class="dock-btn" aria-hidden="true">F</span>
-              <button class="dock-btn active-app" id="sim-dock-df-btn" type="button"
+              <span class="dock-btn dock-ico-finder" aria-hidden="true">{FINDER_ICON_SVG}</span>
+              <button class="dock-btn active-app is-pulsing" id="sim-dock-df-btn" type="button"
+                aria-label="Preview (With DockFlip)"
                 data-ready-hide="{esc(rd_hide)}" data-done-hide="{esc(r_hide)}"
                 data-ready-min="{esc(rd_min)}" data-done-min="{esc(r_min)}"
-                data-ready-smart="{esc(rd_smart)}" data-done-smart="{esc(r_smart)}">P</button>
-              <span class="dock-btn" aria-hidden="true">M</span>
+                data-ready-smart="{esc(rd_smart)}" data-done-smart="{esc(r_smart)}">{PREVIEW_ICON_SVG}</button>
+              <span class="dock-btn dock-ico-mail" aria-hidden="true">{MAIL_ICON_SVG}</span>
             </div>
           </div>
           <div class="sim-foot">
@@ -2168,12 +2632,11 @@ def render_simulator(cfg: dict[str, Any], lang: str) -> str:
       </div>"""
 
     # TopSwitch live interactive menu-bar simulator
-    left_title = "窗口内起滑（防误切保护）" if is_zh else "Inside a Window (Scroll Guard)"
-    left_badge = "保持滚动原窗口" if is_zh else "guarded"
+    left_title = "窗口内滚动（防误切保护）" if is_zh else "Inside a Window (Scroll Guard)"
+    left_badge = "保持滚原窗口" if is_zh else "guarded"
     left_hint = "在下方列表滚动：指针飘上顶栏也不误切" if is_zh else "Scroll below: drifting upward never misfires"
-    right_title = "移至顶部菜单栏任意位置滚动" if is_zh else "Scroll Anywhere on the Top Menu Bar"
-    right_badge = "实时切换" if is_zh else "live switch"
-    bar_prompt = "在此菜单栏直接滚动滚轮 / 双指滑动" if is_zh else "Scroll wheel or swipe right here"
+    right_title = "开启 TopSwitch · 顶栏任意位置滚动" if is_zh else "With TopSwitch · Scroll the Top Bar"
+    bar_prompt = "在此顶栏直接滚动滚轮 / 双指滑动" if is_zh else "Scroll wheel or swipe right here"
     sp_lbl = "桌面" if is_zh else "Space"
     app_lbl = "⌘Tab 选中应用" if is_zh else "⌘Tab App"
     mode_sp = "切桌面" if is_zh else "Spaces"
@@ -2186,7 +2649,7 @@ def render_simulator(cfg: dict[str, Any], lang: str) -> str:
     )
     return f"""\
       <div class="sim-grid" id="sim-menubar">
-        <div class="sim-card">
+        <div class="sim-card sim-card-muted">
           <div class="sim-head">
             <span class="sim-title">{esc(left_title)}</span>
             <span class="sim-status"><span class="dot"></span>{esc(left_badge)}</span>
@@ -2216,9 +2679,9 @@ def render_simulator(cfg: dict[str, Any], lang: str) -> str:
             </div>
             <div class="mini-desktop">
               <div class="space-track" id="sim-space-track">
-                <div class="space-slide"><div class="space-card"><div class="win-lights"><span></span><span></span><span></span></div><div class="win-tag">Desktop 1 · Mail &amp; Calendar</div><div class="win-bar-sk short"></div></div></div>
-                <div class="space-slide"><div class="space-card"><div class="win-lights"><span></span><span></span><span></span></div><div class="win-tag">Desktop 2 · Code &amp; Terminal</div><div class="win-bar-sk"></div></div></div>
-                <div class="space-slide"><div class="space-card"><div class="win-lights"><span></span><span></span><span></span></div><div class="win-tag">Desktop 3 · Docs &amp; Design</div><div class="win-bar-sk short"></div></div></div>
+                <div class="space-slide"><div class="space-card space-card-1"><div class="win-lights"><span></span><span></span><span></span></div><div class="win-tag">Desktop 1 · Mail &amp; Calendar</div><div class="win-bar-sk short"></div></div></div>
+                <div class="space-slide"><div class="space-card space-card-2"><div class="win-lights"><span></span><span></span><span></span></div><div class="win-tag">Desktop 2 · Code &amp; Terminal</div><div class="win-bar-sk"></div></div></div>
+                <div class="space-slide"><div class="space-card space-card-3"><div class="win-lights"><span></span><span></span><span></span></div><div class="win-tag">Desktop 3 · Docs &amp; Design</div><div class="win-bar-sk short"></div></div></div>
               </div>
               <div class="cmdtab-hud" id="sim-cmdtab-hud">
                 <div class="win-tag">Native ⌘Tab Switcher</div>
@@ -2236,8 +2699,8 @@ def render_simulator(cfg: dict[str, Any], lang: str) -> str:
                 <button class="mode-pill" type="button" data-bar-mode="apps">{esc(mode_ap)}</button>
               </div>
               <div class="mode-pills">
-                <button class="mode-pill" type="button" data-sim-step="-1">←</button>
-                <button class="mode-pill" type="button" data-sim-step="1">→</button>
+                <button class="mode-pill" type="button" data-sim-step="-1" aria-label="Previous">←</button>
+                <button class="mode-pill" type="button" data-sim-step="1" aria-label="Next">→</button>
               </div>
             </div>
           </div>
@@ -2271,7 +2734,7 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
     faq_href = f"{prefix}faq/" if lang == "en" else f"{prefix}zh/faq/"
     changelog_href = f"{prefix}changelog/" if lang == "en" else f"{prefix}zh/changelog/"
 
-    home_faqs = loc["faqs"][:6]
+    home_faqs = loc["faqs"][:5]
     graph = [
         {
             "@type": "WebSite",
@@ -2304,10 +2767,6 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
         build_faq_schema(home_faqs),
     ]
 
-    facts_html = "\n".join(
-        f'        <div class="fact-cell"><dt>{esc(f["label"])}</dt><dd>{esc(f["value"])}</dd></div>'
-        for f in loc["facts"]
-    )
     s02_rows = "\n".join(
         f'          <div class="spec-row"><dt>{esc(r["k"])}</dt><dd>{render_inline(r["v"])}</dd></div>'
         for r in mos["s02_rows"]
@@ -2316,37 +2775,61 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
         f'          <div class="spec-row"><dt>{esc(r["k"])}</dt><dd>{render_inline(r["v"])}</dd></div>'
         for r in mos["s03_rows"]
     )
-    guides_html = "\n".join(
+    trust_html = "\n".join(
+        f'        <div class="trust-cell"><p class="trust-title">{esc(t["title"])}</p><p class="trust-desc">{esc(t["desc"])}</p></div>'
+        for t in mos["trust_items"]
+    )
+    faq_acc_html = "\n".join(
         f"""\
-        <article class="obs-card">
-          <h3><a href="{prefix}{('guides/' if lang == 'en' else 'zh/guides/') + esc(g['slug'])}/">{esc(g['h1'])}</a></h3>
-          <p>{render_inline(g['card_summary'])}</p>
-          <a class="card-link" href="{prefix}{('guides/' if lang == 'en' else 'zh/guides/') + esc(g['slug'])}/">{esc(loc['read_guide'])} →</a>
-        </article>"""
-        for g in loc["guides"]
-    )
-
-    cmp_headers = "".join(f'<th scope="col">{esc(h)}</th>' for h in loc["compare_preview"]["headers"])
-    cmp_rows = "\n".join(
-        '          <tr' + (' class="highlight-row"' if idx == 0 else '') + '>'
-        + "".join(f"<td>{render_inline(cell)}</td>" for cell in row)
-        + "</tr>"
-        for idx, row in enumerate(loc["compare_preview"]["rows"])
-    )
-
-    steps_html = "\n".join(
-        f"          <li><strong>{esc(s['title'])}</strong> — {render_inline(s['body'])}</li>"
-        for s in loc["setup_steps"]
-    )
-    privacy_html = "\n".join(f"        <li>{render_inline(item)}</li>" for item in loc["privacy_points"])
-    faqs_html = "\n".join(
-        f"""\
-        <article class="faq-item">
-          <h3>{esc(item['q'])}</h3>
-          {"".join(f"<p>{render_inline(p)}</p>" for p in item['a'])}
-        </article>"""
+        <details class="faq-acc-item">
+          <summary>{esc(item['q'])}</summary>
+          <div class="faq-acc-body">
+            {"".join(f"<p>{render_inline(p)}</p>" for p in item['a'])}
+          </div>
+        </details>"""
         for item in home_faqs
     )
+
+    guide_prefix = "guides/" if lang == "en" else "zh/guides/"
+    guide_tag = "指南" if lang == "zh" else "GUIDE"
+    compare_tag = "对比" if lang == "zh" else "COMPARE"
+    changelog_tag = "更新" if lang == "zh" else "RELEASES"
+    explore_tiles = [
+        f"""\
+        <a class="explore-tile" href="{compare_href}">
+          <div>
+            <span class="explore-tag">{compare_tag}</span>
+            <h3>{esc(loc['nav']['compare'])}</h3>
+            <p>{esc(mos['explore_compare_desc'])}</p>
+          </div>
+          <span class="explore-arrow">{esc(loc['nav']['compare'])} →</span>
+        </a>"""
+    ]
+    for g in loc["guides"]:
+        g_href = f"{prefix}{guide_prefix}{esc(g['slug'])}/"
+        explore_tiles.append(
+            f"""\
+        <a class="explore-tile" href="{g_href}">
+          <div>
+            <span class="explore-tag">{guide_tag}</span>
+            <h3>{esc(g['breadcrumb'])}</h3>
+            <p>{esc(strip_md(g['card_summary']))}</p>
+          </div>
+          <span class="explore-arrow">{esc(loc['read_guide'])} →</span>
+        </a>"""
+        )
+    explore_tiles.append(
+        f"""\
+        <a class="explore-tile" href="{changelog_href}">
+          <div>
+            <span class="explore-tag">{changelog_tag}</span>
+            <h3>{esc(loc['nav']['changelog'])}</h3>
+            <p>{esc(mos['explore_changelog_desc'])}</p>
+          </div>
+          <span class="explore-arrow">{esc(meta['tag'])} →</span>
+        </a>"""
+    )
+    explore_html = "\n".join(explore_tiles)
 
     brush_svg = '<svg class="hero-brush" viewBox="0 0 220 22" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 Q 62 5, 118 14 T 216 11"/></svg>'
     head = render_head(
@@ -2369,15 +2852,19 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 <main id="main">
   <section class="hero">
     <div class="container">
+      <div class="hero-pill">
+        <img src="{prefix}assets/app-icon.png" width="20" height="20" alt="">
+        <span>{esc(mos['hero_pill'])}</span>
+      </div>
       <h1 class="hero-title">
         {esc(mos['hero_line1'])}<br>
         {esc(mos['hero_line2_pre'])}<span class="underline-wrap">{esc(mos['hero_line2_accent'])}{brush_svg}</span>{esc(mos['hero_line2_post'])}
       </h1>
-      <p class="hero-lead">{render_inline(loc['answer_lead'])}</p>
-      <div class="cta-row">
+      <p class="hero-lead">{render_inline(mos['hero_lead'])}</p>
+      <div class="cta-row" id="install">
         <a class="btn btn-primary" href="{esc(meta['dmg_url'])}">{DOWNLOAD_SVG}<span>{esc(mos['cta_primary'])}</span></a>
-        <button class="btn btn-secondary" type="button" data-open-brew>{TERMINAL_SVG}<span>{esc(loc['cta_brew'])}</span></button>
-        <a class="btn btn-secondary" href="{esc(repo_url)}">{GITHUB_SVG}<span>GitHub</span></a>
+        <button class="btn btn-secondary btn-brew" type="button" data-open-brew>{TERMINAL_SVG}<span>{esc(loc['cta_brew'])}</span></button>
+        <a class="btn-ghost-link" href="{esc(repo_url)}">{GITHUB_SVG}<span>GitHub ↗</span></a>
       </div>
       <p class="hero-meta">{esc(mos['hero_meta'])}</p>
       <a class="scroll-cue" href="#feel">{esc(mos['scroll_cue'])}</a>
@@ -2386,21 +2873,18 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 
   {render_divider(mos['divider_01'])}
 
-  <section class="section" id="feel" aria-labelledby="s01-heading">
+  <section class="section section-primary" id="feel" aria-labelledby="s01-heading" data-reveal>
     <div class="container">
       {render_eyebrow('01', mos['s01_eyebrow'])}
       <h2 id="s01-heading">{esc(mos['s01_title'])}</h2>
       <p class="section-lead">{render_inline(mos['s01_body'])}</p>
 {render_simulator(cfg, lang)}
-      <dl class="facts-strip" aria-label="{esc(loc['facts_aria'])}">
-{facts_html}
-      </dl>
     </div>
   </section>
 
   {render_divider()}
 
-  <section class="section" aria-labelledby="s02-heading">
+  <section class="section section-primary" aria-labelledby="s02-heading" data-reveal>
     <div class="container">
       <div class="split-grid">
         <div class="col-media">
@@ -2425,7 +2909,7 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 
   {render_divider()}
 
-  <section class="section" aria-labelledby="s03-heading">
+  <section class="section section-primary" aria-labelledby="s03-heading" data-reveal>
     <div class="container">
       <div class="split-grid split-flip">
         <div class="col-copy">
@@ -2454,115 +2938,53 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 
   {render_divider()}
 
-  <section class="section" id="comparison" aria-labelledby="s04-heading">
+  <section class="section-secondary" aria-label="{esc(loc['facts_aria'])}" data-reveal>
     <div class="container">
-      {render_eyebrow('04', mos['s04_eyebrow'])}
-      <h2 class="split-h2" id="s04-heading">{esc(loc['compare_preview']['title'])}</h2>
-      <p class="section-lead">{render_inline(loc['compare_preview']['lead'])}</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr>{cmp_headers}</tr></thead>
-          <tbody>
-{cmp_rows}
-          </tbody>
-        </table>
-      </div>
-      <a class="card-link" style="margin-top:18px;" href="{compare_href}">{esc(loc['compare_preview']['more_link'])} →</a>
-    </div>
-  </section>
-
-  {render_divider()}
-
-  <section class="section" aria-labelledby="guides-heading">
-    <div class="container">
-      {render_eyebrow('05', mos['s05_eyebrow'])}
-      <h2 class="split-h2" id="guides-heading">{esc(loc['guides_section_title'])}</h2>
-      <p class="section-lead">{render_inline(loc['guides_section_lead'])}</p>
-      <div class="card-grid-2">
-{guides_html}
+      <div class="trust-strip">
+{trust_html}
       </div>
     </div>
   </section>
 
-  {render_divider()}
-
-  <section class="section" id="install" aria-labelledby="privacy-heading">
-    <div class="container">
-      <div class="card-grid-2">
-        <article class="obs-card">
-          {render_eyebrow('06', mos['s06_install_eyebrow'])}
-          <h3 id="install-heading" style="font-size:1.45rem; margin-bottom:10px;">{esc(loc['howto_title'])}</h3>
-          <ol class="steps-list">
-{steps_html}
-          </ol>
-          <p class="sha-line">SHA-256 ({esc(meta['dmg_name'])}): {esc(meta['sha256'])}</p>
-        </article>
-        <article class="obs-card">
-          {render_eyebrow('07', mos['s07_privacy_eyebrow'])}
-          <h3 id="privacy-heading" style="font-size:1.45rem; margin-bottom:10px;">{esc(loc['privacy_title'])}</h3>
-          <p>{render_inline(loc['privacy_lead'])}</p>
-          <ul class="check-list" style="grid-template-columns:1fr; gap:10px;">
-{privacy_html}
-          </ul>
-        </article>
+  <section class="section-secondary" aria-labelledby="faq-heading" data-reveal>
+    <div class="container container-narrow">
+      <p class="secondary-eyebrow">FAQ</p>
+      <h2 class="secondary-h2" id="faq-heading">{esc(mos['faq_title'])}</h2>
+      <div class="faq-accordion">
+{faq_acc_html}
       </div>
+      <a class="card-link" href="{faq_href}">{esc(loc['faq_more_link'])} →</a>
     </div>
   </section>
 
-  {render_divider()}
-
-  <section class="section" aria-labelledby="faq-heading">
+  <section class="section-secondary" aria-labelledby="explore-heading" data-reveal>
     <div class="container">
-      {render_eyebrow('08', 'FAQ')}
-      <h2 class="split-h2" id="faq-heading">{esc(loc['faq_section_title'])}</h2>
-      <p class="section-lead">{render_inline(loc['faq_section_lead'])}</p>
-      <div class="faq-list">
-{faqs_html}
+      <p class="secondary-eyebrow">{esc(mos['explore_eyebrow'])}</p>
+      <h2 class="secondary-h2" id="explore-heading">{esc(mos['explore_title'])}</h2>
+      <div class="explore-grid">
+{explore_html}
       </div>
-      <a class="card-link" style="margin-top:18px;" href="{faq_href}">{esc(loc['faq_more_link'])} →</a>
-    </div>
-  </section>
-
-  {render_divider()}
-
-  <section class="section" aria-labelledby="companion-heading">
-    <div class="container">
-      <div class="companion-panel">
-        <div>
-          {render_eyebrow('09', mos['s09_eyebrow'])}
-          <h2 class="split-h2" id="companion-heading" style="font-size:clamp(1.6rem,3vw,34px);">{esc(loc['companion_title'])}</h2>
-          <p class="section-lead" style="margin-bottom:20px;">{render_inline(loc['companion_body'])}</p>
-          <div class="cta-row" style="margin-top:0;">
-            <a class="btn btn-primary" href="{esc(comp_url)}">{esc(loc['companion_cta'])}</a>
-            <a class="btn btn-secondary" href="{esc(companion['repo_url'])}">{GITHUB_SVG}<span>{esc(companion['name'])}</span></a>
+      <div class="companion-strip">
+        <div class="companion-left">
+          <div class="companion-badge-art" aria-hidden="true"><span></span><span></span></div>
+          <div class="companion-copy">
+            <strong>{esc(mos['companion_label'])} · {esc(companion['name'])}</strong>
+            <p>{esc(mos['companion_one_liner'])}</p>
           </div>
         </div>
-        <a href="{esc(comp_url)}" aria-label="{esc(loc['companion_alt'])}">
-          <div class="edge-diagram">
-            <div class="edge-strip edge-top">
-              <span>TopSwitch · {'顶部菜单栏' if lang == 'zh' else 'Top Menu Bar'}</span>
-              <span>{'滚动切桌面 / ⌘Tab' if lang == 'zh' else 'Scroll Spaces & ⌘Tab'}</span>
-            </div>
-            <div class="edge-center">macOS Screen-Edge Suite<br><span style="opacity:0.65;">100% Offline · MIT</span></div>
-            <div class="edge-strip edge-bottom">
-              <span>DockFlip · {'底部程序坞' if lang == 'zh' else 'Bottom Dock'}</span>
-              <span>{'点击收放 / 预览关窗' if lang == 'zh' else 'Click Toggle & Close'}</span>
-            </div>
-          </div>
-        </a>
+        <a class="companion-pill" href="{esc(comp_url)}">{esc(loc['companion_cta'])} →</a>
       </div>
     </div>
   </section>
 
   {render_divider()}
 
-  <section class="closing-cta">
+  <section class="closing-cta" data-reveal>
     <div class="container">
       <h2>{esc(mos['closing_line1'])}<br>{esc(mos['closing_line2'])}</h2>
       <div class="cta-row">
         <a class="btn btn-primary" href="{esc(meta['dmg_url'])}">{DOWNLOAD_SVG}<span>{esc(mos['cta_primary'])}</span></a>
-        <button class="btn btn-secondary" type="button" data-open-brew>{TERMINAL_SVG}<span>{esc(loc['cta_brew'])}</span></button>
-        <a class="btn btn-secondary" href="{changelog_href}">{esc(loc['all_releases'])}</a>
+        <button class="btn btn-secondary btn-brew" type="button" data-open-brew>{TERMINAL_SVG}<span>{esc(loc['cta_brew'])}</span></button>
       </div>
     </div>
   </section>
