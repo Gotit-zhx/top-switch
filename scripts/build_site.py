@@ -43,10 +43,10 @@ STYLE_CSS = """\
   --accent-soft: rgba(47, 142, 255, 0.16);
   --accent-glow: rgba(47, 142, 255, 0.32);
   --emerald: #34d399;
-  --font-cjk: "PingFang SC", "PingFang TC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-cjk: "PingFang SC", "Hiragino Sans GB", "HarmonyOS Sans SC", "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   --font-display: "Plus Jakarta Sans", var(--font-cjk), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-body: "Inter", var(--font-cjk), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, var(--font-cjk), monospace;
 }
 
 html[data-app="top-switch"] {
@@ -74,11 +74,67 @@ body {
   color: var(--fg0);
   font-family: var(--font-body);
   font-size: 16px;
-  line-height: 1.66;
+  line-height: 1.68;
+  letter-spacing: -0.006em;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+html[lang="zh-Hans"] body {
+  font-size: 15.5px;
+  line-height: 1.78;
+  letter-spacing: 0.01em;
+  line-break: strict;
+  overflow-wrap: break-word;
+}
+
+html[lang="zh-Hans"] h1,
+html[lang="zh-Hans"] h2,
+html[lang="zh-Hans"] h3 {
+  font-feature-settings: "palt" 1;
+}
+
+/* Harmonize CJK labels so Chinese UI pills/metadata use clean sans + tabular numbers instead of thin mono fallback */
+html[lang="zh-Hans"] .hero-eyebrow-pill,
+html[lang="zh-Hans"] .hero-meta,
+html[lang="zh-Hans"] .topic-badge,
+html[lang="zh-Hans"] .secondary-eyebrow,
+html[lang="zh-Hans"] .eyebrow-label,
+html[lang="zh-Hans"] .explore-tag,
+html[lang="zh-Hans"] .explore-arrow,
+html[lang="zh-Hans"] .card-link,
+html[lang="zh-Hans"] .stage-spec-chip,
+html[lang="zh-Hans"] .chip-row span,
+html[lang="zh-Hans"] .companion-copy strong,
+html[lang="zh-Hans"] .breadcrumb,
+html[lang="zh-Hans"] .meta-row,
+html[lang="zh-Hans"] .site-footer {
+  font-family: var(--font-body);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[lang="zh-Hans"] .hero-eyebrow-pill,
+html[lang="zh-Hans"] .topic-badge {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+html[lang="zh-Hans"] .hero-meta,
+html[lang="zh-Hans"] .meta-row,
+html[lang="zh-Hans"] .breadcrumb,
+html[lang="zh-Hans"] .site-footer {
+  font-size: 12.5px;
+}
+
+html[lang="zh-Hans"] .secondary-eyebrow,
+html[lang="zh-Hans"] .explore-tag,
+html[lang="zh-Hans"] .companion-copy strong {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
 }
 
 ::selection {
@@ -153,6 +209,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
   max-width: 1120px;
   margin: 0 auto;
   padding: 0 28px;
+}
+
+.container-guide {
+  max-width: 960px;
+}
+
+.container-reading {
+  max-width: 840px;
 }
 
 .container-narrow {
@@ -379,7 +443,8 @@ html[lang="zh-Hans"] .hero-title {
   gap: 12px;
   margin-top: 30px;
 }
-.hero-subpage .cta-row { justify-content: flex-start; }
+.hero-subpage .cta-row,
+.section .cta-row { justify-content: flex-start; }
 
 /* Apple-inspired full-pill buttons (completely distinct from Mos rectangles) */
 .btn {
@@ -448,9 +513,10 @@ html[lang="zh-Hans"] .hero-title {
 .hero-meta {
   margin: 16px 0 0;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--fg2);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
 }
 
 /* ==========================================================================
@@ -1266,6 +1332,7 @@ html[lang="zh-Hans"] h2 {
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
   background: var(--accent-grad);
   -webkit-background-clip: text;
   background-clip: text;
@@ -1603,6 +1670,9 @@ h3 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
+.card-grid-2 > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .obs-card {
   padding: 24px;
   border-radius: 18px;
@@ -1624,54 +1694,239 @@ h3 {
 }
 .card-link:hover { color: var(--accent-bright); }
 
+/* ==========================================================================
+   DISCIPLINED BILINGUAL TABLES (Compare Matrix, Guide Compare, Spec Tables)
+   ========================================================================== */
 .table-wrap {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 18px;
-  background: rgba(10, 14, 24, 0.86);
-  border: 1px solid var(--border);
+  background: rgba(10, 14, 24, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13.75px;
+  line-height: 1.56;
+  font-variant-numeric: tabular-nums;
+}
+html[lang="zh-Hans"] table {
+  font-size: 14px;
+  line-height: 1.64;
+}
+
 th, td {
-  padding: 13px 14px;
+  padding: 13px 15px;
   text-align: left;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
   vertical-align: top;
+  overflow-wrap: break-word;
 }
-thead th {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 1.45;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg2);
-  background: rgba(255, 255, 255, 0.03);
-}
-tbody td { color: var(--fg1); }
+th:last-child, td:last-child { border-right: 0; }
 tbody tr:last-child td { border-bottom: 0; }
-tbody tr.highlight-row { background: rgba(47, 142, 255, 0.09); }
-tbody tr.highlight-row td { color: rgba(248, 250, 255, 0.96); }
-tbody tr.highlight-row td:first-child { font-weight: 700; color: #ffffff; }
+
+thead th {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+  color: rgba(244, 248, 255, 0.90);
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+  vertical-align: bottom;
+}
+html[lang="zh-Hans"] thead th {
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+
+tbody td {
+  color: rgba(220, 230, 248, 0.72);
+}
+tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.016);
+}
+tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.038);
+}
+
+/* Sticky crisp first column across all tables */
+th:first-child,
+td:first-child {
+  font-weight: 500;
+  color: rgba(244, 248, 255, 0.92);
+}
+
+/* Compare Matrix (7 columns: Col 1 = Criteria, Col 2 = Our App highlighted!) */
+table.compare-matrix {
+  table-layout: fixed;
+  min-width: 960px;
+}
+table.compare-matrix th,
+table.compare-matrix td {
+  padding: 13px 12px;
+}
+table.compare-matrix thead th {
+  font-size: 12.5px;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+table.compare-matrix th:nth-child(1),
+table.compare-matrix td:nth-child(1) {
+  width: 21%;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #0d121f;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+table.compare-matrix thead th:nth-child(1) {
+  background: #13192a;
+  z-index: 3;
+}
+table.compare-matrix tbody tr:nth-child(even) td:nth-child(1) {
+  background: #0f1524;
+}
+table.compare-matrix tbody tr:hover td:nth-child(1) {
+  background: #141c2f;
+}
+
+table.compare-matrix th:nth-child(2),
+table.compare-matrix td:nth-child(2) {
+  width: 16.5%;
+  background: rgba(47, 142, 255, 0.095);
+  border-left: 1px solid rgba(126, 200, 255, 0.22);
+  border-right: 1px solid rgba(126, 200, 255, 0.22);
+  color: #f8fbff;
+  font-weight: 500;
+}
+table.compare-matrix thead th:nth-child(2) {
+  background: rgba(47, 142, 255, 0.18);
+  color: #ffffff;
+  font-weight: 700;
+  border-bottom-color: rgba(126, 200, 255, 0.34);
+}
+table.compare-matrix tbody tr:nth-child(even) td:nth-child(2) {
+  background: rgba(47, 142, 255, 0.115);
+}
+table.compare-matrix tbody tr:hover td:nth-child(2) {
+  background: rgba(47, 142, 255, 0.155);
+}
+table.compare-matrix th:nth-child(n+3),
+table.compare-matrix td:nth-child(n+3) {
+  width: 12.5%;
+}
+
+/* Guide 2-col Spec Table */
+table.table-cols-2 {
+  table-layout: fixed;
+}
+table.table-cols-2 th:nth-child(1),
+table.table-cols-2 td:nth-child(1) {
+  width: 34%;
+}
+table.table-cols-2 th:nth-child(2),
+table.table-cols-2 td:nth-child(2) {
+  width: 66%;
+  color: var(--fg1);
+}
+
+/* Guide 4-col Device/Reference Table */
+table.table-cols-4 {
+  table-layout: fixed;
+  min-width: 720px;
+}
+table.table-cols-4 th:nth-child(1),
+table.table-cols-4 td:nth-child(1) { width: 25%; }
+table.table-cols-4 th:nth-child(2),
+table.table-cols-4 td:nth-child(2) { width: 32%; }
+table.table-cols-4 th:nth-child(3),
+table.table-cols-4 td:nth-child(3) { width: 21%; }
+table.table-cols-4 th:nth-child(4),
+table.table-cols-4 td:nth-child(4) { width: 22%; }
+
+/* Guide 5-col Method Comparison Table */
+table.table-cols-5 {
+  table-layout: fixed;
+  min-width: 760px;
+}
+table.table-cols-5 th:nth-child(1),
+table.table-cols-5 td:nth-child(1) {
+  width: 24%;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #0d121f;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+table.table-cols-5 thead th:nth-child(1) {
+  background: #13192a;
+  z-index: 3;
+}
+table.table-cols-5 th:nth-child(n+2),
+table.table-cols-5 td:nth-child(n+2) {
+  width: 19%;
+}
+
+/* Row highlight only when Row 0 represents our app in Guide comparison tables */
+tbody tr.highlight-row td {
+  background: rgba(47, 142, 255, 0.11);
+  color: #f8fbff;
+  border-bottom-color: rgba(126, 200, 255, 0.24);
+}
+tbody tr.highlight-row td:first-child {
+  background: #12213d;
+  font-weight: 600;
+  color: #ffffff;
+}
+tbody tr.highlight-row:hover td {
+  background: rgba(47, 142, 255, 0.15);
+}
+tbody tr.highlight-row:hover td:first-child {
+  background: #15284a;
+}
+
+/* Clean semantic scannability inside comparison cells */
+.cell-yes {
+  color: #86efac;
+  font-weight: 600;
+}
+.cell-no {
+  color: rgba(195, 208, 232, 0.44);
+}
 
 .faq-list { border-top: 1px solid rgba(255, 255, 255, 0.09); }
 .faq-item { padding: 22px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .faq-item h3, .faq-item h2 {
-  font-family: var(--font-body);
+  font-family: var(--font-display);
   font-size: 17px;
   font-weight: 600;
   line-height: 1.45;
+  letter-spacing: -0.015em;
   margin: 0 0 8px;
   color: #ffffff;
 }
-.faq-item p { margin: 0; font-size: 15px; color: var(--fg1); max-width: 78ch; }
-.faq-item p + p { margin-top: 8px; }
+.faq-item p { margin: 0; font-size: 15px; line-height: 1.74; color: var(--fg1); max-width: 74ch; }
+.faq-item p + p { margin-top: 9px; }
 
+/* Baseline-aligned inline micro-keycap code styling */
 code {
   font-family: var(--font-mono);
-  font-size: 0.87em;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.94);
+  font-size: 0.85em;
+  line-height: 1.25;
+  padding: 0.1em 0.42em;
+  margin: 0 0.12em;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.075);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: rgba(246, 250, 255, 0.94);
+  white-space: nowrap;
+  vertical-align: baseline;
 }
 .code-block {
   position: relative;
@@ -1687,7 +1942,13 @@ code {
   margin: 14px 0;
 }
 .code-block pre { margin: 0; white-space: pre; }
-.code-block code { background: none; padding: 0; }
+.code-block code {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  white-space: pre;
+}
 .copy-btn {
   position: absolute;
   top: 10px;
@@ -3034,6 +3295,19 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 """
 
 
+def render_table_cell(text: str, *, is_featured: bool = False, semantic: bool = False) -> str:
+    raw = text.strip()
+    if semantic:
+        if raw in ("No", "N/A", "不支持", "无"):
+            return f'<span class="cell-no">{esc(raw)}</span>'
+        if is_featured and (
+            raw in ("Yes", "支持", "保留", "内置", "Built-in")
+            or raw.startswith(("Yes ", "Yes(", "支持（", "支持(", "保留（", "内置（", "双支持（"))
+        ):
+            return f'<span class="cell-yes">✓</span> {render_inline(raw)}'
+    return render_inline(raw)
+
+
 def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
     loc = cfg["locales"][lang]
     cmp_page = loc["compare_page"]
@@ -3065,10 +3339,13 @@ def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 
     headers = "".join(f'<th scope="col">{esc(h)}</th>' for h in cmp_page["headers"])
     rows = "\n".join(
-        '          <tr' + (' class="highlight-row"' if idx == 0 else '') + '>'
-        + "".join(f"<td>{render_inline(cell)}</td>" for cell in row)
+        "          <tr>"
+        + "".join(
+            f"<td>{render_table_cell(cell, is_featured=(col_idx == 1), semantic=(col_idx >= 1))}</td>"
+            for col_idx, cell in enumerate(row)
+        )
         + "</tr>"
-        for idx, row in enumerate(cmp_page["rows"])
+        for row in cmp_page["rows"]
     )
     scenarios_html = "\n".join(
         f'        <article class="obs-card"><h3>{esc(s["title"])}</h3><p>{render_inline(s["body"])}</p></article>'
@@ -3078,6 +3355,10 @@ def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
         f'        <article class="faq-item"><h3>{esc(item["q"])}</h3>{"".join(f"<p>{render_inline(p)}</p>" for p in item["a"])}</article>'
         for item in cmp_page["faqs"]
     )
+
+    eb_matrix = "功能对比" if lang == "zh" else "MATRIX"
+    eb_verdict = "选型建议" if lang == "zh" else "VERDICT"
+    eb_faq = "常见问题" if lang == "zh" else "FAQ"
 
     head = render_head(
         cfg=cfg, meta=meta, lang=lang, rel_path=rel_path, en_rel="compare", zh_rel="zh/compare",
@@ -3105,11 +3386,11 @@ def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 
   <section class="section" aria-labelledby="matrix-heading">
     <div class="container">
-      {render_eyebrow('01', 'MATRIX')}
+      {render_eyebrow('01', eb_matrix)}
       <h2 class="split-h2" id="matrix-heading">{esc(cmp_page['matrix_title'])}</h2>
-      <p class="section-lead">{render_inline(cmp_page['matrix_lead'])}</p>
+      <p class="section-lead" style="margin-bottom:24px;">{render_inline(cmp_page['matrix_lead'])}</p>
       <div class="table-wrap">
-        <table>
+        <table class="compare-matrix">
           <thead><tr>{headers}</tr></thead>
           <tbody>
 {rows}
@@ -3123,7 +3404,7 @@ def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 
   <section class="section" aria-labelledby="choose-heading">
     <div class="container">
-      {render_eyebrow('02', 'VERDICT')}
+      {render_eyebrow('02', eb_verdict)}
       <h2 class="split-h2" id="choose-heading">{esc(cmp_page['choose_title'])}</h2>
       <div class="card-grid-2">
 {scenarios_html}
@@ -3135,7 +3416,7 @@ def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 
   <section class="section" aria-labelledby="compare-faq-heading">
     <div class="container">
-      {render_eyebrow('03', 'FAQ')}
+      {render_eyebrow('03', eb_faq)}
       <h2 class="split-h2" id="compare-faq-heading">{esc(cmp_page['faq_title'])}</h2>
       <div class="faq-list">
 {faqs_html}
@@ -3202,7 +3483,7 @@ def render_faq_page(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str
 {render_header(cfg, lang, rel_path, 'faq', counterpart_rel)}
 <main id="main">
   <section class="hero-subpage">
-    <div class="container">
+    <div class="container container-reading">
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="{home_href}">{esc(cfg['app_name'])}</a><span>/</span><span>{esc(loc['nav']['faq'])}</span>
       </nav>
@@ -3211,8 +3492,8 @@ def render_faq_page(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str
     </div>
   </section>
 
-  <section class="section">
-    <div class="container">
+  <section class="section" style="padding-top:20px;">
+    <div class="container container-reading">
       <div class="faq-list">
 {faqs_html}
       </div>
@@ -3273,6 +3554,11 @@ def render_guide_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, guid
         build_faq_schema(guide["faqs"]),
     ]
 
+    eb_setup = "快速上手" if lang == "zh" else "SETUP"
+    eb_cmp = "方案对比" if lang == "zh" else "COMPARISON"
+    eb_details = "细节解析" if lang == "zh" else "DETAILS"
+    eb_faq = "常见问题" if lang == "zh" else "FAQ"
+
     sections_html = "\n".join(
         f'        <article class="obs-card"><h3>{esc(sec["title"])}</h3>{"".join(f"<p>{render_inline(p)}</p>" for p in sec["paragraphs"])}</article>'
         for sec in guide["sections"]
@@ -3284,21 +3570,28 @@ def render_guide_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, guid
     table_block = ""
     if guide.get("table"):
         t = guide["table"]
+        n_cols = len(t["headers"])
+        tbl_cls = f"table-cols-{n_cols}" if n_cols in (2, 4, 5) else ""
+        is_app_cmp = any(row and row[0].startswith(cfg["app_name"]) for row in t["rows"])
         ths = "".join(f'<th scope="col">{esc(h)}</th>' for h in t["headers"])
         trs = "\n".join(
-            '            <tr' + (' class="highlight-row"' if idx == 0 else '') + '>'
-            + "".join(f"<td>{render_inline(c)}</td>" for c in row)
+            '            <tr' + (' class="highlight-row"' if (is_app_cmp and row and row[0].startswith(cfg["app_name"])) else '') + '>'
+            + "".join(
+                f"<td>{render_table_cell(c, is_featured=(is_app_cmp and bool(row) and row[0].startswith(cfg['app_name']) and ci >= 1), semantic=(is_app_cmp and ci >= 1))}</td>"
+                for ci, c in enumerate(row)
+            )
             + "</tr>"
-            for idx, row in enumerate(t["rows"])
+            for row in t["rows"]
         )
+        tbl_attr = f' class="{tbl_cls}"' if tbl_cls else ""
         table_block = f"""\
   {render_divider()}
   <section class="section" aria-labelledby="guide-table">
-    <div class="container">
-      {render_eyebrow('02', 'COMPARISON')}
+    <div class="container container-guide">
+      {render_eyebrow('02', eb_cmp)}
       <h2 class="split-h2" id="guide-table">{esc(t['title'])}</h2>
       <div class="table-wrap">
-        <table>
+        <table{tbl_attr}>
           <thead><tr>{ths}</tr></thead>
           <tbody>
 {trs}
@@ -3325,7 +3618,7 @@ def render_guide_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, guid
 {render_header(cfg, lang, rel_path, 'guide', counterpart_rel)}
 <main id="main">
   <section class="hero-subpage">
-    <div class="container">
+    <div class="container container-guide">
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="{home_href}">{esc(cfg['app_name'])}</a><span>/</span><span>{esc(guide['breadcrumb'])}</span>
       </nav>
@@ -3348,8 +3641,8 @@ def render_guide_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, guid
   {render_divider()}
 
   <section class="section" id="steps" aria-labelledby="steps-heading">
-    <div class="container">
-      {render_eyebrow('01', 'SETUP')}
+    <div class="container container-guide">
+      {render_eyebrow('01', eb_setup)}
       <h2 class="split-h2" id="steps-heading">{esc(guide['steps_title'])}</h2>
       <div class="obs-card">
         <ol class="steps-list" style="margin-top:0;">
@@ -3368,8 +3661,8 @@ def render_guide_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, guid
   {render_divider()}
 
   <section class="section" aria-labelledby="deep-dive">
-    <div class="container">
-      {render_eyebrow('03', 'DETAILS')}
+    <div class="container container-guide">
+      {render_eyebrow('03', eb_details)}
       <h2 class="split-h2" id="deep-dive">{esc(guide['deep_dive_title'])}</h2>
       <div class="card-grid-2">
 {sections_html}
@@ -3380,8 +3673,8 @@ def render_guide_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, guid
   {render_divider()}
 
   <section class="section" aria-labelledby="guide-faq">
-    <div class="container">
-      {render_eyebrow('04', 'FAQ')}
+    <div class="container container-guide">
+      {render_eyebrow('04', eb_faq)}
       <h2 class="split-h2" id="guide-faq">{esc(guide['faq_title'])}</h2>
       <div class="faq-list">
 {faqs_html}
@@ -3455,7 +3748,7 @@ def render_changelog_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, 
 {render_header(cfg, lang, rel_path, 'changelog', counterpart_rel)}
 <main id="main">
   <section class="hero-subpage">
-    <div class="container">
+    <div class="container container-reading">
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="{home_href}">{esc(cfg['app_name'])}</a><span>/</span><span>{esc(loc['nav']['changelog'])}</span>
       </nav>
@@ -3469,8 +3762,8 @@ def render_changelog_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, 
     </div>
   </section>
 
-  <section class="section">
-    <div class="container">
+  <section class="section" style="padding-top:20px;">
+    <div class="container container-reading">
       <div class="release-list">
 {chr(10).join(items_html)}
       </div>

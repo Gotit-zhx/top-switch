@@ -731,7 +731,7 @@
         "hero_line2_pre": "桌面",
         "hero_line2_accent": "随心流转。",
         "hero_line2_post": "",
-        "hero_lead": "在顶部菜单栏任意位置轻轻滚动，即可单手切换虚拟桌面与原生 `⌘Tab` 应用，无需瞄准小图标。",
+        "hero_lead": "在顶部菜单栏任意位置轻轻滚动，即可单手切换桌面空间，或配合 `⌘Tab` 顺滑切换应用。",
         "cta_primary": "下载 TopSwitch",
         "hero_meta": "最新 {tag} · Apple Silicon 与 Intel 通用 · 完全离线",
         "bento_badge": "手感精调",
