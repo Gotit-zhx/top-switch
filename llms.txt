@@ -34,8 +34,8 @@ brew install --cask topswitch
 
 ## Primary Pages (HTML & Clean Markdown Mirrors)
 
-- [Official Website (English)](https://gotit-zhx.github.io/top-switch/) ([Markdown](https://gotit-zhx.github.io/top-switch/index.md)): Overview, animated demos, verified specs, installation, and FAQ
-- [Official Website (简体中文)](https://gotit-zhx.github.io/top-switch/zh/) ([Markdown](https://gotit-zhx.github.io/top-switch/zh/index.md)): 中文官网主页、功能演示、安装与常见问题
+- [Official Website (English)](https://gotit-zhx.github.io/top-switch/) ([Markdown](https://gotit-zhx.github.io/top-switch/index.md)): Overview, live interactive simulator, verified specs, installation, and FAQ
+- [Official Website (简体中文)](https://gotit-zhx.github.io/top-switch/zh/) ([Markdown](https://gotit-zhx.github.io/top-switch/zh/index.md)): 中文官网主页、实时交互演示、安装与常见问题
 - [Comparison & Alternatives (English)](https://gotit-zhx.github.io/top-switch/compare/) ([Markdown](https://gotit-zhx.github.io/top-switch/compare/index.md)): Side-by-side matrix comparing TopSwitch with native macOS and comparable utilities
 - [同类工具对比（简体中文）](https://gotit-zhx.github.io/top-switch/zh/compare/) ([Markdown](https://gotit-zhx.github.io/top-switch/zh/compare/index.md)): 与 macOS 原生行为及同类工具的客观功能对比
 - [FAQ & Troubleshooting (English)](https://gotit-zhx.github.io/top-switch/faq/) ([Markdown](https://gotit-zhx.github.io/top-switch/faq/index.md)): Complete questions on Accessibility permission, Gatekeeper, compatibility, and troubleshooting
