@@ -69,6 +69,7 @@ make build
 1. 在 [Info.plist](../Resources/Info.plist) 中更新 `CFBundleShortVersionString` 并递增 `CFBundleVersion`，在 [更新日志](CHANGELOG.md) 中用 `## [X.Y.Z] - YYYY-MM-DD` 标记新版本。
 2. 确认目标提交已通过 [CI](../.github/workflows/ci.yml)，将对应的 `vX.Y.Z` 标签推到远端。[发布工作流](../.github/workflows/release.yml) 会核对版本、运行核心测试、用项目签名证书构建双架构应用并验证 DMG。
 3. 工作流上传 `TopSwitch-X.Y.Z.dmg` 和 `.sha256` 后，会把 Cask 的版本和校验值提交到 `main`。核对 [Cask](../Casks/topswitch.rb) 和实际发布文件，避免用本地重打包的校验值覆盖线上记录。
+4. 拉取最新 `main` 后，按 [GEO & SEO 现状与维护索引](GEO_SEO.md) 同步更新 [`CITATION.cff`](../CITATION.cff) 并运行 `python3 scripts/build_site.py --out _site --sync-root --check` 刷新 `llms.txt` 与官网。
 
 ### 本地检查
 

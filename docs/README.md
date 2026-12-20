@@ -28,6 +28,7 @@
 
 - [参与贡献与本地构建](CONTRIBUTING.md) — 构建命令、体验/耐久测试、代码结构与提交流程
 - [发版与签名流程](CONTRIBUTING.md#维护者发版) — 版本号更新、CI 打包、本地安装验证与 Cask 同步
+- [GEO & SEO 现状与维护索引](GEO_SEO.md) — 官网/JSON-LD/`llms.txt` 现状、发版同步清单及同级优化目录索引
 - [交互测试方案](qa/plan.md) 与 [体验测试报告](qa/report.md)
 - [工作流复测](qa/pro-workflows.md) 与 [原生界面外观复测](qa/native-appearance.md)
 

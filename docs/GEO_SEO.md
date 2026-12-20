@@ -1,0 +1,65 @@
+# TopSwitch GEO & SEO 当前现状与维护索引
+
+[中文主页](README_ZH.md) · [English](../README.md) · [文档目录](README.md) · [官网](https://gotit-zhx.github.io/top-switch/) · [贡献与发版](CONTRIBUTING.md)
+
+> **定位说明**：本文件记录 **TopSwitch** 自身的 GEO / SEO 落地现状、仓内需随功能演进维护的文件清单，以及指向同级 **macOS Plugins GEO/SEO 统一优化目录** 的索引。跨项目方法论、竞品策略、关键词簇与站外分发素材均独立存放在同级优化目录中，不与本仓源码混放。
+
+---
+
+## 1. 当前 GEO & SEO 状态快照
+
+- **同步版本**：`v1.3.3`（最后核查：2026-12-20）
+- **官方双语站（GitHub Pages · HTTPS）**：
+  - 英文主站：https://gotit-zhx.github.io/top-switch/ · [Compare](https://gotit-zhx.github.io/top-switch/compare/) · [FAQ](https://gotit-zhx.github.io/top-switch/faq/)
+  - 简体中文：https://gotit-zhx.github.io/top-switch/zh/ · [竞品对比](https://gotit-zhx.github.io/top-switch/zh/compare/) · [常见问题](https://gotit-zhx.github.io/top-switch/zh/faq/)
+- **机器可读协议（官网 + 仓库双端同步）**：
+  - [`llms.txt`](../llms.txt) / [`llms-full.txt`](../llms-full.txt)（线上：[`/llms.txt`](https://gotit-zhx.github.io/top-switch/llms.txt)、[`/llms-full.txt`](https://gotit-zhx.github.io/top-switch/llms-full.txt)）
+  - [`sitemap.xml`](https://gotit-zhx.github.io/top-switch/sitemap.xml)（6 页完整双向 `hreflang`：`en` / `zh-Hans` / `x-default`）
+  - [`robots.txt`](https://gotit-zhx.github.io/top-switch/robots.txt)（显式放行 Google/Bing/OAI/GPT/Perplexity/Claude/Apple 等检索与 AI 爬虫）
+  - JSON-LD `@graph`：`SoftwareApplication`（含 `isRelatedTo` 互链 DockFlip）+ `WebSite` + `WebPage` + `HowTo` + `FAQPage` + `BreadcrumbList`
+- **GitHub 发现层**：
+  - 根目录 [`README.md`](../README.md) 为英文主版，[`docs/README_ZH.md`](README_ZH.md) 为中文版，独立英文 [`docs/FAQ_EN.md`](FAQ_EN.md)
+  - 仓库 Description（英文优先+中文补充）、Homepage（指向官网）、满额 20 个 Topics 均已同步
+  - `1200×630` Social preview 已上传生效（[`docs/assets/og-en.png`](assets/og-en.png)）
+  - [`CITATION.cff`](../CITATION.cff) 与 [`Casks/topswitch.rb`](../Casks/topswitch.rb) 均指向官网并保持版本一致
+- **站外待办（Earned Media）**：Google Search Console、Bing Webmaster Tools、Awesome-Mac PR、AlternativeTo、Product Hunt、Reddit/V2EX/Show HN 跟踪台账维护在同级优化目录。
+
+---
+
+## 2. 仓内 GEO / SEO 资产映射与更新触发条件
+
+当 TopSwitch **发布新版本**或**新增用户可见功能**时，按此表核对仓内资产：
+
+| 仓内路径 | 职责 | 何时更新 |
+| --- | --- | --- |
+| [`site/content.json`](../site/content.json) | 官网中英双语 SSOT 内容源（Answer-First 摘要、实测参数、对比表、FAQ） | 新增核心特性、灵敏度默认值变化或竞品格局变化时 |
+| [`scripts/build_site.py`](../scripts/build_site.py) | 零依赖静态站生成器（自动读取 `Info.plist`、`Casks/topswitch.rb`、`CHANGELOG.md`） | 仅改站点结构/Schema 时；每次发版运行 `--sync-root --check` |
+| [`llms.txt`](../llms.txt) · [`llms-full.txt`](../llms-full.txt) | 仓库根目录 AI 索引与全量参考文档 | 运行 `python3 scripts/build_site.py --out _site --sync-root --check` 自动同步 |
+| [`README.md`](../README.md) · [`docs/README_ZH.md`](README_ZH.md) | GitHub 英文主版与中文版主页 | 新增可见功能、安装方式或对比维度变更时 |
+| [`docs/FAQ_EN.md`](FAQ_EN.md) · [`docs/FAQ.md`](FAQ.md) | 独立中英文 FAQ | 新增高频排查、平滑滚动工具兼容或 AI 易误解问题时 |
+| [`CITATION.cff`](../CITATION.cff) | GitHub 引用元数据 | 每次发版同步 `version` 与 `date-released` |
+| [`Casks/topswitch.rb`](../Casks/topswitch.rb) | Homebrew Cask 描述、官网与版本校验 | `release.yml` 自动更新版本与 SHA-256 |
+| [`docs/assets/og-en.png`](assets/og-en.png) · [`og-zh.png`](assets/og-zh.png) | `1200×630` OpenGraph 与 GitHub Social preview | 核心卖点或界面大改版时更新并重传 GitHub Settings |
+| [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) | 自动构建、校验并部署 GitHub Pages | 推送 `main` 改动上述路径或发布 Release 自动触发 |
+
+### 单仓快速校验与同步命令
+
+```bash
+python3 scripts/build_site.py --out _site --sync-root --check
+```
+
+---
+
+## 3. 同级 GEO & SEO 统一优化目录索引（Local Workspace Hub）
+
+与本仓库同级的跨项目优化中枢位于本地工作区 `../macos-plugins-geo-seo/`（可在多根工作区 `../macos-plugins.code-workspace` 中与 `dock-flip`、`top-switch` 一同打开）：
+
+| 目标内容 | 本地相对路径（相对于 `top-switch/` 根目录） |
+| --- | --- |
+| 优化中枢总索引与多项目注册表 | `../macos-plugins-geo-seo/README.md` · `../macos-plugins-geo-seo/projects.json` |
+| **TopSwitch 深度 GEO/SEO 策略档案**（关键词簇、实测事实库、站外文案） | `../macos-plugins-geo-seo/projects/top-switch.md` |
+| 全局现状看板、站外分发台账与 AI 引用监测 Prompt | `../macos-plugins-geo-seo/STATUS.md` |
+| 发版与功能升级维护手册（SOP） | `../macos-plugins-geo-seo/MAINTENANCE.md` |
+| GEO & SEO 头部方法论参考 | `../macos-plugins-geo-seo/METHODOLOGY.md` |
+| 一键跨项目漂移巡检与同步脚本 | `python3 ../macos-plugins-geo-seo/scripts/audit_all.py --project top-switch --sync --live` |
+| 姊妹项目 DockFlip 仓库与索引 | `../dock-flip/docs/GEO_SEO.md` |
