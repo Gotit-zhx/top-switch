@@ -130,7 +130,8 @@ TopSwitch 是免费开源软件，使用项目自签名证书发布，未购买 
 
 | 文档 | 说明 |
 | --- | --- |
-| [中文官网](https://gotit-zhx.github.io/top-switch/zh/) · [竞品对比](https://gotit-zhx.github.io/top-switch/zh/compare/) · [在线 FAQ](https://gotit-zhx.github.io/top-switch/zh/faq/) | 官方产品介绍、完整功能对比与常见问题 |
+| [中文官网](https://gotit-zhx.github.io/top-switch/zh/) · [竞品对比](https://gotit-zhx.github.io/top-switch/zh/compare/) · [在线 FAQ](https://gotit-zhx.github.io/top-switch/zh/faq/) | 官方产品介绍、完整功能对比、[更新日志](https://gotit-zhx.github.io/top-switch/zh/changelog/)（[Atom 订阅](https://gotit-zhx.github.io/top-switch/feed.xml)）与常见问题 |
+| [热门场景指南](https://gotit-zhx.github.io/top-switch/zh/guides/linux-top-bar-scroll-macos/) | [macOS 顶栏像 Linux 一样滚轮切桌面](https://gotit-zhx.github.io/top-switch/zh/guides/linux-top-bar-scroll-macos/) · [外接鼠标搭配 Mos / LinearMouse 调优](https://gotit-zhx.github.io/top-switch/zh/guides/mos-linearmouse-spaces-scrolling/) |
 | [使用指南](GUIDE.md) · [English Guide](GUIDE_EN.md) | 首次授权、菜单栏操作、方向调整、快捷键、试滑灵敏度与应用例外 |
 | [常见问题](FAQ.md) · [English FAQ](FAQ_EN.md) | 无法切桌面排查、多显示器说明、搭配 Mos / LinearMouse 等常见问题 |
 | [Homebrew 与校验](HOMEBREW.md) | 使用 Homebrew 安装、升级、卸载与校验安装包完整性 |

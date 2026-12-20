@@ -9,14 +9,17 @@
 ## 1. 当前 GEO & SEO 状态快照
 
 - **同步版本**：`v1.3.3`（最后核查：2026-12-20）
-- **官方双语站（GitHub Pages · HTTPS）**：
-  - 英文主站：https://gotit-zhx.github.io/top-switch/ · [Compare](https://gotit-zhx.github.io/top-switch/compare/) · [FAQ](https://gotit-zhx.github.io/top-switch/faq/)
-  - 简体中文：https://gotit-zhx.github.io/top-switch/zh/ · [竞品对比](https://gotit-zhx.github.io/top-switch/zh/compare/) · [常见问题](https://gotit-zhx.github.io/top-switch/zh/faq/)
+- **官方双语站（GitHub Pages · HTTPS · 12 页 HTML + 12 份 `.md` AI 镜像）**：
+  - 英文主站：https://gotit-zhx.github.io/top-switch/ · [Compare](https://gotit-zhx.github.io/top-switch/compare/) · [FAQ](https://gotit-zhx.github.io/top-switch/faq/) · [Changelog](https://gotit-zhx.github.io/top-switch/changelog/)
+  - 英文专题指南：[Linux Top-Bar Scroll on macOS](https://gotit-zhx.github.io/top-switch/guides/linux-top-bar-scroll-macos/) · [External Mouse, Mos & LinearMouse Guide](https://gotit-zhx.github.io/top-switch/guides/mos-linearmouse-spaces-scrolling/)
+  - 简体中文：https://gotit-zhx.github.io/top-switch/zh/ · [竞品对比](https://gotit-zhx.github.io/top-switch/zh/compare/) · [常见问题](https://gotit-zhx.github.io/top-switch/zh/faq/) · [更新日志](https://gotit-zhx.github.io/top-switch/zh/changelog/)
+  - 中文专题指南：[macOS 顶栏像 Linux 一样滚轮切桌面](https://gotit-zhx.github.io/top-switch/zh/guides/linux-top-bar-scroll-macos/) · [外接鼠标搭配 Mos / LinearMouse 调优](https://gotit-zhx.github.io/top-switch/zh/guides/mos-linearmouse-spaces-scrolling/)
 - **机器可读协议（官网 + 仓库双端同步）**：
-  - [`llms.txt`](../llms.txt) / [`llms-full.txt`](../llms-full.txt)（线上：[`/llms.txt`](https://gotit-zhx.github.io/top-switch/llms.txt)、[`/llms-full.txt`](https://gotit-zhx.github.io/top-switch/llms-full.txt)）
-  - [`sitemap.xml`](https://gotit-zhx.github.io/top-switch/sitemap.xml)（6 页完整双向 `hreflang`：`en` / `zh-Hans` / `x-default`）
+  - [`llms.txt`](../llms.txt) / [`llms-full.txt`](../llms-full.txt) + 全站 12 份零 HTML 噪声 `.md` 镜像（`<link rel="alternate" type="text/markdown">`）
+  - [`feed.xml`](https://gotit-zhx.github.io/top-switch/feed.xml)（Atom 1.0 发版订阅源）· [`manifest.webmanifest`](https://gotit-zhx.github.io/top-switch/manifest.webmanifest)
+  - [`sitemap.xml`](https://gotit-zhx.github.io/top-switch/sitemap.xml)（12 页完整双向 `hreflang`：`en` / `zh-Hans` / `x-default`）
   - [`robots.txt`](https://gotit-zhx.github.io/top-switch/robots.txt)（显式放行 Google/Bing/OAI/GPT/Perplexity/Claude/Apple 等检索与 AI 爬虫）
-  - JSON-LD `@graph`：`SoftwareApplication`（含 `isRelatedTo` 互链 DockFlip）+ `WebSite` + `WebPage` + `HowTo` + `FAQPage` + `BreadcrumbList`
+  - JSON-LD `@graph`：`SoftwareApplication`（含 `isRelatedTo` 互链 DockFlip）+ `TechArticle` + `CollectionPage` + `WebSite` + `WebPage` + `HowTo` + `FAQPage` + `BreadcrumbList`
 - **GitHub 发现层**：
   - 根目录 [`README.md`](../README.md) 为英文主版，[`docs/README_ZH.md`](README_ZH.md) 为中文版，独立英文 [`docs/FAQ_EN.md`](FAQ_EN.md)
   - 仓库 Description（英文优先+中文补充）、Homepage（指向官网）、满额 20 个 Topics 均已同步

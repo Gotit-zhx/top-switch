@@ -32,15 +32,23 @@ brew install --cask topswitch
 - **Conflict-Aware Custom Triggers**: Swap Space and App triggers with one button, pick modifier combinations or a temporary Bypass Switching key, and see clear inline hints whenever triggers conflict.
 - **Persistent Signing & Zero Background Waste**: Automatically pauses monitoring when locked, asleep, or excluded, backs off cleanly while awaiting permissions, and uses a persistent signing requirement (com.topswitch.app) so Accessibility survives upgrades.
 
-## Primary Pages
+## Primary Pages (HTML & Clean Markdown Mirrors)
 
-- [Official Website (English)](https://gotit-zhx.github.io/top-switch/): Overview, animated demos, verified specs, installation, and FAQ
-- [Official Website (简体中文)](https://gotit-zhx.github.io/top-switch/zh/): 中文官网主页、功能演示、安装与常见问题
-- [Comparison & Alternatives (English)](https://gotit-zhx.github.io/top-switch/compare/): Side-by-side matrix comparing TopSwitch with native macOS and comparable utilities
-- [同类工具对比（简体中文）](https://gotit-zhx.github.io/top-switch/zh/compare/): 与 macOS 原生行为及同类工具的客观功能对比
-- [FAQ & Troubleshooting (English)](https://gotit-zhx.github.io/top-switch/faq/): Complete questions on Accessibility permission, Gatekeeper, compatibility, and troubleshooting
-- [常见问题与排查（简体中文）](https://gotit-zhx.github.io/top-switch/zh/faq/): 权限隐私、自签名打开、常见排查与卸载指南
+- [Official Website (English)](https://gotit-zhx.github.io/top-switch/) ([Markdown](https://gotit-zhx.github.io/top-switch/index.md)): Overview, animated demos, verified specs, installation, and FAQ
+- [Official Website (简体中文)](https://gotit-zhx.github.io/top-switch/zh/) ([Markdown](https://gotit-zhx.github.io/top-switch/zh/index.md)): 中文官网主页、功能演示、安装与常见问题
+- [Comparison & Alternatives (English)](https://gotit-zhx.github.io/top-switch/compare/) ([Markdown](https://gotit-zhx.github.io/top-switch/compare/index.md)): Side-by-side matrix comparing TopSwitch with native macOS and comparable utilities
+- [同类工具对比（简体中文）](https://gotit-zhx.github.io/top-switch/zh/compare/) ([Markdown](https://gotit-zhx.github.io/top-switch/zh/compare/index.md)): 与 macOS 原生行为及同类工具的客观功能对比
+- [FAQ & Troubleshooting (English)](https://gotit-zhx.github.io/top-switch/faq/) ([Markdown](https://gotit-zhx.github.io/top-switch/faq/index.md)): Complete questions on Accessibility permission, Gatekeeper, compatibility, and troubleshooting
+- [常见问题与排查（简体中文）](https://gotit-zhx.github.io/top-switch/zh/faq/) ([Markdown](https://gotit-zhx.github.io/top-switch/zh/faq/index.md)): 权限隐私、自签名打开、常见排查与卸载指南
+- [Release Changelog (English)](https://gotit-zhx.github.io/top-switch/changelog/) · [更新日志（中文）](https://gotit-zhx.github.io/top-switch/zh/changelog/) · [Atom Feed](https://gotit-zhx.github.io/top-switch/feed.xml)
 - [Complete Single-File Handbook](https://gotit-zhx.github.io/top-switch/llms-full.txt): Full bilingual knowledge base for AI assistants and RAG pipelines
+
+## Workflow & Troubleshooting Guides
+
+- [How to Switch macOS Spaces Like Linux GNOME/KDE by Scrolling the Top Menu Bar](https://gotit-zhx.github.io/top-switch/guides/linux-top-bar-scroll-macos/) ([Markdown](https://gotit-zhx.github.io/top-switch/guides/linux-top-bar-scroll-macos/index.md)): Yes, you can scroll anywhere across the native macOS menu bar without replacing it—switch both virtual desktops (Spaces) and native Command+Tab apps with one hand.
+- [如何在 macOS 顶部菜单栏像 Linux GNOME/KDE 一样滚轮切换桌面](https://gotit-zhx.github.io/top-switch/zh/guides/linux-top-bar-scroll-macos/) ([Markdown](https://gotit-zhx.github.io/top-switch/zh/guides/linux-top-bar-scroll-macos/index.md)): macOS 原生顶部菜单栏完全可以直接全宽度滚动切桌面——无需替换顶栏，同时支持驱动原生 Command+Tab 应用切换与窗口起滑防误切。
+- [How to Switch macOS Spaces Smoothly with an External Mouse, Mos, or LinearMouse](https://gotit-zhx.github.io/top-switch/guides/mos-linearmouse-spaces-scrolling/) ([Markdown](https://gotit-zhx.github.io/top-switch/guides/mos-linearmouse-spaces-scrolling/index.md)): Using Mos or LinearMouse for smooth scrolling? See how TopSwitch prefers raw wheel deltas, filters duplicate events, and separates mouse vs trackpad directions.
+- [外接鼠标搭配 Mos / LinearMouse 在 macOS 上顺滑滚动切换桌面指南](https://gotit-zhx.github.io/top-switch/zh/guides/mos-linearmouse-spaces-scrolling/) ([Markdown](https://gotit-zhx.github.io/top-switch/zh/guides/mos-linearmouse-spaces-scrolling/index.md)): 同时使用 Mos 或 LinearMouse 开启平滑滚动？了解 TopSwitch 如何优先读取滚轮原始增量、过滤转发重复事件并分开调节鼠标与触控板方向。
 
 ## Repository Documentation
 

@@ -13,6 +13,7 @@
 - **System Requirements**: macOS 13.0+ (Ventura, Sonoma, Sequoia, Tahoe), Universal Binary (Apple Silicon & Intel)
 - **Installer**: https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.3/TopSwitch-1.3.3.dmg (4.6 MB)
 - **SHA-256**: `f320500e780c85249c1872d4fc286b5c8a9f1f6bfc2db44ad01a708b07c967bc`
+- **Atom Feed**: https://gotit-zhx.github.io/top-switch/feed.xml
 - **External Dependencies**: 0 (pure Swift / AppKit / SwiftUI)
 - **Network / Telemetry**: 100% offline, 0 network requests, 0 analytics, 0 crash uploads
 
@@ -30,6 +31,24 @@
 - **Timed Pauses & Per-App Exceptions**: Right-click the menu bar icon to pause for 5, 15, 30, or 60 minutes during screen sharing or meetings, or add games and remote-desktop apps to App Exceptions (supports both exclude list and allowlist modes).
 - **Conflict-Aware Custom Triggers**: Swap Space and App triggers with one button, pick modifier combinations or a temporary Bypass Switching key, and see clear inline hints whenever triggers conflict.
 - **Persistent Signing & Zero Background Waste**: Automatically pauses monitoring when locked, asleep, or excluded, backs off cleanly while awaiting permissions, and uses a persistent signing requirement (com.topswitch.app) so Accessibility survives upgrades.
+
+## Workflow Guides (English)
+
+### How to Switch macOS Spaces Like Linux GNOME/KDE by Scrolling the Top Menu Bar
+
+Yes—contrary to outdated forum claims, you can scroll anywhere across the native macOS top menu bar to switch virtual desktops (Spaces), just like Linux GNOME or KDE panels. Install TopSwitch (free, MIT open source, macOS 13+), grant Accessibility permission, and scroll anywhere on the menu bar to switch Spaces—or hold ⌥ Option and scroll to drive macOS's native ⌘Tab app switcher.
+
+- **Confirm macOS Mission Control Space shortcuts are enabled**: In System Settings → Keyboard → Keyboard Shortcuts → Mission Control, make sure Move left a space and Move right a space are checked (any custom key binding works; TopSwitch reads your active shortcuts read-only).
+- **Install TopSwitch and grant Accessibility**: Install TopSwitch-1.3.3.dmg (or via Homebrew Cask below) and enable TopSwitch under Privacy & Security → Accessibility (Device Control and Data Access on macOS 27+).
+- **Scroll anywhere on the top menu bar**: Move your cursor anywhere onto the top bar (even when auto-hidden or in full-screen apps by pushing to the top edge) and scroll to switch Spaces, or hold ⌥ Option + scroll to switch apps.
+
+### How to Switch macOS Spaces Smoothly with an External Mouse, Mos, or LinearMouse
+
+Smooth-scrolling utilities like Mos and LinearMouse synthesize phased scroll events that can cause other macOS switchers to flip directions or skip multiple Spaces per wheel click. TopSwitch (free, MIT open source) reads across both the HID and login-session layers, prefers raw wheel deltas on stepped mice, deduplicates forwarded events, and gives your mouse wheel and trackpad completely independent direction and sensitivity controls.
+
+- **Test your baseline in Settings → Sensitivity**: Open Settings → Sensitivity and roll your mouse wheel inside the dashed live practice area. Confirm each physical wheel notch registers exactly one step in the direction you expect.
+- **Adjust independent mouse vs trackpad directions**: Under Settings → Switching, click Directions… for Spaces and Apps separately to invert mouse wheel vertical/horizontal directions without affecting your MacBook trackpad (or macOS global Natural Scrolling).
+- **Raise Wheel Interval if stepped clicks double-skip**: If a sensitive wheel or third-party smooth-scroll tail triggers two Spaces on one notch, raise Scroll wheel interval from the default 250 ms to 300–350 ms. Check Mos/LinearMouse per-app overrides if only one app behaves differently.
 
 ## Installation & First-Time Setup
 
@@ -84,6 +103,14 @@ Bottom line: If you want a free, MIT-licensed, zero-config utility that lets you
 - **Choose WhichSpace if…**: Your main goal is seeing the current desktop number (1, 2, 3…) pinned in your menu bar and you don't mind aiming directly at that icon to scroll. You can also run WhichSpace alongside TopSwitch.
 - **Choose BetterTouchTool if…**: You need a massive commercial automation workbench covering Touch Bar, multi-finger trackpad gestures, window snapping, and keyboard macros beyond menu bar scrolling.
 - **Choose SketchyBar if…**: You already use tiling window managers like yabai or AeroSpace and enjoy writing shell/Lua configs to completely replace the stock macOS menu bar.
+
+## Recent Releases
+
+- **v1.3.3 (2026-12-19)**: Settings now ignores hidden forms and resumes resizing when the same form returns. Resetting preferences clears invalid stored values. Swapping or resetting triggers no longer exposes an intermediate combination to the gesture recognizer. Conflict messages and accessibility hints agree on which trigger is blocked, with bypass taking priority. TopSwitch reuses localization resources and stops checking enabled system shortcuts at the first match.
+- **v1.3.2 (2026-12-14)**: Fixes a tab-transition race where the outgoing form could briefly remain first in the view hierarchy and delay automatic Settings window resizing.
+- **v1.3.1 (2026-12-14)**: TopSwitch prefers raw deltas for stepped wheels and handles forwarded scroll events more reliably, reducing wrong directions, duplicate switches and interrupted gestures. The Settings window now resizes automatically to each tab's rendered height, consolidates shortcut controls into Switching and General by removing the redundant Shortcuts tab, unifies layout and shortcut recording with DockFlip, and adds search to App Exceptions when listing more than 5 apps.
+- **v1.3.0 (2026-12-13)**: First launch now guides you through granting access in System Settings. Right-click the native menu bar item for timed pauses and app exceptions. Try gestures while adjusting sensitivity. Switching between a trackpad and a smooth-scrolling utility no longer carries over motion or delays selection. Keys pressed before the first app switch is sent retain their original modifiers.
+- **v1.2.5 (2026-12-13)**: Menu bar gestures recover when a device omits a gesture boundary. The practice area now measures scrolling intervals the same way as the menu bar.
 
 ## Frequently Asked Questions (English)
 
@@ -158,6 +185,16 @@ Uninstall: Quit TopSwitch and drag it to the Trash, or run brew uninstall --cask
 | 实时试滑预览与逐屏切换诊断 | 内置 | 无 | 无 | 无 | 无 | 无 |
 | 定时暂停（5–60 分钟）与应用例外 | 支持（排除/仅启用） | 无 | 无 | 无 | 支持 | 需脚本 |
 | 零联网与零第三方依赖 | 4.6 MB Swift（0 依赖） | 系统自带 | 开源 | 开源 | 闭源 | 依赖脚本配置 |
+
+## 常见场景指南（简体中文）
+
+### 如何在 macOS 顶部菜单栏像 Linux GNOME/KDE 一样滚轮切换桌面
+
+与很多过时帖子的说法不同，macOS 完全可以在原生顶部菜单栏任意位置直接滚动鼠标滚轮来切换虚拟桌面（Spaces），体验接近 Linux GNOME / KDE 顶栏。安装免费 MIT 开源的 TopSwitch（macOS 13+）并开启辅助功能权限后，把指针移到顶栏直接滚轮即可切桌面，按住 ⌥ Option 滚轮还可驱动原生 ⌘Tab 应用切换栏。
+
+### 外接鼠标搭配 Mos / LinearMouse 在 macOS 上顺滑滚动切换桌面指南
+
+在 macOS 上同时使用 Mos 或 LinearMouse 等平滑滚动工具时，平滑插值产生的阶段事件容易导致普通切桌面工具出现方向反转或一格滚轮连切多个桌面。TopSwitch（免费 MIT 开源）在 HID 与登录会话双层监听滚动，对有刻度滚轮优先读取原始增量并过滤转发重复事件，同时把鼠标滚轮和触控板的方向与灵敏度完全解耦。
 
 ## 常见问题与排查（简体中文）
 

@@ -130,7 +130,8 @@ TopSwitch is a free, self-signed open-source app and is not notarized through Ap
 
 | Resource | What’s inside |
 | --- | --- |
-| [Official Website](https://gotit-zhx.github.io/top-switch/) ([中文官网](https://gotit-zhx.github.io/top-switch/zh/)) | Bilingual landing page, comparison matrix, structured FAQ, and direct download |
+| [Official Website](https://gotit-zhx.github.io/top-switch/) ([中文官网](https://gotit-zhx.github.io/top-switch/zh/)) | Bilingual landing page, comparison matrix, structured FAQ, [Changelog](https://gotit-zhx.github.io/top-switch/changelog/) ([Atom](https://gotit-zhx.github.io/top-switch/feed.xml)), and direct download |
+| [Workflow Guides](https://gotit-zhx.github.io/top-switch/guides/linux-top-bar-scroll-macos/) | [Linux GNOME/KDE Top-Bar Scroll on Mac](https://gotit-zhx.github.io/top-switch/guides/linux-top-bar-scroll-macos/) · [External Mouse, Mos & LinearMouse Guide](https://gotit-zhx.github.io/top-switch/guides/mos-linearmouse-spaces-scrolling/) |
 | [User Guide (English)](docs/GUIDE_EN.md) · [使用指南（中文）](docs/GUIDE.md) | First-time setup, menu bar controls, directions, sensitivity, and app exceptions |
 | [FAQ & Troubleshooting (English)](docs/FAQ_EN.md) · [常见问题（中文）](docs/FAQ.md) | Space switching diagnostics, Mos/LinearMouse tips, trigger conflicts, and timed pauses |
 | [Homebrew & SHA-256 Verification](docs/HOMEBREW.md) | Installing, upgrading, uninstalling, and verifying `.dmg` checksums |

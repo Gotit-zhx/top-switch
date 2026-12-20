@@ -47,8 +47,157 @@
         "overview": "Overview",
         "compare": "Compare",
         "faq": "FAQ",
+        "changelog": "Changelog",
         "download": "Download"
       },
+      "guides_section_title": "Popular macOS switching workflows & guides",
+      "guides_section_lead": "Deep-dive guides for the two most searched external-mouse and workspace-switching workflows on macOS:",
+      "read_guide": "Read guide",
+      "changelog_page": {
+        "title": "TopSwitch Changelog & Release History — macOS 13+ Updates",
+        "description": "Complete release notes and version history for TopSwitch, the free open-source macOS menu bar Space and Command+Tab app switcher.",
+        "h1": "TopSwitch Release History & Changelog",
+        "lead": "Every TopSwitch release is built as a Universal Binary (Apple Silicon & Intel) with persistent code signing so macOS Accessibility permissions survive upgrades. Subscribe via Atom or upgrade with `brew upgrade --cask topswitch`.",
+        "atom_cta": "Subscribe (Atom XML)"
+      },
+      "guides": [
+        {
+          "slug": "linux-top-bar-scroll-macos",
+          "breadcrumb": "Linux Top-Bar Scroll on macOS",
+          "title": "How to Switch macOS Spaces Like Linux GNOME/KDE by Scrolling the Menu Bar",
+          "description": "Bring Linux GNOME and KDE top-bar scroll workspace switching to the native macOS menu bar with TopSwitch—free, MIT open source, zero icon aiming, plus native Command+Tab app switching.",
+          "h1": "How to Switch macOS Spaces Like Linux GNOME/KDE by Scrolling the Top Menu Bar",
+          "card_summary": "Yes, you can scroll anywhere across the native macOS menu bar without replacing it—switch both virtual desktops (Spaces) and native Command+Tab apps with one hand.",
+          "answer": "Yes—contrary to outdated forum claims, you can scroll **anywhere across the native macOS top menu bar** to switch virtual desktops (Spaces), just like Linux GNOME or KDE panels. Install **TopSwitch** (free, MIT open source, macOS 13+), grant Accessibility permission, and scroll anywhere on the menu bar to switch Spaces—or hold `⌥ Option` and scroll to drive macOS's native `⌘Tab` app switcher.",
+          "answer_sub": "No menu bar replacement (unlike SketchyBar), no aiming at a tiny status icon (unlike WhichSpace), built-in window Scroll Guard, and 100% offline zero-dependency Swift.",
+          "steps_title": "3-Step Setup on macOS 13–26",
+          "steps": [
+            {
+              "title": "Confirm macOS Mission Control Space shortcuts are enabled",
+              "body": "In **System Settings → Keyboard → Keyboard Shortcuts → Mission Control**, make sure **Move left a space** and **Move right a space** are checked (any custom key binding works; TopSwitch reads your active shortcuts read-only)."
+            },
+            {
+              "title": "Install TopSwitch and grant Accessibility",
+              "body": "Install `TopSwitch-{version}.dmg` (or via Homebrew Cask below) and enable **TopSwitch** under **Privacy & Security → Accessibility** (**Device Control and Data Access** on macOS 27+)."
+            },
+            {
+              "title": "Scroll anywhere on the top menu bar",
+              "body": "Move your cursor anywhere onto the top bar (even when auto-hidden or in full-screen apps by pushing to the top edge) and scroll to switch Spaces, or hold `⌥ Option` + scroll to switch apps."
+            }
+          ],
+          "table": {
+            "title": "Linux Top-Bar Scroll vs macOS Approaches",
+            "headers": ["Approach", "Full-Width Native Bar", "Switches Spaces & Apps", "Window Scroll Guard", "Config Effort"],
+            "rows": [
+              ["TopSwitch (Free · MIT)", "Yes (entire top bar)", "Both (Spaces + `⌘Tab`)", "Built-in", "Zero config"],
+              ["WhichSpace (Free · MIT)", "No (single Space icon only)", "Spaces only", "Icon-bounded", "Low"],
+              ["Scroll Wheel Mission Control", "No (hold middle button)", "Spaces / Mission Control", "Button-gated", "Low"],
+              ["BetterTouchTool (Paid)", "Requires custom triggers", "Requires manual setup", "Manual rules", "Medium–High"],
+              ["SketchyBar (Free · GPL-3.0)", "Replaces native bar", "Via shell scripts", "Custom script", "High"]
+            ]
+          },
+          "deep_dive_title": "How TopSwitch Works Cleanly on the Native Menu Bar",
+          "sections": [
+            {
+              "title": "Full-Width Menu Bar Geometry + Multi-Display Support",
+              "paragraphs": [
+                "TopSwitch computes exact menu bar geometry across standard displays, notched MacBook displays, auto-hidden menu bars, and multi-monitor horizontal or vertical arrangements. You never have to hunt for a 20-pixel icon."
+              ]
+            },
+            {
+              "title": "Window-Origin Scroll Guard",
+              "paragraphs": [
+                "A classic annoyance with edge scrolling is accidentally switching Spaces while scrolling a long webpage near the top of the screen. TopSwitch tracks where each scroll gesture starts: if it began inside a window, drifting into the menu bar keeps scrolling that window instead of switching."
+              ]
+            },
+            {
+              "title": "Built-In Per-Display Diagnostics",
+              "paragraphs": [
+                "If Space switching doesn't respond on a fresh Mac, open **Settings → General → Diagnostics** (or `⌥`-click the menu bar icon) to see each monitor's Space count, active index, and whether macOS's Space shortcuts are enabled—TopSwitch never silently alters your system preferences."
+              ]
+            }
+          ],
+          "faq_title": "Related Questions",
+          "faqs": [
+            {
+              "q": "Does TopSwitch replace or modify the macOS menu bar?",
+              "a": [
+                "No. TopSwitch leaves Apple's native menu bar 100% untouched and works even if you hide TopSwitch's own status bar icon."
+              ]
+            },
+            {
+              "q": "Can I also switch apps with the mouse wheel, not just Spaces?",
+              "a": [
+                "Yes. Hold `⌥ Option` (customizable or swappable with Space switching) while scrolling in the menu bar to browse macOS's native `⌘Tab` app switcher—release to confirm or press `Esc` to cancel."
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "mos-linearmouse-spaces-scrolling",
+          "breadcrumb": "External Mouse, Mos & LinearMouse Guide",
+          "title": "How to Switch macOS Spaces Smoothly with an External Mouse, Mos, or LinearMouse",
+          "description": "Stop direction flips and double-skipping when using an external mouse with Mos or LinearMouse on macOS. Tune raw-delta wheel switching and per-device directions in TopSwitch.",
+          "h1": "How to Switch macOS Spaces Smoothly with an External Mouse, Mos, or LinearMouse",
+          "card_summary": "Using Mos or LinearMouse for smooth scrolling? See how TopSwitch prefers raw wheel deltas, filters duplicate events, and separates mouse vs trackpad directions.",
+          "answer": "Smooth-scrolling utilities like **Mos** and **LinearMouse** synthesize phased scroll events that can cause other macOS switchers to flip directions or skip multiple Spaces per wheel click. **TopSwitch** (free, MIT open source) reads across both the HID and login-session layers, prefers **raw wheel deltas** on stepped mice, deduplicates forwarded events, and gives your mouse wheel and trackpad completely independent direction and sensitivity controls.",
+          "answer_sub": "Includes an in-window **Live Gesture Preview** under Settings → Sensitivity so you can tune wheel interval (default `250 ms`) and trackpad distance (default `22 pt`) without leaving your current Space.",
+          "steps_title": "3-Step Tuning Guide for External Mice + Mos / LinearMouse",
+          "steps": [
+            {
+              "title": "Test your baseline in Settings → Sensitivity",
+              "body": "Open **Settings → Sensitivity** and roll your mouse wheel inside the dashed live practice area. Confirm each physical wheel notch registers exactly one step in the direction you expect."
+            },
+            {
+              "title": "Adjust independent mouse vs trackpad directions",
+              "body": "Under **Settings → Switching**, click **Directions…** for Spaces and Apps separately to invert mouse wheel vertical/horizontal directions without affecting your MacBook trackpad (or macOS global Natural Scrolling)."
+            },
+            {
+              "title": "Raise Wheel Interval if stepped clicks double-skip",
+              "body": "If a sensitive wheel or third-party smooth-scroll tail triggers two Spaces on one notch, raise **Scroll wheel interval** from the default `250 ms` to `300–350 ms`. Check Mos/LinearMouse per-app overrides if only one app behaves differently."
+            }
+          ],
+          "table": {
+            "title": "How TopSwitch Handles Stepped Mice vs Trackpads",
+            "headers": ["Input Source", "Detection Signal", "Default Threshold", "Direction Control"],
+            "rows": [
+              ["Stepped Mouse Wheel (with/without Mos or LinearMouse)", "Prefers raw wheel delta + HID/session dedupe + bounce suppression", "`250 ms` wheel interval (tunable)", "Independent Vertical & Horizontal per action"],
+              ["MacBook Trackpad / Magic Trackpad", "Continuous two-finger gesture points with phase tracking", "`22 pt` swipe distance (tunable)", "Independent Vertical & Horizontal per action"],
+              ["Phaseless Continuous Device (e.g. Magic Mouse)", "Continuous scroll delta with idle-gap reset", "`22 pt` swipe distance (tunable)", "Independent Vertical & Horizontal per action"]
+            ]
+          },
+          "deep_dive_title": "Troubleshooting Smooth-Scroll Edge Cases",
+          "sections": [
+            {
+              "title": "Why Direction Inside a Webpage Can Differ from TopSwitch",
+              "paragraphs": [
+                "Tools like Mos or LinearMouse may invert processed scroll events for web pages while leaving raw hardware wheel deltas untouched. Because TopSwitch prefers raw deltas on stepped wheels for consistent physical feedback, you can align directions cleanly using TopSwitch's **Directions…** popover without breaking browser scrolling."
+              ]
+            },
+            {
+              "title": "Per-App Rules in Mos / LinearMouse",
+              "paragraphs": [
+                "Remember that TopSwitch's live practice box only receives events targeted at TopSwitch's own window. If switching behaves differently **only while one specific app is frontmost**, inspect whether Mos or LinearMouse has a custom rule for that app, or add that app to TopSwitch's **App Exceptions**."
+              ]
+            }
+          ],
+          "faq_title": "Related Questions",
+          "faqs": [
+            {
+              "q": "Can I reverse mouse wheel Space switching without reversing my MacBook trackpad?",
+              "a": [
+                "Yes. TopSwitch exposes four independent direction toggles (Mouse Vertical, Mouse Horizontal, Trackpad Vertical, Trackpad Horizontal) separately for Space switching and App switching."
+              ]
+            },
+            {
+              "q": "What if a mouse utility completely blocks scroll events at both HID and session layers?",
+              "a": [
+                "If a third-party driver consumes scroll events before either layer sees them, TopSwitch cannot receive the gesture. Temporarily disable that driver's per-app rule or check event tap order via **Diagnostics**."
+              ]
+            }
+          ]
+        }
+      ],
       "badge_platform": "macOS 13+ Universal",
       "badge_price": "Free · MIT Open Source",
       "home_title": "TopSwitch — Scroll the macOS Menu Bar to Switch Spaces & Apps (Free & Open Source)",
@@ -367,8 +516,157 @@
         "overview": "概览",
         "compare": "竞品对比",
         "faq": "常见问题",
+        "changelog": "更新日志",
         "download": "下载"
       },
+      "guides_section_title": "热门场景指南与进阶用法",
+      "guides_section_lead": "针对 macOS 外接鼠标切桌面与平滑滚动兼容两大高频痛点，提供实测验证的配置指南：",
+      "read_guide": "阅读指南",
+      "changelog_page": {
+        "title": "TopSwitch 更新日志与版本历史 — macOS 13+ 发版记录",
+        "description": "查看免费开源 macOS 菜单栏滚动切换工具 TopSwitch 的完整版本更新历史、滚轮去重优化与快捷键冲突修复记录。",
+        "h1": "TopSwitch 更新日志与版本历史",
+        "lead": "每个正式版本均为 Apple Silicon 与 Intel 双架构通用包，采用持久签名避免升级重授辅助功能权限。支持订阅 Atom 更新源，或通过 `brew upgrade --cask topswitch` 一键升级。",
+        "atom_cta": "订阅 Atom 更新源"
+      },
+      "guides": [
+        {
+          "slug": "linux-top-bar-scroll-macos",
+          "breadcrumb": "macOS 实现 Linux 顶栏滚轮切桌面",
+          "title": "如何在 macOS 顶部菜单栏像 Linux GNOME/KDE 一样滚轮切换桌面（免费开源）",
+          "description": "无需替换 macOS 原生菜单栏、无需瞄准小图标，用免费开源的 TopSwitch 在顶栏任意位置滚动鼠标滚轮单手切换虚拟桌面（Spaces）与原生 Command+Tab 应用。",
+          "h1": "如何在 macOS 顶部菜单栏像 Linux GNOME/KDE 一样滚轮切换桌面",
+          "card_summary": "macOS 原生顶部菜单栏完全可以直接全宽度滚动切桌面——无需替换顶栏，同时支持驱动原生 Command+Tab 应用切换与窗口起滑防误切。",
+          "answer": "与很多过时帖子的说法不同，macOS **完全可以在原生顶部菜单栏任意位置直接滚动鼠标滚轮来切换虚拟桌面（Spaces）**，体验接近 Linux GNOME / KDE 顶栏。安装免费 MIT 开源的 **TopSwitch**（macOS 13+）并开启辅助功能权限后，把指针移到顶栏直接滚轮即可切桌面，按住 `⌥ Option` 滚轮还可驱动原生 `⌘Tab` 应用切换栏。",
+          "answer_sub": "不替换原生菜单栏（区别于 SketchyBar）、不用瞄准微小编号图标（区别于 WhichSpace），自带窗口起滑防误切，纯原生零依赖 Swift，零联网运行。",
+          "steps_title": "3 步完成配置（macOS 13–26）",
+          "steps": [
+            {
+              "title": "确认已启用系统调度中心左右切桌面快捷键",
+              "body": "在「系统设置 → 键盘 → 键盘快捷键 → 调度中心」中勾选「向左移动一个空间」和「向右移动一个空间」（任意自定义按键均可，TopSwitch 只读读取，绝不修改你的系统配置）。"
+            },
+            {
+              "title": "安装 TopSwitch 并开启辅助功能权限",
+              "body": "下载 `TopSwitch-{version}.dmg` 拖入 `/Applications`（或运行下方 Homebrew 命令），按欢迎窗口引导在「隐私与安全性 → 辅助功能」（macOS 27+ 为「设备控制和数据访问」）打开 **TopSwitch**。"
+            },
+            {
+              "title": "移到顶栏任意位置直接滚动",
+              "body": "无需对准图标（自动隐藏菜单栏与全屏应用把指针贴顶即可），直接滚轮切换虚拟桌面，按住 `⌥ Option` 滚轮切换应用。"
+            }
+          ],
+          "table": {
+            "title": "macOS 实现顶栏滚轮切桌面的主流方案对比",
+            "headers": ["方案", "原生顶栏全宽度触发", "同时切桌面 + 切应用", "窗口起滑防误切", "配置门槛"],
+            "rows": [
+              ["TopSwitch（免费 · MIT）", "支持（整个顶栏免瞄准）", "双支持（Spaces + `⌘Tab`）", "内置防误切", "零配置开箱即用"],
+              ["WhichSpace（免费 · MIT）", "不支持（仅桌面编号图标）", "仅切桌面", "依赖小图标区域", "低"],
+              ["Scroll Wheel Mission Control", "不支持（需按住鼠标中键）", "切桌面 / 调度中心", "依赖按住中键", "低"],
+              ["BetterTouchTool（付费）", "需手动编写触发器", "需手动配置", "需手动规则", "中–高"],
+              ["SketchyBar（免费 · GPL-3.0）", "需替换系统原生菜单栏", "需写 Shell 脚本", "需自行脚本", "高"]
+            ]
+          },
+          "deep_dive_title": "TopSwitch 如何稳定适配原生 macOS 菜单栏",
+          "sections": [
+            {
+              "title": "全宽度菜单栏几何识别 + 刘海屏与多屏适配",
+              "paragraphs": [
+                "TopSwitch 精确计算普通显示器、MacBook 刘海屏、自动隐藏菜单栏以及横纵拼接多显示器的顶栏区域，鼠标随手一甩到屏幕顶边即可顺滑切换，彻底告别瞄准 20px 图标的挫败感。"
+              ]
+            },
+            {
+              "title": "窗口起滑防误切（Scroll Guard）",
+              "paragraphs": [
+                "在网页、长文档或设计画布靠近顶部滚动时，很多顶栏工具容易误触发切屏。TopSwitch 会记录每次手势的起点：只要滚动是从窗口内容区开始的，即使中途指针飘进菜单栏，依然只滚动原窗口。"
+              ]
+            },
+            {
+              "title": "内置逐显示器「切换检查」",
+              "paragraphs": [
+                "新机首次使用若未切屏，打开「设置 → 通用 → 切换检查」（或按住 `⌥` 点菜单栏图标），可直观看到每块屏幕的桌面总数、当前位置和系统快捷键状态，10 秒定位问题。"
+              ]
+            }
+          ],
+          "faq_title": "相关常见问题",
+          "faqs": [
+            {
+              "q": "TopSwitch 会替换或魔改 macOS 原生顶部菜单栏吗？",
+              "a": [
+                "不会。TopSwitch 100% 保留系统原生菜单栏外观与所有应用菜单，即便在设置里隐藏 TopSwitch 自己的状态栏图标也照常工作。"
+              ]
+            },
+            {
+              "q": "除了切桌面，也能用鼠标滚轮切换应用吗？",
+              "a": [
+                "可以。按住 `⌥ Option`（可自定义或与切桌面一键互换）在菜单栏滚动，即可驱动系统原生 `⌘Tab` 应用切换栏；松开确认，按 `Esc` 取消。"
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "mos-linearmouse-spaces-scrolling",
+          "breadcrumb": "外接鼠标与 Mos / LinearMouse 调优",
+          "title": "外接鼠标搭配 Mos / LinearMouse 在 macOS 上顺滑滚动切换桌面指南",
+          "description": "解决 macOS 外接鼠标搭配 Mos 或 LinearMouse 平滑滚动时切桌面方向错乱或一拨连跳的问题：原始增量优先、四向独立反转与灵敏度试滑调优。",
+          "h1": "外接鼠标搭配 Mos / LinearMouse 在 macOS 上顺滑滚动切换桌面指南",
+          "card_summary": "同时使用 Mos 或 LinearMouse 开启平滑滚动？了解 TopSwitch 如何优先读取滚轮原始增量、过滤转发重复事件并分开调节鼠标与触控板方向。",
+          "answer": "在 macOS 上同时使用 **Mos** 或 **LinearMouse** 等平滑滚动工具时，平滑插值产生的阶段事件容易导致普通切桌面工具出现方向反转或一格滚轮连切多个桌面。**TopSwitch**（免费 MIT 开源）在 HID 与登录会话双层监听滚动，对有刻度滚轮优先读取**原始增量**并过滤转发重复事件，同时把鼠标滚轮和触控板的方向与灵敏度完全解耦。",
+          "answer_sub": "内置「设置 → 灵敏度」实时手势试滑区，可在不切走当前桌面的前提下微调滚轮切换间隔（默认 `250 ms`）与触控板触发距离（默认 `22 pt`）。",
+          "steps_title": "3 步调出最跟手的外接鼠标体验",
+          "steps": [
+            {
+              "title": "在「设置 → 灵敏度」试滑确认基线",
+              "body": "打开「设置 → 灵敏度」，在虚线手势试用区内拨动一格滚轮，确认方向与触发次数与手感一致。"
+            },
+            {
+              "title": "独立设置鼠标与触控板方向",
+              "body": "在「设置 → 切换行为」中分别点开桌面切换与应用切换的**「方向…」**，可独立反转鼠标滚轮的上下/左右方向，完全不影响触控板或系统全局「自然滚动」。"
+            },
+            {
+              "title": "按需微调「滚轮切换间隔」防连跳",
+              "body": "如遇高灵敏度滚轮或平滑滚动惯性拖尾造成一拨连切两屏，将「滚轮切换间隔」从默认 `250 ms` 适当调大至 `300–350 ms`；若仅在某一个应用内异常，检查 Mos / LinearMouse 是否为该应用设了单独规则。"
+            }
+          ],
+          "table": {
+            "title": "TopSwitch 对不同输入设备的事件识别策略",
+            "headers": ["输入设备", "底层识别策略", "默认阈值", "方向独立控制"],
+            "rows": [
+              ["有刻度鼠标滚轮（含 Mos / LinearMouse）", "优先原始滚轮增量 + HID/会话双层去重 + 回弹抑制", "`250 ms` 滚轮间隔（可调）", "桌面/应用各自独立上下左右反转"],
+              ["MacBook / 妙控触控板", "双指连续位移点数 + 手势阶段跟踪", "`22 pt` 触发距离（可调）", "桌面/应用各自独立上下左右反转"],
+              ["无阶段连续设备（如 Magic Mouse）", "连续滚动增量 + 空闲间隔自动复位", "`22 pt` 触发距离（可调）", "桌面/应用各自独立上下左右反转"]
+            ]
+          },
+          "deep_dive_title": "平滑滚动常见现象排查",
+          "sections": [
+            {
+              "title": "为什么网页滚动方向和顶栏切桌面方向有时相反？",
+              "paragraphs": [
+                "Mos 或 LinearMouse 常会反转处理后的应用滚动方向，但硬件原始滚轮增量仍保持物理方向。TopSwitch 为保证离散滚轮每拨一格都稳定一致，优先采用原始增量；只需在 TopSwitch 的「方向…」弹窗里单独勾选「反转上下滚动」即可与网页手感完全统一。"
+              ]
+            },
+            {
+              "title": "如何排查单个应用内的异常？",
+              "paragraphs": [
+                "注意「手势试用区」只接收发给 TopSwitch 窗口本身的事件，无法模拟第三方工具为其他应用配置的专属规则。如果**仅在某一个软件前台时**方向相反或连跳，优先检查 Mos / LinearMouse 的应用例外列表，或直接将该软件加入 TopSwitch「应用例外」。"
+              ]
+            }
+          ],
+          "faq_title": "相关常见问题",
+          "faqs": [
+            {
+              "q": "反转外接鼠标滚轮的切桌面方向，会把 MacBook 触控板也反过来吗？",
+              "a": [
+                "不会。TopSwitch 为桌面切换与应用切换各自提供 4 枚完全独立的开关（鼠标上下、鼠标左右、触控板上下、触控板左右），互不干扰。"
+              ]
+            },
+            {
+              "q": "如果某款鼠标驱动同时吞掉了 HID 与登录会话两层的滚动事件怎么办？",
+              "a": [
+                "若驱动在两层之前直接拦截吞掉了滚动事件，TopSwitch 将无法收到信号。可打开「切换检查」查看监听顺序状态，或暂时关闭该驱动对应的应用专属规则对比验证。"
+              ]
+            }
+          ]
+        }
+      ],
       "badge_platform": "macOS 13+ Universal",
       "badge_price": "免费 · MIT 开源",
       "home_title": "TopSwitch — macOS 顶部菜单栏滚轮切换桌面与应用（免费开源）",

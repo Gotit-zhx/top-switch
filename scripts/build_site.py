@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""SSOT static website, JSON-LD, sitemap.xml, robots.txt, and llms.txt generator.
+"""SSOT static website, JSON-LD, sitemap.xml, Atom feed, .md mirrors, and llms.txt generator.
 
 Reads live release metadata from Resources/Info.plist, Casks/*.rb, and docs/CHANGELOG.md,
 combines it with site/content.json, generates a zero-dependency bilingual (EN + ZH-Hans)
-static site optimized for SEO & GEO, and optionally syncs repo-root llms.txt / llms-full.txt.
+static site optimized for SEO & GEO (12 HTML pages, 12 clean .md mirrors, Atom feed.xml,
+manifest.webmanifest, sitemap.xml, robots.txt, llms.txt, llms-full.txt), and optionally
+syncs repo-root llms.txt / llms-full.txt.
 """
 
 from __future__ import annotations
@@ -11,7 +13,6 @@ from __future__ import annotations
 import argparse
 import html
 import json
-import os
 import plistlib
 import re
 import shutil
@@ -74,11 +75,7 @@ STYLE_CSS = """\
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-
-html {
-  scroll-behavior: smooth;
-  -webkit-text-size-adjust: 100%;
-}
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
@@ -122,7 +119,6 @@ a:focus-visible, button:focus-visible {
   padding: 0 24px;
 }
 
-/* Header */
 .site-header {
   position: sticky;
   top: 0;
@@ -153,23 +149,19 @@ a:focus-visible, button:focus-visible {
   letter-spacing: -0.02em;
 }
 .brand:hover { text-decoration: none; color: var(--text); }
-.brand img {
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
-}
+.brand img { width: 30px; height: 30px; border-radius: 7px; }
 
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 
 .site-nav a {
-  padding: 6px 12px;
+  padding: 6px 11px;
   border-radius: 8px;
-  font-size: 0.92rem;
+  font-size: 0.91rem;
   font-weight: 500;
   color: var(--text-muted);
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -187,11 +179,7 @@ a:focus-visible, button:focus-visible {
   font-weight: 600 !important;
 }
 
-/* Hero */
-.hero {
-  padding: 52px 0 36px;
-}
-
+.hero { padding: 52px 0 34px; }
 .hero-head {
   display: flex;
   align-items: center;
@@ -199,20 +187,8 @@ a:focus-visible, button:focus-visible {
   flex-wrap: wrap;
   margin-bottom: 18px;
 }
-
-.hero-icon {
-  width: 68px;
-  height: 68px;
-  border-radius: 16px;
-  box-shadow: var(--shadow-md);
-}
-
-.badge-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
+.hero-icon { width: 68px; height: 68px; border-radius: 16px; box-shadow: var(--shadow-md); }
+.badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 .pill {
   display: inline-flex;
@@ -226,35 +202,32 @@ a:focus-visible, button:focus-visible {
   color: var(--accent);
   border: 1px solid var(--accent-border);
 }
+.pill-ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
 
-.pill-ok {
-  background: var(--ok-soft);
-  color: var(--ok);
-  border-color: transparent;
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.88rem;
+  color: var(--text-soft);
+  margin: 0 0 18px;
 }
 
 h1 {
   margin: 0 0 16px;
-  font-size: clamp(2rem, 4.4vw, 3.1rem);
+  font-size: clamp(1.95rem, 4.2vw, 3.0rem);
   line-height: 1.16;
   letter-spacing: -0.03em;
   font-weight: 800;
 }
-
 h2 {
   margin: 0 0 12px;
-  font-size: clamp(1.42rem, 2.6vw, 1.9rem);
+  font-size: clamp(1.38rem, 2.5vw, 1.85rem);
   line-height: 1.24;
   letter-spacing: -0.02em;
   font-weight: 750;
 }
-
-h3 {
-  margin: 0 0 8px;
-  font-size: 1.12rem;
-  line-height: 1.35;
-  font-weight: 700;
-}
+h3 { margin: 0 0 8px; font-size: 1.12rem; line-height: 1.35; font-weight: 700; }
 
 .answer-box {
   margin: 0 0 26px;
@@ -264,18 +237,13 @@ h3 {
   border-left: 4px solid var(--accent);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
-  font-size: 1.05rem;
+  font-size: 1.04rem;
   color: var(--text);
 }
 .answer-box p { margin: 0; }
 .answer-box p + p { margin-top: 8px; color: var(--text-muted); font-size: 0.96rem; }
 
-.cta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 28px;
-}
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
 
 .btn {
   display: inline-flex;
@@ -291,29 +259,21 @@ h3 {
   transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 .btn:hover { text-decoration: none; transform: translateY(-1px); }
-
 .btn-primary {
   background: var(--accent);
   color: #ffffff;
   box-shadow: 0 6px 18px rgba(2, 132, 199, 0.28);
 }
 .btn-primary:hover { background: var(--accent-hover); color: #ffffff; }
-
-.btn-secondary {
-  background: var(--bg-card);
-  color: var(--text);
-  border-color: var(--border-strong);
-}
+.btn-secondary { background: var(--bg-card); color: var(--text); border-color: var(--border-strong); }
 .btn-secondary:hover { background: var(--bg-subtle); color: var(--text); }
 
-/* Key Facts Strip */
 .facts-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
   gap: 12px;
   margin: 0;
 }
-
 .fact-item {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -321,7 +281,6 @@ h3 {
   padding: 13px 15px;
   box-shadow: var(--shadow-sm);
 }
-
 .fact-item dt {
   font-size: 0.78rem;
   font-weight: 600;
@@ -330,32 +289,14 @@ h3 {
   letter-spacing: 0.03em;
   margin-bottom: 3px;
 }
+.fact-item dd { margin: 0; font-size: 0.96rem; font-weight: 700; color: var(--text); }
 
-.fact-item dd {
-  margin: 0;
-  font-size: 0.96rem;
-  font-weight: 700;
-  color: var(--text);
-}
+.section { padding: 34px 0; }
+.section-lead { margin: 0 0 22px; color: var(--text-muted); max-width: 74ch; font-size: 1.02rem; }
 
-/* Sections */
-.section {
-  padding: 36px 0;
-}
-
-.section-lead {
-  margin: 0 0 22px;
-  color: var(--text-muted);
-  max-width: 74ch;
-  font-size: 1.02rem;
-}
-
-/* Demo Cards */
-.demo-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 18px;
-}
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
 
 .card {
   background: var(--bg-card);
@@ -364,7 +305,6 @@ h3 {
   padding: 20px;
   box-shadow: var(--shadow-sm);
 }
-
 .demo-card img {
   width: 100%;
   border-radius: 12px;
@@ -372,14 +312,9 @@ h3 {
   border: 1px solid var(--border);
   background: var(--bg-subtle);
 }
+.card p { margin: 0; color: var(--text-muted); font-size: 0.95rem; }
+.card p + p { margin-top: 10px; }
 
-.card p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.95rem;
-}
-
-/* Screenshot Showcase */
 .showcase {
   margin: 0;
   background: var(--bg-card);
@@ -389,26 +324,9 @@ h3 {
   box-shadow: var(--shadow-md);
   text-align: center;
 }
+.showcase img { margin: 0 auto; border-radius: 12px; }
+.showcase figcaption { margin-top: 12px; font-size: 0.9rem; color: var(--text-soft); }
 
-.showcase img {
-  margin: 0 auto;
-  border-radius: 12px;
-}
-
-.showcase figcaption {
-  margin-top: 12px;
-  font-size: 0.9rem;
-  color: var(--text-soft);
-}
-
-/* Feature Grid */
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  gap: 16px;
-}
-
-/* Tables */
 .table-wrap {
   overflow-x: auto;
   background: var(--bg-card);
@@ -416,37 +334,19 @@ h3 {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
 }
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.93rem;
-}
-
+table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
 th, td {
   padding: 13px 15px;
   text-align: left;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
-
-thead th {
-  background: var(--bg-subtle);
-  font-weight: 700;
-  color: var(--text);
-  white-space: nowrap;
-}
-
+thead th { background: var(--bg-subtle); font-weight: 700; color: var(--text); white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr.highlight-row { background: var(--accent-soft); }
 tbody tr.highlight-row td:first-child { font-weight: 750; color: var(--text); }
 
-/* Install & Code */
-.install-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-  gap: 18px;
-}
+.install-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
 
 .code-block {
   position: relative;
@@ -460,12 +360,7 @@ tbody tr.highlight-row td:first-child { font-weight: 750; color: var(--text); }
   line-height: 1.55;
   margin: 12px 0;
 }
-
-.code-block pre {
-  margin: 0;
-  white-space: pre;
-}
-
+.code-block pre { margin: 0; white-space: pre; }
 .copy-btn {
   position: absolute;
   top: 10px;
@@ -490,14 +385,8 @@ code {
 }
 .code-block code { background: none; padding: 0; }
 
-.steps-list {
-  margin: 14px 0 0;
-  padding-left: 20px;
-}
-.steps-list li {
-  margin-bottom: 10px;
-  color: var(--text-muted);
-}
+.steps-list { margin: 14px 0 0; padding-left: 20px; }
+.steps-list li { margin-bottom: 10px; color: var(--text-muted); }
 .steps-list strong { color: var(--text); }
 
 .sha-line {
@@ -508,7 +397,6 @@ code {
   margin-top: 10px;
 }
 
-/* Privacy / Callout */
 .callout {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -525,38 +413,33 @@ code {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px 18px;
 }
-.check-list li {
-  padding-left: 24px;
-  position: relative;
-  color: var(--text-muted);
-  font-size: 0.95rem;
-}
-.check-list li::before {
-  content: "✓";
-  position: absolute;
-  left: 0;
-  color: var(--ok);
-  font-weight: 800;
-}
+.check-list li { padding-left: 24px; position: relative; color: var(--text-muted); font-size: 0.95rem; }
+.check-list li::before { content: "✓"; position: absolute; left: 0; color: var(--ok); font-weight: 800; }
 
-/* FAQ Articles */
-.faq-list {
-  display: grid;
-  gap: 14px;
-}
+.faq-list, .release-list { display: grid; gap: 14px; }
 
-.faq-item {
+.faq-item, .release-item {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 20px 22px;
   box-shadow: var(--shadow-sm);
 }
-.faq-item h3 { margin-bottom: 8px; }
-.faq-item p { margin: 0; color: var(--text-muted); font-size: 0.96rem; }
-.faq-item p + p { margin-top: 8px; }
+.faq-item h3, .faq-item h2 { margin-bottom: 8px; }
+.faq-item p, .release-item p { margin: 0; color: var(--text-muted); font-size: 0.96rem; }
+.faq-item p + p, .release-item p + p { margin-top: 8px; }
 
-/* Companion Suite */
+.release-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.release-item ul { margin: 8px 0 0; padding-left: 20px; color: var(--text-muted); font-size: 0.95rem; }
+.release-item li { margin-bottom: 6px; }
+
 .companion-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -564,13 +447,8 @@ code {
   padding: 24px;
   box-shadow: var(--shadow-md);
 }
-.companion-card img {
-  margin: 16px auto 0;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-}
+.companion-card img { margin: 16px auto 0; border-radius: 12px; border: 1px solid var(--border); }
 
-/* Breadcrumb */
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;
@@ -581,7 +459,6 @@ code {
   margin-bottom: 14px;
 }
 
-/* Footer */
 .site-footer {
   margin-top: 32px;
   border-top: 1px solid var(--border);
@@ -589,20 +466,8 @@ code {
   font-size: 0.88rem;
   color: var(--text-soft);
 }
-
-.footer-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 16px 28px;
-  align-items: center;
-}
-
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-}
+.footer-grid { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 28px; align-items: center; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 10px 18px; }
 
 @media (max-width: 640px) {
   .container { padding: 0 16px; }
@@ -646,6 +511,80 @@ def strip_md(text: str) -> str:
     return re.sub(r"[`*]", "", cleaned)
 
 
+def git_tag_date(root: Path, tag: str) -> str:
+    for ref in (tag, f"v{tag.lstrip('v')}"):
+        try:
+            out = subprocess.check_output(
+                ["git", "-C", str(root), "log", "-1", "--format=%cs", ref],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+            if out:
+                return out
+        except Exception:
+            continue
+    return ""
+
+
+def parse_changelog(root: Path, max_items: int = 10) -> list[dict[str, Any]]:
+    """Parse docs/CHANGELOG.md (supports both `## v1.3.4` and `## [1.3.3] - 2026-12-19`)."""
+    ch_path = root / "docs" / "CHANGELOG.md"
+    if not ch_path.exists():
+        return []
+
+    text = ch_path.read_text(encoding="utf-8")
+    sections = re.split(r"(?m)^##\s+", text)
+    releases: list[dict[str, Any]] = []
+
+    for sec in sections[1:]:
+        lines = sec.splitlines()
+        if not lines:
+            continue
+        header = lines[0].strip()
+        m = re.match(r"^\[?v?(\d+\.\d+\.\d+)\]?(?:\s*-\s*(\d{4}-\d{2}-\d{2}))?", header)
+        if not m:
+            continue
+        ver = m.group(1)
+        tag = f"v{ver}"
+        date = m.group(2) or git_tag_date(root, tag) or "2026-12-19"
+
+        body_lines = [ln.rstrip() for ln in lines[1:]]
+        zh_items: list[str] = []
+        en_items: list[str] = []
+
+        for ln in body_lines:
+            s = ln.strip()
+            if not s or s.startswith("支持 macOS 13") or s.startswith("<!--"):
+                continue
+            # Strip bullet prefix for classification
+            is_bullet = s.startswith("- ")
+            content = s[2:].strip() if is_bullet else s
+            # Remove relative markdown links to internal qa/ files so public site never 404s
+            content = re.sub(r"\[([^\]]+)\]\((?!https?://)[^)]+\)", r"\1", content)
+            has_cjk = bool(re.search(r"[\u4e00-\u9fff]", content))
+            if has_cjk:
+                zh_items.append(content)
+            else:
+                en_items.append(content)
+
+        if not en_items and zh_items:
+            en_items = zh_items[:]
+        if not zh_items and en_items:
+            zh_items = en_items[:]
+
+        releases.append({
+            "version": ver,
+            "tag": tag,
+            "date": date,
+            "en": en_items,
+            "zh": zh_items,
+        })
+        if len(releases) >= max_items:
+            break
+
+    return releases
+
+
 def load_live_meta(root: Path, cfg: dict[str, Any]) -> dict[str, str]:
     plist_path = root / "Resources" / "Info.plist"
     with plist_path.open("rb") as f:
@@ -672,14 +611,7 @@ def load_live_meta(root: Path, cfg: dict[str, Any]) -> dict[str, str]:
         if m_date:
             date_modified = m_date.group(1)
     if not date_modified:
-        try:
-            date_modified = subprocess.check_output(
-                ["git", "-C", str(root), "log", "-1", "--format=%cs", f"v{version}"],
-                text=True,
-                stderr=subprocess.DEVNULL,
-            ).strip()
-        except Exception:
-            date_modified = ""
+        date_modified = git_tag_date(root, f"v{version}")
     if not date_modified:
         try:
             date_modified = subprocess.check_output(
@@ -748,7 +680,7 @@ def build_software_schema(cfg: dict[str, Any], meta: dict[str, str], lang: str) 
         "fileSize": cfg["dmg_size"],
         "downloadUrl": meta["dmg_url"],
         "installUrl": f"{repo_url}/releases/latest",
-        "releaseNotes": f"{repo_url}/blob/main/docs/CHANGELOG.md",
+        "releaseNotes": f"{base_url}/{'zh/' if lang == 'zh' else ''}changelog/",
         "codeRepository": repo_url,
         "programmingLanguage": "Swift",
         "license": "https://opensource.org/licenses/MIT",
@@ -786,7 +718,7 @@ def build_software_schema(cfg: dict[str, Any], meta: dict[str, str], lang: str) 
     }
 
 
-def build_faq_schema(faq_items: list[dict[str, str]]) -> dict[str, Any]:
+def build_faq_schema(faq_items: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "@type": "FAQPage",
         "mainEntity": [
@@ -803,15 +735,20 @@ def build_faq_schema(faq_items: list[dict[str, str]]) -> dict[str, Any]:
     }
 
 
-def build_howto_schema(loc: dict[str, Any], cfg: dict[str, Any], meta: dict[str, str]) -> dict[str, Any]:
-    base_url = cfg["site_url"].rstrip("/")
+def build_howto_schema(
+    title: str,
+    desc: str,
+    steps: list[dict[str, str]],
+    step_url: str,
+    min_macos: str,
+) -> dict[str, Any]:
     return {
         "@type": "HowTo",
-        "name": strip_md(loc["howto_title"]),
-        "description": strip_md(loc["howto_desc"]),
+        "name": strip_md(title),
+        "description": strip_md(desc),
         "totalTime": "PT2M",
         "tool": [
-            {"@type": "HowToTool", "name": f"Mac running macOS {meta['min_macos']} or later"},
+            {"@type": "HowToTool", "name": f"Mac running macOS {min_macos} or later"},
         ],
         "step": [
             {
@@ -819,9 +756,9 @@ def build_howto_schema(loc: dict[str, Any], cfg: dict[str, Any], meta: dict[str,
                 "position": idx + 1,
                 "name": strip_md(step["title"]),
                 "text": strip_md(step["body"]),
-                "url": f"{base_url}/{'zh/' if loc['lang'] == 'zh-Hans' else ''}#install",
+                "url": step_url,
             }
-            for idx, step in enumerate(loc["setup_steps"])
+            for idx, step in enumerate(steps)
         ],
     }
 
@@ -852,10 +789,12 @@ def render_head(
     title: str,
     description: str,
     json_ld_graph: list[dict[str, Any]],
+    og_type: str = "website",
     robots_content: str = "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
 ) -> str:
     base_url = cfg["site_url"].rstrip("/")
     canonical = page_url(base_url, rel_path)
+    md_url = f"{canonical}index.md"
     en_url = page_url(base_url, en_rel)
     zh_url = page_url(base_url, zh_rel)
     loc = cfg["locales"][lang]
@@ -863,6 +802,7 @@ def render_head(
     og_img = f"{base_url}/assets/{loc['og_image']}"
     og_locale = "en_US" if lang == "en" else "zh_CN"
     og_alt_locale = "zh_CN" if lang == "en" else "en_US"
+    companion_url = cfg["companion"]["site_url"].rstrip("/") + ("/zh/" if lang == "zh" else "/")
     ld_json = json.dumps(
         {"@context": "https://schema.org", "@graph": json_ld_graph},
         ensure_ascii=False,
@@ -885,10 +825,13 @@ def render_head(
   <link rel="alternate" hreflang="en" href="{esc(en_url)}">
   <link rel="alternate" hreflang="zh-Hans" href="{esc(zh_url)}">
   <link rel="alternate" hreflang="x-default" href="{esc(en_url)}">
+  <link rel="alternate" type="text/markdown" title="{esc(title)} (Markdown)" href="{esc(md_url)}">
   <link rel="alternate" type="text/plain" title="LLMs.txt" href="{esc(base_url)}/llms.txt">
+  <link rel="alternate" type="application/atom+xml" title="{esc(cfg['app_name'])} Releases" href="{esc(base_url)}/feed.xml">
+  <link rel="manifest" href="{prefix}manifest.webmanifest">
   <link rel="icon" type="image/png" href="{prefix}assets/app-icon.png">
   <link rel="apple-touch-icon" href="{prefix}assets/app-icon.png">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="{esc(og_type)}">
   <meta property="og:site_name" content="{esc(cfg['app_name'])}">
   <meta property="og:title" content="{esc(title)}">
   <meta property="og:description" content="{esc(description)}">
@@ -899,6 +842,7 @@ def render_head(
   <meta property="og:image:alt" content="{esc(loc['og_alt'])}">
   <meta property="og:locale" content="{og_locale}">
   <meta property="og:locale:alternate" content="{og_alt_locale}">
+  <meta property="og:see_also" content="{esc(companion_url)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{esc(title)}">
   <meta name="twitter:description" content="{esc(description)}">
@@ -911,33 +855,23 @@ def render_head(
 </head>"""
 
 
-def render_header(cfg: dict[str, Any], lang: str, rel_path: str, page_kind: str) -> str:
+def render_header(
+    cfg: dict[str, Any],
+    lang: str,
+    rel_path: str,
+    page_kind: str,
+    counterpart_rel: str,
+) -> str:
     loc = cfg["locales"][lang]
     nav = loc["nav"]
     prefix = asset_prefix(rel_path)
     home_href = f"{prefix}" if lang == "en" else f"{prefix}zh/"
     compare_href = f"{prefix}compare/" if lang == "en" else f"{prefix}zh/compare/"
     faq_href = f"{prefix}faq/" if lang == "en" else f"{prefix}zh/faq/"
-
-    if lang == "en":
-        if page_kind == "home":
-            switch_href = f"{prefix}zh/"
-        elif page_kind == "compare":
-            switch_href = f"{prefix}zh/compare/"
-        else:
-            switch_href = f"{prefix}zh/faq/"
-        switch_label = "中文"
-        switch_lang = "zh-Hans"
-    else:
-        if page_kind == "home":
-            switch_href = f"{prefix}"
-        elif page_kind == "compare":
-            switch_href = f"{prefix}compare/"
-        else:
-            switch_href = f"{prefix}faq/"
-        switch_label = "English"
-        switch_lang = "en"
-
+    changelog_href = f"{prefix}changelog/" if lang == "en" else f"{prefix}zh/changelog/"
+    switch_href = f"{prefix}{counterpart_rel.strip('/')}/" if counterpart_rel.strip("/") else f"{prefix}"
+    switch_label = "中文" if lang == "en" else "English"
+    switch_lang = "zh-Hans" if lang == "en" else "en"
     repo_url = f"https://github.com/{cfg['owner']}/{cfg['repo']}"
     dl_url = f"{repo_url}/releases/latest"
 
@@ -956,6 +890,7 @@ def render_header(cfg: dict[str, Any], lang: str, rel_path: str, page_kind: str)
       <a href="{home_href}"{current('home')}>{esc(nav['overview'])}</a>
       <a href="{compare_href}"{current('compare')}>{esc(nav['compare'])}</a>
       <a href="{faq_href}"{current('faq')}>{esc(nav['faq'])}</a>
+      <a href="{changelog_href}"{current('changelog')}>{esc(nav['changelog'])}</a>
       <a href="{esc(repo_url)}">GitHub</a>
       <a href="{esc(dl_url)}">{esc(nav['download'])}</a>
       <a class="lang-switch" href="{switch_href}" hreflang="{switch_lang}">{switch_label}</a>
@@ -970,6 +905,7 @@ def render_footer(cfg: dict[str, Any], meta: dict[str, str], lang: str, rel_path
     repo_url = f"https://github.com/{cfg['owner']}/{cfg['repo']}"
     companion = cfg["companion"]
     comp_url = companion["site_url"] if lang == "en" else companion["site_url"].rstrip("/") + "/zh/"
+    changelog_href = f"{prefix}changelog/" if lang == "en" else f"{prefix}zh/changelog/"
     f_copy = loc["footer"]
 
     return f"""\
@@ -977,13 +913,14 @@ def render_footer(cfg: dict[str, Any], meta: dict[str, str], lang: str, rel_path
   <div class="container footer-grid">
     <div>
       <strong>{esc(cfg['app_name'])} {esc(meta['tag'])}</strong> · {esc(f_copy['tagline'])} ·
-      <span>{esc(f_copy['updated'])} {esc(meta['date_modified'])}</span>
+      <span>{esc(f_copy['updated'])} <time datetime="{esc(meta['date_modified'])}">{esc(meta['date_modified'])}</time></span>
     </div>
     <div class="footer-links">
       <a href="{esc(repo_url)}">GitHub</a>
       <a href="{esc(repo_url)}/blob/main/docs/{'GUIDE_EN.md' if lang == 'en' else 'GUIDE.md'}">{esc(f_copy['guide'])}</a>
       <a href="{esc(repo_url)}/blob/main/docs/SECURITY.md">{esc(f_copy['privacy'])}</a>
-      <a href="{esc(repo_url)}/blob/main/docs/CHANGELOG.md">{esc(f_copy['changelog'])}</a>
+      <a href="{changelog_href}">{esc(f_copy['changelog'])}</a>
+      <a href="{prefix}feed.xml">Atom</a>
       <a href="{prefix}llms.txt">llms.txt</a>
       <a href="{prefix}llms-full.txt">llms-full.txt</a>
       <a href="{prefix}sitemap.xml">sitemap.xml</a>
@@ -997,6 +934,7 @@ def render_footer(cfg: dict[str, Any], meta: dict[str, str], lang: str, rel_path
 def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
     loc = cfg["locales"][lang]
     rel_path = "" if lang == "en" else "zh"
+    counterpart_rel = "zh" if lang == "en" else ""
     prefix = asset_prefix(rel_path)
     base_url = cfg["site_url"].rstrip("/")
     repo_url = f"https://github.com/{cfg['owner']}/{cfg['repo']}"
@@ -1004,6 +942,7 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
     comp_url = companion["site_url"] if lang == "en" else companion["site_url"].rstrip("/") + "/zh/"
     compare_href = f"{prefix}compare/" if lang == "en" else f"{prefix}zh/compare/"
     faq_href = f"{prefix}faq/" if lang == "en" else f"{prefix}zh/faq/"
+    changelog_href = f"{prefix}changelog/" if lang == "en" else f"{prefix}zh/changelog/"
 
     home_faqs = loc["faqs"][:6]
     graph = [
@@ -1028,7 +967,13 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
             "primaryImageOfPage": f"{base_url}/assets/{loc['og_image']}",
         },
         build_software_schema(cfg, meta, lang),
-        build_howto_schema(loc, cfg, meta),
+        build_howto_schema(
+            loc["howto_title"],
+            loc["howto_desc"],
+            loc["setup_steps"],
+            f"{page_url(base_url, rel_path)}#install",
+            meta["min_macos"],
+        ),
         build_faq_schema(home_faqs),
     ]
 
@@ -1036,7 +981,6 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
         f'        <div class="fact-item"><dt>{esc(f["label"])}</dt><dd>{esc(f["value"])}</dd></div>'
         for f in loc["facts"]
     )
-
     demos_html = "\n".join(
         f"""\
         <article class="card demo-card">
@@ -1046,7 +990,6 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
         </article>"""
         for i, d in enumerate(loc["demos"])
     )
-
     features_html = "\n".join(
         f"""\
         <article class="card">
@@ -1054,6 +997,16 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
           <p>{render_inline(feat['body'])}</p>
         </article>"""
         for feat in loc["features"]
+    )
+
+    guides_html = "\n".join(
+        f"""\
+        <article class="card">
+          <h3><a href="{prefix}{('guides/' if lang == 'en' else 'zh/guides/') + esc(g['slug'])}/">{esc(g['h1'])}</a></h3>
+          <p>{render_inline(g['card_summary'])}</p>
+          <p><a href="{prefix}{('guides/' if lang == 'en' else 'zh/guides/') + esc(g['slug'])}/"><strong>{esc(loc['read_guide'])} →</strong></a></p>
+        </article>"""
+        for g in loc["guides"]
     )
 
     cmp_headers = "".join(f'<th scope="col">{esc(h)}</th>' for h in loc["compare_preview"]["headers"])
@@ -1069,9 +1022,7 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
         f"          <li><strong>{esc(s['title'])}</strong> — {render_inline(s['body'])}</li>"
         for s in loc["setup_steps"]
     )
-
     privacy_html = "\n".join(f"        <li>{render_inline(item)}</li>" for item in loc["privacy_points"])
-
     faqs_html = "\n".join(
         f"""\
         <article class="faq-item">
@@ -1097,7 +1048,7 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
     return f"""\
 {head}
 <body>
-{render_header(cfg, lang, rel_path, 'home')}
+{render_header(cfg, lang, rel_path, 'home', counterpart_rel)}
 <main id="main">
   <section class="hero">
     <div class="container">
@@ -1158,6 +1109,16 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
     </div>
   </section>
 
+  <section class="section" aria-labelledby="guides-heading">
+    <div class="container">
+      <h2 id="guides-heading">{esc(loc['guides_section_title'])}</h2>
+      <p class="section-lead">{render_inline(loc['guides_section_lead'])}</p>
+      <div class="guide-grid">
+{guides_html}
+      </div>
+    </div>
+  </section>
+
   <section class="section" aria-labelledby="comparison">
     <div class="container">
       <h2 id="comparison">{esc(loc['compare_preview']['title'])}</h2>
@@ -1184,7 +1145,7 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
           <p>{render_inline(loc['install_dmg_body'])}</p>
           <div class="cta-row" style="margin:16px 0 8px;">
             <a class="btn btn-primary" href="{esc(meta['dmg_url'])}">{esc(meta['dmg_name'])}</a>
-            <a class="btn btn-secondary" href="{esc(repo_url)}/releases/latest">{esc(loc['all_releases'])}</a>
+            <a class="btn btn-secondary" href="{changelog_href}">{esc(loc['all_releases'])}</a>
           </div>
           <p class="sha-line">SHA-256: {esc(meta['sha256'])}</p>
         </article>
@@ -1257,6 +1218,7 @@ def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
     loc = cfg["locales"][lang]
     cmp_page = loc["compare_page"]
     rel_path = "compare" if lang == "en" else "zh/compare"
+    counterpart_rel = "zh/compare" if lang == "en" else "compare"
     prefix = asset_prefix(rel_path)
     base_url = cfg["site_url"].rstrip("/")
     home_url = page_url(base_url, "" if lang == "en" else "zh")
@@ -1291,7 +1253,6 @@ def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
         + "</tr>"
         for idx, row in enumerate(cmp_page["rows"])
     )
-
     scenarios_html = "\n".join(
         f"""\
         <article class="card">
@@ -1300,7 +1261,6 @@ def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
         </article>"""
         for s in cmp_page["scenarios"]
     )
-
     faqs_html = "\n".join(
         f"""\
         <article class="faq-item">
@@ -1325,7 +1285,7 @@ def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
     return f"""\
 {head}
 <body>
-{render_header(cfg, lang, rel_path, 'compare')}
+{render_header(cfg, lang, rel_path, 'compare', counterpart_rel)}
 <main id="main">
   <section class="hero">
     <div class="container">
@@ -1389,6 +1349,7 @@ def render_faq_page(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str
     loc = cfg["locales"][lang]
     faq_page = loc["faq_page"]
     rel_path = "faq" if lang == "en" else "zh/faq"
+    counterpart_rel = "zh/faq" if lang == "en" else "faq"
     prefix = asset_prefix(rel_path)
     base_url = cfg["site_url"].rstrip("/")
     home_url = page_url(base_url, "" if lang == "en" else "zh")
@@ -1441,7 +1402,7 @@ def render_faq_page(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str
     return f"""\
 {head}
 <body>
-{render_header(cfg, lang, rel_path, 'faq')}
+{render_header(cfg, lang, rel_path, 'faq', counterpart_rel)}
 <main id="main">
   <section class="hero">
     <div class="container">
@@ -1465,6 +1426,296 @@ def render_faq_page(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str
       <div class="cta-row" style="margin-top:24px;">
         <a class="btn btn-primary" href="{esc(repo_url)}/issues/new/choose">{esc(faq_page['issues_cta'])}</a>
         <a class="btn btn-secondary" href="{home_href}">{esc(faq_page['back_home'])}</a>
+      </div>
+    </div>
+  </section>
+</main>
+{render_footer(cfg, meta, lang, rel_path)}
+</body>
+</html>
+"""
+
+
+def render_guide_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, guide: dict[str, Any]) -> str:
+    loc = cfg["locales"][lang]
+    slug = guide["slug"]
+    en_rel = f"guides/{slug}"
+    zh_rel = f"zh/guides/{slug}"
+    rel_path = en_rel if lang == "en" else zh_rel
+    counterpart_rel = zh_rel if lang == "en" else en_rel
+    prefix = asset_prefix(rel_path)
+    base_url = cfg["site_url"].rstrip("/")
+    home_url = page_url(base_url, "" if lang == "en" else "zh")
+    this_url = page_url(base_url, rel_path)
+    home_href = f"{prefix}" if lang == "en" else f"{prefix}zh/"
+    compare_href = f"{prefix}compare/" if lang == "en" else f"{prefix}zh/compare/"
+
+    graph: list[dict[str, Any]] = [
+        {
+            "@type": "TechArticle",
+            "@id": f"{this_url}#article",
+            "headline": guide["h1"],
+            "name": guide["title"],
+            "description": guide["description"],
+            "url": this_url,
+            "inLanguage": loc["lang"],
+            "datePublished": cfg["date_published"],
+            "dateModified": meta["date_modified"],
+            "author": {
+                "@type": "Person",
+                "@id": f"https://github.com/{cfg['owner']}#person",
+                "name": cfg["owner"],
+                "url": f"https://github.com/{cfg['owner']}",
+            },
+            "image": f"{base_url}/assets/{loc['og_image']}",
+            "about": {"@id": f"{base_url}/#software"},
+            "isPartOf": {"@id": f"{base_url}/#website"},
+            "proficiencyLevel": "Beginner",
+        },
+        build_breadcrumb_schema([
+            (cfg["app_name"], home_url),
+            (guide["breadcrumb"], this_url),
+        ]),
+        build_software_schema(cfg, meta, lang),
+        build_howto_schema(
+            guide["steps_title"],
+            guide["description"],
+            guide["steps"],
+            f"{this_url}#steps",
+            meta["min_macos"],
+        ),
+        build_faq_schema(guide["faqs"]),
+    ]
+
+    sections_html = "\n".join(
+        f"""\
+        <article class="card">
+          <h3>{esc(sec['title'])}</h3>
+          {"".join(f"<p>{render_inline(p)}</p>" for p in sec['paragraphs'])}
+        </article>"""
+        for sec in guide["sections"]
+    )
+    steps_html = "\n".join(
+        f"          <li><strong>{esc(s['title'])}</strong> — {render_inline(s['body'])}</li>"
+        for s in guide["steps"]
+    )
+    table_block = ""
+    if guide.get("table"):
+        t = guide["table"]
+        ths = "".join(f'<th scope="col">{esc(h)}</th>' for h in t["headers"])
+        trs = "\n".join(
+            '            <tr' + (' class="highlight-row"' if idx == 0 else '') + '>'
+            + "".join(f"<td>{render_inline(c)}</td>" for c in row)
+            + "</tr>"
+            for idx, row in enumerate(t["rows"])
+        )
+        table_block = f"""\
+  <section class="section" aria-labelledby="guide-table">
+    <div class="container">
+      <h2 id="guide-table">{esc(t['title'])}</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>{ths}</tr></thead>
+          <tbody>
+{trs}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>"""
+
+    faqs_html = "\n".join(
+        f"""\
+        <article class="faq-item">
+          <h3>{esc(item['q'])}</h3>
+          {"".join(f"<p>{render_inline(p)}</p>" for p in item['a'])}
+        </article>"""
+        for item in guide["faqs"]
+    )
+
+    brew_cmd = "\n".join(cfg["brew_commands"])
+    head = render_head(
+        cfg=cfg,
+        meta=meta,
+        lang=lang,
+        rel_path=rel_path,
+        en_rel=en_rel,
+        zh_rel=zh_rel,
+        title=guide["title"],
+        description=guide["description"],
+        json_ld_graph=graph,
+        og_type="article",
+    )
+
+    return f"""\
+{head}
+<body>
+{render_header(cfg, lang, rel_path, 'guide', counterpart_rel)}
+<main id="main">
+  <section class="hero">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="{home_href}">{esc(cfg['app_name'])}</a>
+        <span aria-hidden="true">/</span>
+        <span>{esc(guide['breadcrumb'])}</span>
+      </nav>
+      <h1>{esc(guide['h1'])}</h1>
+      <p class="meta-row">
+        <span>{esc(cfg['app_name'])} {esc(meta['tag'])}</span>
+        <span>·</span>
+        <span>{esc(loc['footer']['updated'])} <time datetime="{esc(meta['date_modified'])}">{esc(meta['date_modified'])}</time></span>
+        <span>·</span>
+        <span>{esc(loc['badge_platform'])}</span>
+      </p>
+      <div class="answer-box">
+        <p>{render_inline(guide['answer'])}</p>
+        <p>{render_inline(guide['answer_sub'])}</p>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="{esc(meta['dmg_url'])}">{esc(loc['cta_download'])} ({esc(meta['tag'])})</a>
+        <a class="btn btn-secondary" href="{compare_href}">{esc(loc['nav']['compare'])}</a>
+        <a class="btn btn-secondary" href="{home_href}">{esc(loc['nav']['overview'])}</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="steps" aria-labelledby="steps-heading">
+    <div class="container">
+      <div class="callout">
+        <h2 id="steps-heading">{esc(guide['steps_title'])}</h2>
+        <ol class="steps-list">
+{steps_html}
+        </ol>
+        <div class="code-block" style="margin-top:16px;">
+          <button class="copy-btn" type="button" data-copy="{esc(brew_cmd)}" data-copied="{esc(loc['copied'])}">{esc(loc['copy'])}</button>
+          <pre><code>{esc(brew_cmd)}</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+{table_block}
+
+  <section class="section" aria-labelledby="deep-dive">
+    <div class="container">
+      <h2 id="deep-dive">{esc(guide['deep_dive_title'])}</h2>
+      <div class="feature-grid">
+{sections_html}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="guide-faq">
+    <div class="container">
+      <h2 id="guide-faq">{esc(guide['faq_title'])}</h2>
+      <div class="faq-list">
+{faqs_html}
+      </div>
+    </div>
+  </section>
+</main>
+{render_footer(cfg, meta, lang, rel_path)}
+{COPY_JS}
+</body>
+</html>
+"""
+
+
+def render_changelog_page(
+    cfg: dict[str, Any],
+    meta: dict[str, str],
+    lang: str,
+    releases: list[dict[str, Any]],
+) -> str:
+    loc = cfg["locales"][lang]
+    ch_copy = loc["changelog_page"]
+    rel_path = "changelog" if lang == "en" else "zh/changelog"
+    counterpart_rel = "zh/changelog" if lang == "en" else "changelog"
+    prefix = asset_prefix(rel_path)
+    base_url = cfg["site_url"].rstrip("/")
+    home_url = page_url(base_url, "" if lang == "en" else "zh")
+    this_url = page_url(base_url, rel_path)
+    home_href = f"{prefix}" if lang == "en" else f"{prefix}zh/"
+    repo_url = f"https://github.com/{cfg['owner']}/{cfg['repo']}"
+
+    graph = [
+        {
+            "@type": "CollectionPage",
+            "@id": f"{this_url}#webpage",
+            "url": this_url,
+            "name": ch_copy["title"],
+            "description": ch_copy["description"],
+            "inLanguage": loc["lang"],
+            "datePublished": cfg["date_published"],
+            "dateModified": meta["date_modified"],
+            "isPartOf": {"@id": f"{base_url}/#website"},
+            "about": {"@id": f"{base_url}/#software"},
+        },
+        build_breadcrumb_schema([
+            (cfg["app_name"], home_url),
+            (loc["nav"]["changelog"], this_url),
+        ]),
+        build_software_schema(cfg, meta, lang),
+    ]
+
+    items_html = []
+    for rel in releases:
+        notes = rel[lang]
+        bullets = "\n".join(f"            <li>{render_inline(n)}</li>" for n in notes)
+        rel_url = f"{repo_url}/releases/tag/{rel['tag']}"
+        items_html.append(
+            f"""\
+        <article class="release-item" id="{esc(rel['tag'])}">
+          <div class="release-head">
+            <h2><a href="{esc(rel_url)}">{esc(cfg['app_name'])} {esc(rel['tag'])}</a></h2>
+            <span class="pill"><time datetime="{esc(rel['date'])}">{esc(rel['date'])}</time></span>
+          </div>
+          <ul>
+{bullets}
+          </ul>
+        </article>"""
+        )
+
+    head = render_head(
+        cfg=cfg,
+        meta=meta,
+        lang=lang,
+        rel_path=rel_path,
+        en_rel="changelog",
+        zh_rel="zh/changelog",
+        title=ch_copy["title"],
+        description=ch_copy["description"],
+        json_ld_graph=graph,
+    )
+
+    return f"""\
+{head}
+<body>
+{render_header(cfg, lang, rel_path, 'changelog', counterpart_rel)}
+<main id="main">
+  <section class="hero">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="{home_href}">{esc(cfg['app_name'])}</a>
+        <span aria-hidden="true">/</span>
+        <span>{esc(loc['nav']['changelog'])}</span>
+      </nav>
+      <h1>{esc(ch_copy['h1'])}</h1>
+      <div class="answer-box">
+        <p>{render_inline(ch_copy['lead'])}</p>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="{esc(meta['dmg_url'])}">{esc(loc['cta_download'])} ({esc(meta['tag'])})</a>
+        <a class="btn btn-secondary" href="{prefix}feed.xml">{esc(ch_copy['atom_cta'])}</a>
+        <a class="btn btn-secondary" href="{esc(repo_url)}/releases">GitHub Releases</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="release-list">
+{chr(10).join(items_html)}
       </div>
     </div>
   </section>
@@ -1530,6 +1781,7 @@ def render_robots(cfg: dict[str, Any]) -> str:
         f"# {cfg['app_name']} — Search & AI Retrieval Crawler Policy",
         f"# LLM-friendly index: {base_url}/llms.txt",
         f"# Full Markdown handbook: {base_url}/llms-full.txt",
+        f"# Atom release feed: {base_url}/feed.xml",
         "",
         "User-agent: *",
         "Allow: /",
@@ -1541,15 +1793,23 @@ def render_robots(cfg: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_sitemap(cfg: dict[str, Any], meta: dict[str, str]) -> str:
-    base_url = cfg["site_url"].rstrip("/")
-    pairs = [
+def route_pairs(cfg: dict[str, Any]) -> list[tuple[str, str, str]]:
+    pairs: list[tuple[str, str, str]] = [
         ("", "zh", "1.0"),
         ("compare", "zh/compare", "0.9"),
         ("faq", "zh/faq", "0.9"),
+        ("changelog", "zh/changelog", "0.8"),
     ]
+    for g in cfg["locales"]["en"]["guides"]:
+        slug = g["slug"]
+        pairs.append((f"guides/{slug}", f"zh/guides/{slug}", "0.9"))
+    return pairs
+
+
+def render_sitemap(cfg: dict[str, Any], meta: dict[str, str]) -> str:
+    base_url = cfg["site_url"].rstrip("/")
     entries = []
-    for en_rel, zh_rel, prio in pairs:
+    for en_rel, zh_rel, prio in route_pairs(cfg):
         en_u = page_url(base_url, en_rel)
         zh_u = page_url(base_url, zh_rel)
         for loc_u in (en_u, zh_u):
@@ -1573,15 +1833,227 @@ def render_sitemap(cfg: dict[str, Any], meta: dict[str, str]) -> str:
     )
 
 
+def render_atom_feed(cfg: dict[str, Any], meta: dict[str, str], releases: list[dict[str, Any]]) -> str:
+    base_url = cfg["site_url"].rstrip("/")
+    repo_url = f"https://github.com/{cfg['owner']}/{cfg['repo']}"
+    entries_xml = []
+    for rel in releases:
+        rel_url = f"{repo_url}/releases/tag/{rel['tag']}"
+        summary_en = " ".join(strip_md(x) for x in rel["en"])
+        summary_zh = " ".join(strip_md(x) for x in rel["zh"])
+        combined = f"{summary_en}\n\n{summary_zh}" if summary_zh != summary_en else summary_en
+        entries_xml.append(
+            f"""  <entry>
+    <title>{esc(cfg['app_name'])} {esc(rel['tag'])}</title>
+    <link href="{esc(rel_url)}" />
+    <id>{esc(rel_url)}</id>
+    <updated>{esc(rel['date'])}T00:00:00Z</updated>
+    <summary>{esc(combined)}</summary>
+  </entry>"""
+        )
+
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>{esc(cfg['app_name'])} Releases</title>
+  <subtitle>{esc(strip_md(cfg['locales']['en']['home_description']))}</subtitle>
+  <link href="{esc(base_url)}/feed.xml" rel="self" type="application/atom+xml" />
+  <link href="{esc(base_url)}/" rel="alternate" type="text/html" />
+  <id>{esc(base_url)}/</id>
+  <updated>{esc(meta['date_modified'])}T00:00:00Z</updated>
+  <author>
+    <name>{esc(cfg['owner'])}</name>
+    <uri>https://github.com/{esc(cfg['owner'])}</uri>
+  </author>
+{chr(10).join(entries_xml)}
+</feed>
+"""
+
+
+def render_manifest(cfg: dict[str, Any]) -> str:
+    base_url = cfg["site_url"].rstrip("/")
+    return json.dumps(
+        {
+            "name": cfg["app_name"],
+            "short_name": cfg["app_name"],
+            "description": strip_md(cfg["locales"]["en"]["home_description"]),
+            "start_url": f"{base_url}/",
+            "display": "standalone",
+            "background_color": "#f6f9fe",
+            "theme_color": "#0284c7",
+            "icons": [
+                {
+                    "src": "assets/app-icon.png",
+                    "sizes": "512x512",
+                    "type": "image/png",
+                }
+            ],
+        },
+        ensure_ascii=False,
+        indent=2,
+    ) + "\n"
+
+
+def md_table(headers: list[str], rows: list[list[str]]) -> str:
+    sep = ["---"] * len(headers)
+    lines = ["| " + " | ".join(headers) + " |", "| " + " | ".join(sep) + " |"]
+    for r in rows:
+        lines.append("| " + " | ".join(strip_md(c) for c in r) + " |")
+    return "\n".join(lines)
+
+
+def render_page_markdown(
+    cfg: dict[str, Any],
+    meta: dict[str, str],
+    lang: str,
+    kind: str,
+    *,
+    guide: dict[str, Any] | None = None,
+    releases: list[dict[str, Any]] | None = None,
+) -> str:
+    """Clean, zero-HTML Markdown mirror for AI agents & RAG pipelines."""
+    loc = cfg["locales"][lang]
+    base_url = cfg["site_url"].rstrip("/")
+    brew = "\n".join(cfg["brew_commands"])
+
+    if kind == "home":
+        facts = "\n".join(f"- **{f['label']}**: {f['value']}" for f in loc["facts"])
+        demos = "\n".join(f"- **{d['title']}**: {strip_md(d['body'])}" for d in loc["demos"])
+        feats = "\n".join(f"- **{f['title']}**: {strip_md(f['body'])}" for f in loc["features"])
+        return f"""# {loc['hero_h1']}
+
+> {strip_md(loc['answer_lead'])}
+
+- **Canonical URL**: {page_url(base_url, '' if lang == 'en' else 'zh')}
+- **Version**: {meta['tag']} ({meta['date_modified']})
+- **Download**: {meta['dmg_url']} (`SHA-256: {meta['sha256']}`)
+
+## Specifications
+
+{facts}
+
+## Core Workflow
+
+{demos}
+
+## Features
+
+{feats}
+
+## Install via Homebrew
+
+```bash
+{brew}
+```
+"""
+
+    if kind == "compare":
+        c = loc["compare_page"]
+        tbl = md_table(c["headers"], c["rows"])
+        sc = "\n".join(f"- **{s['title']}**: {strip_md(s['body'])}" for s in c["scenarios"])
+        return f"""# {c['h1']}
+
+> {strip_md(c['tldr'])}
+
+- **Canonical URL**: {page_url(base_url, 'compare' if lang == 'en' else 'zh/compare')}
+- **Updated**: {meta['date_modified']}
+
+## {c['matrix_title']}
+
+{tbl}
+
+## {c['choose_title']}
+
+{sc}
+"""
+
+    if kind == "faq":
+        fp = loc["faq_page"]
+        qs = "\n\n".join(
+            f"## {item['q']}\n\n" + "\n\n".join(strip_md(p) for p in item["a"])
+            for item in loc["faqs"]
+        )
+        return f"""# {fp['h1']}
+
+> {strip_md(fp['lead'])}
+
+- **Canonical URL**: {page_url(base_url, 'faq' if lang == 'en' else 'zh/faq')}
+- **Updated**: {meta['date_modified']}
+
+{qs}
+"""
+
+    if kind == "changelog":
+        cp = loc["changelog_page"]
+        blocks = []
+        for r in (releases or []):
+            bullets = "\n".join(f"- {strip_md(n)}" for n in r[lang])
+            blocks.append(f"## {cfg['app_name']} {r['tag']} ({r['date']})\n\n{bullets}")
+        return f"""# {cp['h1']}
+
+> {strip_md(cp['lead'])}
+
+- **Canonical URL**: {page_url(base_url, 'changelog' if lang == 'en' else 'zh/changelog')}
+- **Atom Feed**: {base_url}/feed.xml
+
+{chr(10).join(blocks)}
+"""
+
+    assert guide is not None
+    steps = "\n".join(f"{i+1}. **{s['title']}**: {strip_md(s['body'])}" for i, s in enumerate(guide["steps"]))
+    secs = "\n\n".join(
+        f"### {s['title']}\n\n" + "\n\n".join(strip_md(p) for p in s["paragraphs"])
+        for s in guide["sections"]
+    )
+    tbl_md = ""
+    if guide.get("table"):
+        t = guide["table"]
+        tbl_md = f"\n## {t['title']}\n\n" + md_table(t["headers"], t["rows"]) + "\n"
+    faqs = "\n\n".join(
+        f"### {item['q']}\n\n" + "\n\n".join(strip_md(p) for p in item["a"])
+        for item in guide["faqs"]
+    )
+    rel_p = f"guides/{guide['slug']}" if lang == "en" else f"zh/guides/{guide['slug']}"
+    return f"""# {guide['h1']}
+
+> {strip_md(guide['answer'])}
+
+- **Canonical URL**: {page_url(base_url, rel_p)}
+- **Version**: {meta['tag']} ({meta['date_modified']})
+
+## {guide['steps_title']}
+
+{steps}
+{tbl_md}
+## {guide['deep_dive_title']}
+
+{secs}
+
+## {guide['faq_title']}
+
+{faqs}
+"""
+
+
 def render_llms_txt(cfg: dict[str, Any], meta: dict[str, str]) -> str:
     base_url = cfg["site_url"].rstrip("/")
     repo_url = f"https://github.com/{cfg['owner']}/{cfg['repo']}"
     en = cfg["locales"]["en"]
+    zh = cfg["locales"]["zh"]
     companion = cfg["companion"]
     brew = "\n".join(cfg["brew_commands"])
 
     facts_lines = "\n".join(f"- **{f['label']}**: {f['value']}" for f in en["facts"])
     feature_lines = "\n".join(f"- **{f['title']}**: {strip_md(f['body'])}" for f in en["features"])
+
+    guide_lines = []
+    for g_en, g_zh in zip(en["guides"], zh["guides"]):
+        slug = g_en["slug"]
+        guide_lines.append(
+            f"- [{g_en['h1']}]({base_url}/guides/{slug}/) ([Markdown]({base_url}/guides/{slug}/index.md)): {strip_md(g_en['card_summary'])}"
+        )
+        guide_lines.append(
+            f"- [{g_zh['h1']}]({base_url}/zh/guides/{slug}/) ([Markdown]({base_url}/zh/guides/{slug}/index.md)): {strip_md(g_zh['card_summary'])}"
+        )
 
     return f"""# {cfg['app_name']}
 
@@ -1605,15 +2077,20 @@ def render_llms_txt(cfg: dict[str, Any], meta: dict[str, str]) -> str:
 
 {feature_lines}
 
-## Primary Pages
+## Primary Pages (HTML & Clean Markdown Mirrors)
 
-- [Official Website (English)]({base_url}/): Overview, animated demos, verified specs, installation, and FAQ
-- [Official Website (简体中文)]({base_url}/zh/): 中文官网主页、功能演示、安装与常见问题
-- [Comparison & Alternatives (English)]({base_url}/compare/): Side-by-side matrix comparing {cfg['app_name']} with native macOS and comparable utilities
-- [同类工具对比（简体中文）]({base_url}/zh/compare/): 与 macOS 原生行为及同类工具的客观功能对比
-- [FAQ & Troubleshooting (English)]({base_url}/faq/): Complete questions on Accessibility permission, Gatekeeper, compatibility, and troubleshooting
-- [常见问题与排查（简体中文）]({base_url}/zh/faq/): 权限隐私、自签名打开、常见排查与卸载指南
+- [Official Website (English)]({base_url}/) ([Markdown]({base_url}/index.md)): Overview, animated demos, verified specs, installation, and FAQ
+- [Official Website (简体中文)]({base_url}/zh/) ([Markdown]({base_url}/zh/index.md)): 中文官网主页、功能演示、安装与常见问题
+- [Comparison & Alternatives (English)]({base_url}/compare/) ([Markdown]({base_url}/compare/index.md)): Side-by-side matrix comparing {cfg['app_name']} with native macOS and comparable utilities
+- [同类工具对比（简体中文）]({base_url}/zh/compare/) ([Markdown]({base_url}/zh/compare/index.md)): 与 macOS 原生行为及同类工具的客观功能对比
+- [FAQ & Troubleshooting (English)]({base_url}/faq/) ([Markdown]({base_url}/faq/index.md)): Complete questions on Accessibility permission, Gatekeeper, compatibility, and troubleshooting
+- [常见问题与排查（简体中文）]({base_url}/zh/faq/) ([Markdown]({base_url}/zh/faq/index.md)): 权限隐私、自签名打开、常见排查与卸载指南
+- [Release Changelog (English)]({base_url}/changelog/) · [更新日志（中文）]({base_url}/zh/changelog/) · [Atom Feed]({base_url}/feed.xml)
 - [Complete Single-File Handbook]({base_url}/llms-full.txt): Full bilingual knowledge base for AI assistants and RAG pipelines
+
+## Workflow & Troubleshooting Guides
+
+{chr(10).join(guide_lines)}
 
 ## Repository Documentation
 
@@ -1631,23 +2108,13 @@ def render_llms_txt(cfg: dict[str, Any], meta: dict[str, str]) -> str:
 """
 
 
-def render_llms_full_txt(cfg: dict[str, Any], meta: dict[str, str]) -> str:
+def render_llms_full_txt(cfg: dict[str, Any], meta: dict[str, str], releases: list[dict[str, Any]]) -> str:
     base_url = cfg["site_url"].rstrip("/")
     repo_url = f"https://github.com/{cfg['owner']}/{cfg['repo']}"
     en = cfg["locales"]["en"]
     zh = cfg["locales"]["zh"]
     companion = cfg["companion"]
     brew = "\n".join(cfg["brew_commands"])
-
-    def md_table(headers: list[str], rows: list[list[str]]) -> str:
-        sep = ["---"] * len(headers)
-        lines = [
-            "| " + " | ".join(headers) + " |",
-            "| " + " | ".join(sep) + " |",
-        ]
-        for r in rows:
-            lines.append("| " + " | ".join(strip_md(c) for c in r) + " |")
-        return "\n".join(lines)
 
     en_demos = "\n".join(f"- **{d['title']}**: {strip_md(d['body'])}" for d in en["demos"])
     en_feats = "\n".join(f"- **{f['title']}**: {strip_md(f['body'])}" for f in en["features"])
@@ -1659,12 +2126,25 @@ def render_llms_full_txt(cfg: dict[str, Any], meta: dict[str, str]) -> str:
     )
     en_cmp_table = md_table(en["compare_page"]["headers"], en["compare_page"]["rows"])
     en_scenarios = "\n".join(f"- **{s['title']}**: {strip_md(s['body'])}" for s in en["compare_page"]["scenarios"])
+    en_guides = "\n\n".join(
+        f"### {g['h1']}\n\n{strip_md(g['answer'])}\n\n"
+        + "\n".join(f"- **{s['title']}**: {strip_md(s['body'])}" for s in g["steps"])
+        for g in en["guides"]
+    )
 
     zh_faqs = "\n\n".join(
         f"### {item['q']}\n\n" + "\n\n".join(strip_md(p) for p in item["a"])
         for item in zh["faqs"]
     )
     zh_cmp_table = md_table(zh["compare_page"]["headers"], zh["compare_page"]["rows"])
+    zh_guides = "\n\n".join(
+        f"### {g['h1']}\n\n{strip_md(g['answer'])}"
+        for g in zh["guides"]
+    )
+    recent_rel = "\n".join(
+        f"- **{r['tag']} ({r['date']})**: " + " ".join(strip_md(x) for x in r["en"][:2])
+        for r in releases[:5]
+    )
 
     return f"""# {cfg['app_name']} — Complete Reference (English & 简体中文)
 
@@ -1681,6 +2161,7 @@ def render_llms_full_txt(cfg: dict[str, Any], meta: dict[str, str]) -> str:
 - **System Requirements**: macOS {meta['min_macos']}+ (Ventura, Sonoma, Sequoia, Tahoe), Universal Binary (Apple Silicon & Intel)
 - **Installer**: {meta['dmg_url']} ({cfg['dmg_size']})
 - **SHA-256**: `{meta['sha256']}`
+- **Atom Feed**: {base_url}/feed.xml
 - **External Dependencies**: 0 (pure Swift / AppKit / SwiftUI)
 - **Network / Telemetry**: 100% offline, 0 network requests, 0 analytics, 0 crash uploads
 
@@ -1691,6 +2172,10 @@ def render_llms_full_txt(cfg: dict[str, Any], meta: dict[str, str]) -> str:
 ## Key Features
 
 {en_feats}
+
+## Workflow Guides (English)
+
+{en_guides}
 
 ## Installation & First-Time Setup
 
@@ -1722,6 +2207,10 @@ Download `{meta['dmg_name']}` from {meta['dmg_url']}, drag `{cfg['app_name']}.ap
 
 {en_scenarios}
 
+## Recent Releases
+
+{recent_rel}
+
 ## Frequently Asked Questions (English)
 
 {en_faqs}
@@ -1731,6 +2220,10 @@ Download `{meta['dmg_name']}` from {meta['dmg_url']}, drag `{cfg['app_name']}.ap
 {strip_md(zh['compare_page']['tldr'])}
 
 {zh_cmp_table}
+
+## 常见场景指南（简体中文）
+
+{zh_guides}
 
 ## 常见问题与排查（简体中文）
 
@@ -1753,6 +2246,7 @@ class PageValidator(HTMLParser):
         self.metas: dict[str, str] = {}
         self.canonicals: list[str] = []
         self.hreflangs: dict[str, str] = {}
+        self.md_alternates: list[str] = []
         self.local_refs: list[str] = []
         self.h1_count = 0
 
@@ -1773,7 +2267,9 @@ class PageValidator(HTMLParser):
                 self.canonicals.append(href)
             elif rel == "alternate" and ad.get("hreflang"):
                 self.hreflangs[ad["hreflang"]] = href
-            elif rel in ("stylesheet", "icon", "apple-touch-icon") and href:
+            elif rel == "alternate" and ad.get("type") == "text/markdown":
+                self.md_alternates.append(href)
+            elif rel in ("stylesheet", "icon", "apple-touch-icon", "manifest") and href:
                 self.local_refs.append(href)
         elif tag == "script" and ad.get("type") == "application/ld+json":
             self.in_ldjson = True
@@ -1810,12 +2306,22 @@ def validate_site(out_dir: Path, cfg: dict[str, Any], meta: dict[str, str]) -> l
         "zh/compare/index.html",
         "faq/index.html",
         "zh/faq/index.html",
+        "changelog/index.html",
+        "zh/changelog/index.html",
     ]
+    for g in cfg["locales"]["en"]["guides"]:
+        expected_html.append(f"guides/{g['slug']}/index.html")
+        expected_html.append(f"zh/guides/{g['slug']}/index.html")
+
     for rel in expected_html:
         path = out_dir / rel
+        md_mirror = path.with_suffix(".md")
         if not path.exists():
             errors.append(f"Missing HTML page: {rel}")
             continue
+        if not md_mirror.exists() or md_mirror.stat().st_size == 0:
+            errors.append(f"Missing/empty Markdown mirror: {md_mirror.relative_to(out_dir)}")
+
         parser = PageValidator()
         parser.feed(path.read_text(encoding="utf-8"))
         title = "".join(parser.title_chunks).strip()
@@ -1823,11 +2329,13 @@ def validate_site(out_dir: Path, cfg: dict[str, Any], meta: dict[str, str]) -> l
             errors.append(f"{rel}: empty <title>")
         if parser.h1_count != 1:
             errors.append(f"{rel}: expected exactly 1 <h1>, found {parser.h1_count}")
-        for mkey in ("description", "robots", "og:title", "og:description", "og:image", "twitter:card"):
+        for mkey in ("description", "robots", "og:title", "og:description", "og:image", "og:see_also", "twitter:card"):
             if not parser.metas.get(mkey):
                 errors.append(f"{rel}: missing meta {mkey}")
         if len(parser.canonicals) != 1:
             errors.append(f"{rel}: expected 1 canonical link, found {len(parser.canonicals)}")
+        if len(parser.md_alternates) != 1:
+            errors.append(f"{rel}: expected 1 text/markdown alternate link")
         for hl in ("en", "zh-Hans", "x-default"):
             if hl not in parser.hreflangs:
                 errors.append(f"{rel}: missing hreflang={hl}")
@@ -1853,6 +2361,7 @@ def validate_site(out_dir: Path, cfg: dict[str, Any], meta: dict[str, str]) -> l
             if not target.exists():
                 errors.append(f"{rel}: broken local link/asset '{ref}' -> {target}")
 
+    # Validate sitemap.xml
     sm_path = out_dir / "sitemap.xml"
     if not sm_path.exists():
         errors.append("Missing sitemap.xml")
@@ -1860,10 +2369,33 @@ def validate_site(out_dir: Path, cfg: dict[str, Any], meta: dict[str, str]) -> l
         try:
             tree = ET.parse(sm_path)
             urls = tree.findall("{http://www.sitemaps.org/schemas/sitemap/0.9}url")
-            if len(urls) != 6:
-                errors.append(f"sitemap.xml: expected 6 <url> entries, got {len(urls)}")
+            if len(urls) != len(expected_html):
+                errors.append(f"sitemap.xml: expected {len(expected_html)} <url> entries, got {len(urls)}")
         except ET.ParseError as exc:
             errors.append(f"sitemap.xml invalid XML: {exc}")
+
+    # Validate Atom feed.xml
+    feed_path = out_dir / "feed.xml"
+    if not feed_path.exists():
+        errors.append("Missing feed.xml")
+    else:
+        try:
+            ftree = ET.parse(feed_path)
+            fentries = ftree.findall("{http://www.w3.org/2005/Atom}entry")
+            if not fentries:
+                errors.append("feed.xml has 0 Atom <entry> items")
+        except ET.ParseError as exc:
+            errors.append(f"feed.xml invalid XML: {exc}")
+
+    # Validate manifest.webmanifest
+    mf_path = out_dir / "manifest.webmanifest"
+    if not mf_path.exists():
+        errors.append("Missing manifest.webmanifest")
+    else:
+        try:
+            json.loads(mf_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errors.append(f"manifest.webmanifest invalid JSON: {exc}")
 
     for fname in ("robots.txt", "llms.txt", "llms-full.txt", ".nojekyll", "404.html", "style.css"):
         fpath = out_dir / fname
@@ -1891,6 +2423,7 @@ def main() -> int:
     raw_cfg = json.loads(content_path.read_text(encoding="utf-8"))
     meta = load_live_meta(root, raw_cfg)
     cfg = interpolate(raw_cfg, meta)
+    releases = parse_changelog(root, max_items=10)
 
     out_dir = Path(args.out)
     if not out_dir.is_absolute():
@@ -1907,18 +2440,39 @@ def main() -> int:
     files: dict[str, str] = {
         ".nojekyll": "",
         "style.css": STYLE_CSS,
+        "manifest.webmanifest": render_manifest(cfg),
         "index.html": render_home(cfg, meta, "en"),
+        "index.md": render_page_markdown(cfg, meta, "en", "home"),
         "zh/index.html": render_home(cfg, meta, "zh"),
+        "zh/index.md": render_page_markdown(cfg, meta, "zh", "home"),
         "compare/index.html": render_compare(cfg, meta, "en"),
+        "compare/index.md": render_page_markdown(cfg, meta, "en", "compare"),
         "zh/compare/index.html": render_compare(cfg, meta, "zh"),
+        "zh/compare/index.md": render_page_markdown(cfg, meta, "zh", "compare"),
         "faq/index.html": render_faq_page(cfg, meta, "en"),
+        "faq/index.md": render_page_markdown(cfg, meta, "en", "faq"),
         "zh/faq/index.html": render_faq_page(cfg, meta, "zh"),
+        "zh/faq/index.md": render_page_markdown(cfg, meta, "zh", "faq"),
+        "changelog/index.html": render_changelog_page(cfg, meta, "en", releases),
+        "changelog/index.md": render_page_markdown(cfg, meta, "en", "changelog", releases=releases),
+        "zh/changelog/index.html": render_changelog_page(cfg, meta, "zh", releases),
+        "zh/changelog/index.md": render_page_markdown(cfg, meta, "zh", "changelog", releases=releases),
         "404.html": render_404(cfg, meta),
         "robots.txt": render_robots(cfg),
         "sitemap.xml": render_sitemap(cfg, meta),
+        "feed.xml": render_atom_feed(cfg, meta, releases),
         "llms.txt": render_llms_txt(cfg, meta),
-        "llms-full.txt": render_llms_full_txt(cfg, meta),
+        "llms-full.txt": render_llms_full_txt(cfg, meta, releases),
     }
+
+    for g_en in cfg["locales"]["en"]["guides"]:
+        slug = g_en["slug"]
+        files[f"guides/{slug}/index.html"] = render_guide_page(cfg, meta, "en", g_en)
+        files[f"guides/{slug}/index.md"] = render_page_markdown(cfg, meta, "en", "guide", guide=g_en)
+    for g_zh in cfg["locales"]["zh"]["guides"]:
+        slug = g_zh["slug"]
+        files[f"zh/guides/{slug}/index.html"] = render_guide_page(cfg, meta, "zh", g_zh)
+        files[f"zh/guides/{slug}/index.md"] = render_page_markdown(cfg, meta, "zh", "guide", guide=g_zh)
 
     for rel, content in files.items():
         target = out_dir / rel
@@ -1937,7 +2491,10 @@ def main() -> int:
             for err in errors:
                 print(f"ERROR: {err}", file=sys.stderr)
             return 1
-        print(f"Validation passed: 6 HTML pages, JSON-LD, hreflang, sitemap.xml, robots.txt, llms.txt OK")
+        n_pages = 8 + 2 * len(cfg["locales"]["en"]["guides"])
+        print(
+            f"Validation passed: {n_pages} HTML + {n_pages} .md mirrors, JSON-LD, hreflang, sitemap.xml, feed.xml, manifest, llms.txt OK"
+        )
 
     return 0
 
