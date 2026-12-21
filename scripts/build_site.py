@@ -13,6 +13,7 @@ collapsible FAQ accordion, and 100% preserved SEO/GEO technical layer.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import plistlib
@@ -727,6 +728,7 @@ html[lang="zh-Hans"] .hero-subpage h1 {
   animation: typeRise 0.64s var(--ease-expo) 0.24s both;
 }
 html[lang="zh-Hans"] .hero-lead {
+  max-width: 640px;
   line-height: 1.72;
   letter-spacing: 0.005em;
 }
@@ -1226,8 +1228,8 @@ html[data-app="top-switch"] .stage-glow {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 16px;
-  padding: 18px 28px 26px;
+  gap: 24px;
+  padding: 24px 32px 30px;
   background: rgba(7, 10, 20, 0.76);
   backdrop-filter: blur(18px);
   z-index: 6;
@@ -1295,9 +1297,9 @@ html[data-app="top-switch"] .stage-glow {
 .mc-card {
   position: relative;
   flex: 1 1 0;
-  max-width: 248px;
-  height: 176px;
-  margin: 0 9px;
+  max-width: 256px;
+  height: 208px;
+  margin: 0 10px;
   border-radius: 14px;
   background: linear-gradient(180deg, rgba(34, 42, 62, 0.92), rgba(18, 23, 36, 0.96));
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -2824,7 +2826,7 @@ code {
 .modal-card {
   position: relative;
   width: 100%;
-  max-width: 540px;
+  max-width: 620px;
   max-height: min(86vh, 720px);
   overflow-y: auto;
   border-radius: 24px;
@@ -2935,8 +2937,8 @@ html[lang="zh-Hans"] .modal-title {
   padding: 14px 16px;
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.72;
+  font-size: 12px;
+  line-height: 1.75;
   color: rgba(244, 248, 255, 0.94);
 }
 .modal-term-code code {
@@ -3644,6 +3646,9 @@ def esc(value: str) -> str:
     return html.escape(str(value), quote=True)
 
 
+CSS_HASH = hashlib.sha256(STYLE_CSS.encode("utf-8")).hexdigest()[:10]
+
+
 def render_inline(text: str) -> str:
     escaped = esc(text)
     escaped = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r'<a href="\2">\1</a>', escaped)
@@ -3967,7 +3972,7 @@ def render_head(
   <meta name="twitter:description" content="{esc(description)}">
   <meta name="twitter:image" content="{esc(og_img)}">
   <meta name="twitter:image:alt" content="{esc(loc['og_alt'])}">
-  <link rel="stylesheet" href="{prefix}style.css">
+  <link rel="stylesheet" href="{prefix}style.css?v={CSS_HASH}">
   <script type="application/ld+json">
 {ld_json}
   </script>
@@ -5186,7 +5191,7 @@ def render_404(cfg: dict[str, Any], meta: dict[str, str]) -> str:
   <meta name="robots" content="noindex, follow">
   <meta name="theme-color" content="#06080e">
   <link rel="icon" type="image/png" href="{esc(base_url)}/assets/app-icon.png">
-  <link rel="stylesheet" href="{esc(base_url)}/style.css">
+  <link rel="stylesheet" href="{esc(base_url)}/style.css?v={CSS_HASH}">
 </head>
 <body>
 {render_backdrop()}
