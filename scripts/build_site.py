@@ -850,11 +850,11 @@ html[lang="zh-Hans"] .hero-lead {
 .hero-subpage .hero-meta { animation-delay: 0.22s; }
 
 /* ==========================================================================
-   INTEGRATED CINEMA-WIDE INTERACTIVE MACOS DISPLAY STAGE
+   INTEGRATED MACBOOK PRO NATIVE-PROPORTION INTERACTIVE DISPLAY STAGE
    ========================================================================== */
 .stage-outer {
   position: relative;
-  max-width: 960px;
+  max-width: 900px;
   margin: 46px auto 0;
   text-align: left;
   animation: stageRise 0.8s var(--ease-expo) 0.32s both;
@@ -935,28 +935,42 @@ html[data-app="top-switch"] .stage-glow {
   box-shadow: none;
 }
 
-/* Photorealistic Dark macOS Display Viewport */
+/* Photorealistic MacBook Pro Liquid Retina XDR Display Housing (1512:982 native ratio) */
 .mac-display {
   position: relative;
   z-index: 1;
-  border-radius: 22px;
+  border-radius: 24px;
   overflow: hidden;
-  background: #0a0e18;
+  padding: 10px 10px 0;
+  background: linear-gradient(180deg, #101522 0%, #090c15 100%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.18) inset,
-    0 40px 100px -24px rgba(0, 0, 0, 0.92);
+    0 1px 0 rgba(255, 255, 255, 0.20) inset,
+    0 44px 110px -24px rgba(0, 0, 0, 0.94);
+}
+.mac-viewport {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  aspect-ratio: 1512 / 982;
+  border-radius: 15px 15px 4px 4px;
+  overflow: hidden;
+  background: #070b15;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 0;
 }
 
-/* Authentic macOS Top Menu Bar inside Stage */
+/* Authentic MacBook Pro Top Menu Bar + Subtle Camera Notch */
 .mac-menubar {
   position: relative;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 34px;
+  height: 32px;
   padding: 0 16px;
-  background: rgba(12, 16, 28, 0.82);
+  background: rgba(12, 16, 28, 0.84);
   backdrop-filter: blur(20px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 12px;
@@ -964,6 +978,31 @@ html[data-app="top-switch"] .stage-glow {
   color: rgba(255, 255, 255, 0.86);
   user-select: none;
   transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.mac-notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 106px;
+  height: 20px;
+  border-radius: 0 0 10px 10px;
+  background: #05070d;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  z-index: 3;
+}
+.mac-notch::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #243b6b, #0c1222 72%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 .mac-menubar-left {
   display: inline-flex;
@@ -1024,11 +1063,12 @@ html[data-app="top-switch"] .stage-glow {
   border-color: rgba(176, 242, 255, 0.68);
 }
 
-/* Rich macOS Abstract Sequoia Dark Wallpaper Canvas */
+/* Rich macOS Abstract Sequoia Dark Wallpaper Canvas (fills 16:10 active area below menu bar) */
 .mac-screen {
   position: relative;
-  height: 356px;
-  padding: 22px 26px 16px;
+  flex: 1;
+  min-height: 0;
+  padding: 26px 32px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1044,40 +1084,44 @@ html[data-app="top-switch"] .stage-glow {
 .df-workspace {
   position: relative;
   flex: 1;
+  min-height: 0;
   width: 100%;
-  max-width: 720px;
+  max-width: 780px;
   margin: 0 auto;
 }
 
 .mac-win {
   position: absolute;
-  border-radius: 13px;
+  border-radius: 14px;
   background: linear-gradient(180deg, rgba(30, 36, 52, 0.90), rgba(18, 22, 34, 0.94));
   backdrop-filter: blur(22px);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  padding: 12px 15px;
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
   transition: transform 0.44s var(--ease-expo), opacity 0.30s ease, filter 0.32s ease;
   will-change: transform, opacity;
 }
-.mac-win.w-back { left: 20px; top: 8px; width: 54%; height: 158px; z-index: 2; }
-.mac-win.w-front { right: 20px; top: 34px; width: 56%; height: 164px; z-index: 3; }
+.mac-win.w-back { left: 16px; top: 12px; width: 58%; height: 62%; z-index: 2; }
+.mac-win.w-front { right: 16px; top: 19%; width: 60%; height: 64%; z-index: 3; }
 .mac-win.w-back.is-hidden,
 .mac-win.w-back.is-minimized { transition-delay: 0.045s; }
 .mac-win.w-manual {
   left: 50%;
   transform: translate3d(-50%, 14px, 0) scale(0.96);
-  bottom: 10px;
-  width: min(440px, 92%);
-  height: 36px;
+  bottom: 12px;
+  width: min(460px, 92%);
+  height: 40px;
   z-index: 1;
-  background: rgba(12, 18, 30, 0.78);
+  background: rgba(12, 18, 30, 0.80);
   border: 1px dashed rgba(52, 211, 153, 0.42);
   box-shadow: none;
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding: 0 14px;
+  padding: 0 15px;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1091,13 +1135,13 @@ html[data-app="top-switch"] .stage-glow {
 
 .mac-win.is-hidden {
   opacity: 0;
-  transform: translate3d(0, 8px, 0) scale(0.91);
+  transform: translate3d(0, 10px, 0) scale(0.91);
   filter: blur(4px);
   pointer-events: none;
 }
 .mac-win.is-minimized {
   opacity: 0;
-  transform: translate3d(0, 124px, 0) scale(0.20, 0.28);
+  transform: translate3d(0, 210px, 0) scale(0.18, 0.24);
   filter: blur(2px);
   pointer-events: none;
 }
@@ -1132,7 +1176,33 @@ html[data-app="top-switch"] .stage-glow {
 }
 .win-lines {
   display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.win-body-split {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  gap: 14px;
+  min-height: 0;
+}
+.win-sidebar {
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 10px 8px;
+  display: grid;
   gap: 8px;
+  align-content: start;
+}
+.win-canvas {
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
 }
 .win-line {
   height: 7px;
@@ -1141,6 +1211,8 @@ html[data-app="top-switch"] .stage-glow {
 }
 .win-line.w70 { width: 72%; }
 .win-line.w45 { width: 46%; opacity: 0.65; }
+.win-line.w85 { width: 86%; opacity: 0.85; }
+.win-line.accent { width: 34%; height: 8px; background: rgba(126, 200, 255, 0.34); }
 .win-pill-ok {
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -1189,28 +1261,34 @@ html[data-app="top-switch"] .stage-glow {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
 }
 .mc-space-thumb {
-  padding: 5px 14px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  min-width: 84px;
+  height: 46px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: linear-gradient(155deg, rgba(40, 62, 110, 0.42), rgba(14, 20, 36, 0.82));
+  border: 1px solid rgba(255, 255, 255, 0.14);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   color: rgba(255, 255, 255, 0.72);
 }
 .mc-space-thumb.is-cur {
   border-color: var(--accent-bright);
   color: #ffffff;
-  background: rgba(47, 142, 255, 0.18);
+  background: linear-gradient(155deg, rgba(47, 142, 255, 0.34), rgba(20, 32, 62, 0.88));
+  box-shadow: 0 6px 20px -6px var(--accent-glow);
 }
 
 .mc-grid {
   display: flex;
   justify-content: center;
   align-items: stretch;
-  max-width: 800px;
+  max-width: 790px;
   width: 100%;
   margin: 0 auto;
 }
@@ -1218,12 +1296,12 @@ html[data-app="top-switch"] .stage-glow {
   position: relative;
   flex: 1 1 0;
   max-width: 248px;
-  height: 152px;
-  margin: 0 8px;
-  border-radius: 13px;
+  height: 176px;
+  margin: 0 9px;
+  border-radius: 14px;
   background: linear-gradient(180deg, rgba(34, 42, 62, 0.92), rgba(18, 23, 36, 0.96));
   border: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 12px 14px;
+  padding: 14px 15px;
   cursor: context-menu;
   display: flex;
   flex-direction: column;
@@ -1279,9 +1357,9 @@ html[data-app="top-switch"] .stage-glow {
 .mac-dock {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
-  padding: 8px 16px;
-  border-radius: 18px;
+  gap: 12px;
+  padding: 8px 18px;
+  border-radius: 20px;
   background: rgba(255, 255, 255, 0.10);
   backdrop-filter: blur(22px);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -1290,9 +1368,9 @@ html[data-app="top-switch"] .stage-glow {
 
 .dock-app {
   position: relative;
-  width: 44px;
-  height: 44px;
-  border-radius: 11px;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.20);
   color: #ffffff;
   display: inline-flex;
@@ -1378,15 +1456,16 @@ html[data-app="top-switch"] .stage-glow {
 }
 .space-desktop-card {
   width: 100%;
-  max-width: 680px;
-  height: 236px;
-  border-radius: 16px;
+  max-width: 760px;
+  height: 86%;
+  border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 18px 20px;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  gap: 16px;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   transform: scale(0.935);
   opacity: 0.62;
   transition: transform 0.46s var(--ease-expo), opacity 0.36s ease, border-color 0.3s ease;
@@ -1434,8 +1513,8 @@ html[data-app="top-switch"] .stage-glow {
   pointer-events: auto;
 }
 .cmdtab-box {
-  padding: 20px 26px;
-  border-radius: 22px;
+  padding: 26px 34px;
+  border-radius: 24px;
   background: rgba(22, 28, 44, 0.90);
   backdrop-filter: blur(28px);
   border: 1px solid rgba(255, 255, 255, 0.20);
@@ -1449,18 +1528,18 @@ html[data-app="top-switch"] .stage-glow {
 }
 .cmdtab-row {
   display: flex;
-  gap: 14px;
-  margin-top: 12px;
+  gap: 16px;
+  margin-top: 16px;
 }
 .cmdtab-app {
-  width: 58px;
-  height: 58px;
-  border-radius: 14px;
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.06);
   color: rgba(255, 255, 255, 0.78);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -1502,13 +1581,13 @@ html[data-app="top-switch"] .stage-glow {
 }
 .guard-win {
   width: 100%;
-  max-width: 620px;
-  height: 248px;
-  border-radius: 15px;
+  max-width: 680px;
+  height: 84%;
+  border-radius: 16px;
   background: rgba(18, 22, 34, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-  padding: 14px 18px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
   transform: scale(0.95) translateY(10px);
@@ -1558,15 +1637,16 @@ html[data-app="top-switch"] .stage-glow {
   background: #ffffff;
 }
 
-/* Stage Bottom Feedback Bar */
+/* Stage Bottom Feedback Bar (integrated cleanly as MacBook Pro lower bezel bar) */
 .stage-status-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 13px 20px;
-  background: rgba(9, 12, 21, 0.94);
+  margin: 0 -10px;
+  padding: 13px 22px;
+  background: rgba(9, 12, 21, 0.96);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 .stage-status-msg {
@@ -3036,14 +3116,27 @@ html[lang="zh-Hans"] .modal-title {
   .card-grid-2 { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 940px) {
+  .mac-notch { display: none; }
+}
+
 @media (max-width: 640px) {
   .container, .nav-bar { padding: 0 16px; }
   .nav-link:not(.nav-lang):not(.nav-icon-btn), .nav-sep { display: none; }
   .hero { padding: 44px 0 64px; }
-  .mac-screen { height: 320px; padding: 14px; }
-  .mac-win.w-back, .mac-win.w-front { width: 78%; }
+  .mac-display { padding: 6px 6px 0; border-radius: 18px; }
+  .mac-viewport { aspect-ratio: 4 / 3; min-height: 360px; border-radius: 12px 12px 3px 3px; }
+  .stage-status-bar { margin: 0 -6px; padding: 12px 14px; }
+  .mac-screen { padding: 14px; }
+  .mac-win.w-back, .mac-win.w-front { width: 80%; }
+  .win-body-split { grid-template-columns: 1fr; }
+  .win-sidebar { display: none; }
+  .mc-spaces-bar { gap: 8px; }
+  .mc-space-thumb { min-width: 66px; height: 34px; font-size: 10px; }
   .mc-grid { flex-wrap: wrap; gap: 10px; }
-  .mc-card { flex: 1 1 100%; max-width: 100%; height: 92px; margin: 0; }
+  .mc-card { flex: 1 1 100%; max-width: 100%; height: 88px; margin: 0; }
+  .dock-app { width: 40px; height: 40px; }
+  .cmdtab-app { width: 54px; height: 54px; font-size: 11.5px; }
   .trust-strip, .explore-grid { grid-template-columns: 1fr; }
   .closing-monolith { padding: 40px 22px; }
 }
@@ -4105,77 +4198,100 @@ def render_simulator(cfg: dict[str, Any], lang: str) -> str:
         </div>
 
         <div class="mac-display">
-          <div class="mac-menubar">
-            <div class="mac-menubar-left">
-              <span> Preview</span><span>File</span><span>Edit</span><span>View</span><span>Window</span>
-            </div>
-            <div class="mac-menubar-right">
-              <span>Desktop 1</span><span>10:09</span>
-            </div>
-          </div>
-
-          <div class="mac-screen">
-            <div class="df-workspace">
-              <div class="mac-win w-back" id="df-w1">
-                <div class="win-head">
-                  <div class="win-lights"><span></span><span></span><span></span></div>
-                  <span class="win-title">Architecture.pdf</span>
-                </div>
-                <div class="win-lines">
-                  <div class="win-line"></div>
-                  <div class="win-line w70"></div>
-                  <div class="win-line w45"></div>
-                </div>
+          <div class="mac-viewport">
+            <div class="mac-menubar">
+              <div class="mac-menubar-left">
+                <span> Preview</span><span>File</span><span>Edit</span><span>View</span><span>Window</span>
               </div>
-              <div class="mac-win w-front" id="df-w2">
-                <div class="win-head">
-                  <div class="win-lights"><span></span><span></span><span></span></div>
-                  <span class="win-title">Release-Notes.pdf · Active</span>
-                </div>
-                <div class="win-lines">
-                  <div class="win-line"></div>
-                  <div class="win-line w70"></div>
-                  <div class="win-line w45"></div>
-                </div>
-              </div>
-              <div class="mac-win w-manual" id="df-w-manual">
-                <span class="win-title">{esc(w_manual_lbl)}</span>
-                <span class="win-pill-ok">✓ {esc(w_manual_ok)}</span>
+              <span class="mac-notch" aria-hidden="true"></span>
+              <div class="mac-menubar-right">
+                <span>Desktop 1</span><span>10:09</span>
               </div>
             </div>
 
-            <div class="mc-layer" id="df-mc-layer">
-              <div class="mc-spaces-bar">
-                <span class="mc-space-thumb is-cur">Desktop 1</span>
-                <span class="mc-space-thumb">Desktop 2</span>
-                <span class="mc-space-thumb">Desktop 3</span>
+            <div class="mac-screen">
+              <div class="df-workspace">
+                <div class="mac-win w-back" id="df-w1">
+                  <div class="win-head">
+                    <div class="win-lights"><span></span><span></span><span></span></div>
+                    <span class="win-title">Architecture.pdf</span>
+                  </div>
+                  <div class="win-body-split">
+                    <div class="win-sidebar" aria-hidden="true">
+                      <div class="win-line accent"></div>
+                      <div class="win-line"></div>
+                      <div class="win-line w70"></div>
+                      <div class="win-line w45"></div>
+                    </div>
+                    <div class="win-canvas" aria-hidden="true">
+                      <div class="win-line accent"></div>
+                      <div class="win-line"></div>
+                      <div class="win-line w85"></div>
+                      <div class="win-line w70"></div>
+                      <div class="win-line w45"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mac-win w-front" id="df-w2">
+                  <div class="win-head">
+                    <div class="win-lights"><span></span><span></span><span></span></div>
+                    <span class="win-title">Release-Notes.pdf · Active</span>
+                  </div>
+                  <div class="win-body-split">
+                    <div class="win-sidebar" aria-hidden="true">
+                      <div class="win-line accent"></div>
+                      <div class="win-line w70"></div>
+                      <div class="win-line"></div>
+                      <div class="win-line w45"></div>
+                    </div>
+                    <div class="win-canvas" aria-hidden="true">
+                      <div class="win-line accent"></div>
+                      <div class="win-line w85"></div>
+                      <div class="win-line"></div>
+                      <div class="win-line w70"></div>
+                      <div class="win-line w45"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mac-win w-manual" id="df-w-manual">
+                  <span class="win-title">{esc(w_manual_lbl)}</span>
+                  <span class="win-pill-ok">✓ {esc(w_manual_ok)}</span>
+                </div>
               </div>
-              <div class="mc-grid">
-                <div class="mc-card" role="button" tabindex="0">
-                  <div class="win-head"><div class="win-lights"><span></span><span></span><span></span></div><span class="win-title">Safari</span></div>
-                  <div class="win-lines"><div class="win-line"></div><div class="win-line w70"></div></div>
-                  <span class="mc-close-hint">× {esc(mc_close_lbl)}</span>
-                </div>
-                <div class="mc-card" role="button" tabindex="0">
-                  <div class="win-head"><div class="win-lights"><span></span><span></span><span></span></div><span class="win-title">Preview</span></div>
-                  <div class="win-lines"><div class="win-line"></div><div class="win-line w45"></div></div>
-                  <span class="mc-close-hint">× {esc(mc_close_lbl)}</span>
-                </div>
-                <div class="mc-card" role="button" tabindex="0">
-                  <div class="win-head"><div class="win-lights"><span></span><span></span><span></span></div><span class="win-title">Notes</span></div>
-                  <div class="win-lines"><div class="win-line w70"></div><div class="win-line w45"></div></div>
-                  <span class="mc-close-hint">× {esc(mc_close_lbl)}</span>
-                </div>
-              </div>
-              <button class="mc-reset-btn" id="df-mc-reset" type="button">{esc(mc_reset_lbl)}</button>
-            </div>
 
-            <div class="mac-dock-wrap">
-              <div class="mac-dock">
-                <span class="dock-app dock-ico-finder" aria-hidden="true">{FINDER_ICON_SVG}</span>
-                <button class="dock-app is-active-app is-pulsing" id="df-dock-btn" type="button" aria-label="Preview (Active Dock Icon)">{PREVIEW_ICON_SVG}</button>
-                <span class="dock-app dock-ico-notes" aria-hidden="true">{NOTES_ICON_SVG}</span>
-                <span class="dock-app dock-ico-mail" aria-hidden="true">{MAIL_ICON_SVG}</span>
+              <div class="mc-layer" id="df-mc-layer">
+                <div class="mc-spaces-bar">
+                  <span class="mc-space-thumb is-cur">Desktop 1</span>
+                  <span class="mc-space-thumb">Desktop 2</span>
+                  <span class="mc-space-thumb">Desktop 3</span>
+                </div>
+                <div class="mc-grid">
+                  <div class="mc-card" role="button" tabindex="0">
+                    <div class="win-head"><div class="win-lights"><span></span><span></span><span></span></div><span class="win-title">Safari</span></div>
+                    <div class="win-lines"><div class="win-line accent"></div><div class="win-line"></div><div class="win-line w70"></div></div>
+                    <span class="mc-close-hint">× {esc(mc_close_lbl)}</span>
+                  </div>
+                  <div class="mc-card" role="button" tabindex="0">
+                    <div class="win-head"><div class="win-lights"><span></span><span></span><span></span></div><span class="win-title">Preview</span></div>
+                    <div class="win-lines"><div class="win-line accent"></div><div class="win-line w85"></div><div class="win-line w45"></div></div>
+                    <span class="mc-close-hint">× {esc(mc_close_lbl)}</span>
+                  </div>
+                  <div class="mc-card" role="button" tabindex="0">
+                    <div class="win-head"><div class="win-lights"><span></span><span></span><span></span></div><span class="win-title">Notes</span></div>
+                    <div class="win-lines"><div class="win-line accent"></div><div class="win-line w70"></div><div class="win-line w45"></div></div>
+                    <span class="mc-close-hint">× {esc(mc_close_lbl)}</span>
+                  </div>
+                </div>
+                <button class="mc-reset-btn" id="df-mc-reset" type="button">{esc(mc_reset_lbl)}</button>
+              </div>
+
+              <div class="mac-dock-wrap">
+                <div class="mac-dock">
+                  <span class="dock-app dock-ico-finder" aria-hidden="true">{FINDER_ICON_SVG}</span>
+                  <button class="dock-app is-active-app is-pulsing" id="df-dock-btn" type="button" aria-label="Preview (Active Dock Icon)">{PREVIEW_ICON_SVG}</button>
+                  <span class="dock-app dock-ico-notes" aria-hidden="true">{NOTES_ICON_SVG}</span>
+                  <span class="dock-app dock-ico-mail" aria-hidden="true">{MAIL_ICON_SVG}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -4219,60 +4335,72 @@ def render_simulator(cfg: dict[str, Any], lang: str) -> str:
         </div>
 
         <div class="mac-display">
-          <div class="mac-menubar mac-menubar-live" id="ts-menubar-zone">
-            <div class="mac-menubar-left">
-              <span> TopSwitch</span>
-              <span class="menubar-cue-pill">{esc(bar_cue)}</span>
-            </div>
-            <div class="mac-menubar-right">
-              <span class="mini-spaces-dots"><span class="space-pip"></span><span class="space-pip active"></span><span class="space-pip"></span></span>
-              <span>10:09</span>
-            </div>
-          </div>
-
-          <div class="mac-screen">
-            <div class="ts-viewport">
-              <div class="space-track" id="ts-space-track">
-                <div class="space-slide">
-                  <div class="space-desktop-card space-d1">
-                    <div class="space-label-row"><div class="win-lights"><span></span><span></span><span></span></div><span class="space-badge">Desktop 1</span></div>
-                    <div class="win-lines"><div class="win-line"></div><div class="win-line w70"></div><div class="win-line w45"></div></div>
-                    <span class="win-title">Mail &amp; Calendar · Inbox</span>
-                  </div>
-                </div>
-                <div class="space-slide is-current">
-                  <div class="space-desktop-card space-d2">
-                    <div class="space-label-row"><div class="win-lights"><span></span><span></span><span></span></div><span class="space-badge">Desktop 2</span></div>
-                    <div class="win-lines"><div class="win-line"></div><div class="win-line w70"></div><div class="win-line w45"></div></div>
-                    <span class="win-title">Xcode &amp; Terminal · Main Workspace</span>
-                  </div>
-                </div>
-                <div class="space-slide">
-                  <div class="space-desktop-card space-d3">
-                    <div class="space-label-row"><div class="win-lights"><span></span><span></span><span></span></div><span class="space-badge">Desktop 3</span></div>
-                    <div class="win-lines"><div class="win-line"></div><div class="win-line w70"></div><div class="win-line w45"></div></div>
-                    <span class="win-title">Figma &amp; Docs · Reference</span>
-                  </div>
-                </div>
+          <div class="mac-viewport">
+            <div class="mac-menubar mac-menubar-live" id="ts-menubar-zone">
+              <div class="mac-menubar-left">
+                <span> TopSwitch</span>
+                <span class="menubar-cue-pill">{esc(bar_cue)}</span>
               </div>
+              <span class="mac-notch" aria-hidden="true"></span>
+              <div class="mac-menubar-right">
+                <span class="mini-spaces-dots"><span class="space-pip"></span><span class="space-pip active"></span><span class="space-pip"></span></span>
+                <span>10:09</span>
+              </div>
+            </div>
 
-              <div class="cmdtab-overlay" id="ts-cmdtab-overlay">
-                <div class="cmdtab-box">
-                  <span class="win-title">macOS Native ⌘Tab Switcher</span>
-                  <div class="cmdtab-row">
-                    <span class="cmdtab-app selected">Xcode</span>
-                    <span class="cmdtab-app">Safari</span>
-                    <span class="cmdtab-app">Term</span>
-                    <span class="cmdtab-app">Mail</span>
+            <div class="mac-screen">
+              <div class="ts-viewport">
+                <div class="space-track" id="ts-space-track">
+                  <div class="space-slide">
+                    <div class="space-desktop-card space-d1">
+                      <div class="space-label-row"><div class="win-lights"><span></span><span></span><span></span></div><span class="space-badge">Desktop 1</span></div>
+                      <div class="win-body-split" aria-hidden="true">
+                        <div class="win-sidebar"><div class="win-line accent"></div><div class="win-line"></div><div class="win-line w70"></div><div class="win-line w45"></div></div>
+                        <div class="win-canvas"><div class="win-line accent"></div><div class="win-line"></div><div class="win-line w85"></div><div class="win-line w70"></div><div class="win-line w45"></div></div>
+                      </div>
+                      <span class="win-title">Mail &amp; Calendar · Inbox</span>
+                    </div>
+                  </div>
+                  <div class="space-slide is-current">
+                    <div class="space-desktop-card space-d2">
+                      <div class="space-label-row"><div class="win-lights"><span></span><span></span><span></span></div><span class="space-badge">Desktop 2</span></div>
+                      <div class="win-body-split" aria-hidden="true">
+                        <div class="win-sidebar"><div class="win-line accent"></div><div class="win-line w70"></div><div class="win-line"></div><div class="win-line w45"></div></div>
+                        <div class="win-canvas"><div class="win-line accent"></div><div class="win-line w85"></div><div class="win-line"></div><div class="win-line w70"></div><div class="win-line w45"></div></div>
+                      </div>
+                      <span class="win-title">Xcode &amp; Terminal · Main Workspace</span>
+                    </div>
+                  </div>
+                  <div class="space-slide">
+                    <div class="space-desktop-card space-d3">
+                      <div class="space-label-row"><div class="win-lights"><span></span><span></span><span></span></div><span class="space-badge">Desktop 3</span></div>
+                      <div class="win-body-split" aria-hidden="true">
+                        <div class="win-sidebar"><div class="win-line accent"></div><div class="win-line"></div><div class="win-line w45"></div><div class="win-line w70"></div></div>
+                        <div class="win-canvas"><div class="win-line accent"></div><div class="win-line"></div><div class="win-line w70"></div><div class="win-line w85"></div><div class="win-line w45"></div></div>
+                      </div>
+                      <span class="win-title">Figma &amp; Docs · Reference</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div class="guard-overlay" id="ts-guard-overlay">
-                <div class="guard-win">
-                  <div class="win-head"><div class="win-lights"><span></span><span></span><span></span></div><span class="win-title">Safari · Scroll Guard Active</span></div>
-                  <div class="scroll-feed" tabindex="0" aria-label="Scroll guard demo list">
+                <div class="cmdtab-overlay" id="ts-cmdtab-overlay">
+                  <div class="cmdtab-box">
+                    <span class="win-title">macOS Native ⌘Tab Switcher</span>
+                    <div class="cmdtab-row">
+                      <span class="cmdtab-app selected">Xcode</span>
+                      <span class="cmdtab-app">Safari</span>
+                      <span class="cmdtab-app">Term</span>
+                      <span class="cmdtab-app">Mail</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="guard-overlay" id="ts-guard-overlay">
+                  <div class="guard-win">
+                    <div class="win-head"><div class="win-lights"><span></span><span></span><span></span></div><span class="win-title">Safari · Scroll Guard Active</span></div>
+                    <div class="scroll-feed" tabindex="0" aria-label="Scroll guard demo list">
 {rows_html}
+                    </div>
                   </div>
                 </div>
               </div>
