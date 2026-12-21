@@ -150,7 +150,10 @@ html[lang="zh-Hans"] .chip-row span,
 html[lang="zh-Hans"] .companion-copy strong,
 html[lang="zh-Hans"] .breadcrumb,
 html[lang="zh-Hans"] .meta-row,
-html[lang="zh-Hans"] .site-footer {
+html[lang="zh-Hans"] .site-footer,
+html[lang="zh-Hans"] .modal-kicker,
+html[lang="zh-Hans"] .modal-foot,
+html[lang="zh-Hans"] .modal-dmg-link {
   font-family: var(--font-body);
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
@@ -326,6 +329,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
   outline: 2px solid var(--accent-bright);
   outline-offset: 2px;
 }
+
+/* Clear the sticky 58px menu bar on every anchor jump (#install, #features, FAQ items, releases) */
+[id] { scroll-margin-top: 84px; }
+#install { scroll-margin-top: 112px; }
 
 .skip-link {
   position: fixed;
@@ -2712,7 +2719,7 @@ code {
 .footer-links a { color: var(--fg2); }
 .footer-links a:hover { color: #ffffff; }
 
-/* Frosted Homebrew & Checksum Modal (native macOS sheet spring) */
+/* Frosted Homebrew & Checksum Modal (cohesive Screen-Edge Glass macOS sheet) */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -2721,8 +2728,9 @@ code {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(4, 6, 12, 0.78);
-  backdrop-filter: blur(18px);
+  background: rgba(4, 6, 12, 0.76);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -2734,13 +2742,21 @@ code {
   pointer-events: auto;
 }
 .modal-card {
+  position: relative;
   width: 100%;
-  max-width: 680px;
-  border-radius: 22px;
-  padding: 26px 28px;
-  background: #0b0f1a;
+  max-width: 540px;
+  max-height: min(86vh, 720px);
+  overflow-y: auto;
+  border-radius: 24px;
+  padding: 26px 26px 22px;
+  background:
+    radial-gradient(82% 55% at 50% 0%, var(--accent-soft), transparent 72%),
+    linear-gradient(180deg, rgba(16, 22, 36, 0.95) 0%, rgba(10, 14, 24, 0.98) 100%);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 44px 130px rgba(0, 0, 0, 0.94), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 44px 120px -20px rgba(0, 0, 0, 0.95),
+    0 0 64px -28px var(--accent-glow);
   transform: translate3d(0, 14px, 0) scale(0.95);
   transition: transform 0.36s var(--ease-spring);
 }
@@ -2749,23 +2765,269 @@ code {
 }
 .modal-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 10px;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.modal-kicker {
+  display: inline-block;
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+}
+.modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.026em;
+  color: #ffffff;
+}
+html[lang="zh-Hans"] .modal-title {
+  font-size: 21px;
+  letter-spacing: -0.018em;
+}
+.modal-lead {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--fg1);
 }
 .modal-close {
+  flex-shrink: 0;
   width: 32px;
   height: 32px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
-  font-size: 16px;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 17px;
+  line-height: 1;
   cursor: pointer;
-  transition: background-color 0.18s ease, transform 0.2s var(--ease-spring);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.22s var(--ease-spring);
 }
-.modal-close:hover { background: rgba(255, 255, 255, 0.16); transform: rotate(90deg); }
+.modal-close:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; transform: rotate(90deg); }
 .modal-close:active { transform: rotate(90deg) scale(0.92); }
+
+/* Mini macOS Terminal command card inside Brew Sheet */
+.modal-terminal {
+  border-radius: 15px;
+  overflow: hidden;
+  background: rgba(6, 9, 17, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 36px -18px rgba(0, 0, 0, 0.85);
+}
+.modal-term-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px 9px 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.modal-term-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.modal-term-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg2);
+}
+.modal-term-bar .copy-btn {
+  position: static;
+  padding: 4px 12px;
+  font-size: 11.5px;
+}
+.modal-term-code {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.72;
+  color: rgba(244, 248, 255, 0.94);
+}
+.modal-term-code code {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  white-space: pre;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* Progressive-disclosure collapsible details inside Brew Sheet */
+.modal-acc {
+  margin-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.modal-acc-item {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+  overflow: hidden;
+}
+.modal-acc-item summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 2px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(235, 242, 255, 0.84);
+  transition: color 0.18s ease, transform 0.22s var(--ease-expo);
+}
+.modal-acc-item summary::-webkit-details-marker { display: none; }
+.modal-acc-item summary:hover { color: #ffffff; transform: translateX(2px); }
+.modal-acc-item summary::after {
+  content: "+";
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--fg2);
+  transition: transform 0.28s var(--ease-spring), color 0.18s ease;
+}
+.modal-acc-item[open] summary { color: #ffffff; }
+.modal-acc-item[open] summary::after {
+  transform: rotate(45deg);
+  color: var(--accent-bright);
+}
+.modal-acc-body {
+  padding: 0 2px 15px;
+  font-size: 13px;
+  line-height: 1.66;
+  color: var(--fg1);
+}
+.modal-acc-body p { margin: 0; }
+.modal-acc-body p + p { margin-top: 8px; }
+
+.modal-cmd-rows {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.modal-cmd-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+}
+.modal-cmd-row span {
+  font-size: 12.5px;
+  color: var(--fg2);
+}
+
+.modal-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.modal-steps li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.modal-step-num {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(126, 200, 255, 0.26);
+  color: var(--accent-bright);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-step-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+.modal-step-desc {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: var(--fg1);
+}
+
+.modal-sha-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(6, 9, 17, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.modal-sha-box code {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  white-space: normal;
+  word-break: break-all;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(235, 243, 255, 0.84);
+}
+.modal-sha-box .copy-btn {
+  position: static;
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.modal-foot {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg2);
+}
+.modal-dmg-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent-bright);
+  font-weight: 500;
+}
+.modal-dmg-link:hover { color: #ffffff; }
+.modal-dmg-link:hover .arrow-glyph { transform: translateX(4px); }
 
 @media (max-width: 960px) {
   .bento-wide { grid-template-columns: 1fr; padding: 26px; }
@@ -2952,11 +3214,11 @@ INTERACTIVE_JS = """\
     });
   }
 
-  /* 6. Silky smooth FAQ Accordion (Web Animations API over native <details>) */
+  /* 6. Silky smooth Accordions (Web Animations API over native <details> in FAQ & Brew Modal) */
   if (!reduceMotion && Element.prototype.animate) {
-    document.querySelectorAll('.faq-acc-item').forEach(function (details) {
+    document.querySelectorAll('.faq-acc-item, .modal-acc-item').forEach(function (details) {
       var summary = details.querySelector('summary');
-      var body = details.querySelector('.faq-acc-body');
+      var body = details.querySelector('.faq-acc-body, .modal-acc-body');
       if (!summary || !body) return;
       var anim = null;
       var bodyAnim = null;
@@ -3036,18 +3298,30 @@ INTERACTIVE_JS = """\
     var openModal = e.target.closest('[data-open-brew]');
     if (openModal) {
       var modal = document.getElementById('brew-modal');
-      if (modal) { modal.classList.add('is-open'); modal.setAttribute('aria-hidden', 'false'); }
+      if (modal) {
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
       return;
     }
     if (e.target.closest('[data-close-brew]') || (e.target.id === 'brew-modal')) {
       var m = document.getElementById('brew-modal');
-      if (m) { m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); }
+      if (m) {
+        m.classList.remove('is-open');
+        m.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
     }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       var m = document.getElementById('brew-modal');
-      if (m) { m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); }
+      if (m && m.classList.contains('is-open')) {
+        m.classList.remove('is-open');
+        m.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
     }
   });
 
@@ -3630,7 +3904,14 @@ def render_eyebrow(num: str, label: str) -> str:
     )
 
 
-def render_header(cfg: dict[str, Any], lang: str, rel_path: str, page_kind: str, counterpart_rel: str) -> str:
+def render_header(
+    cfg: dict[str, Any],
+    meta: dict[str, str],
+    lang: str,
+    rel_path: str,
+    page_kind: str,
+    counterpart_rel: str,
+) -> str:
     loc = cfg["locales"][lang]
     nav = loc["nav"]
     prefix = asset_prefix(rel_path)
@@ -3642,7 +3923,7 @@ def render_header(cfg: dict[str, Any], lang: str, rel_path: str, page_kind: str,
     switch_label = "中文" if lang == "en" else "EN"
     switch_lang = "zh-Hans" if lang == "en" else "en"
     repo_url = f"https://github.com/{cfg['owner']}/{cfg['repo']}"
-    dl_href = "#install" if page_kind == "home" else f"{repo_url}/releases/latest"
+    dl_href = meta["dmg_url"]
 
     def current(kind: str) -> str:
         return ' aria-current="page"' if page_kind == kind else ""
@@ -3662,7 +3943,7 @@ def render_header(cfg: dict[str, Any], lang: str, rel_path: str, page_kind: str,
       <span class="nav-sep" aria-hidden="true"></span>
       <a class="nav-link nav-lang" href="{switch_href}" hreflang="{switch_lang}" title="Switch language">{switch_label}</a>
       <a class="nav-link nav-icon-btn" href="{esc(repo_url)}" aria-label="GitHub">{GITHUB_SVG}</a>
-      <a class="nav-dl" href="{esc(dl_href)}">{esc(nav['download'])}</a>
+      <a class="nav-dl" href="{esc(dl_href)}" download>{esc(nav['download'])}</a>
     </nav>
   </div>
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
@@ -3671,30 +3952,86 @@ def render_header(cfg: dict[str, Any], lang: str, rel_path: str, page_kind: str,
 
 def render_brew_modal(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
     loc = cfg["locales"][lang]
+    is_zh = lang == "zh"
+    cask = cfg["cask_name"]
     brew_cmd = "\n".join(cfg["brew_commands"])
-    title = loc["install_brew_title"]
-    note = loc["install_brew_note"]
+    kicker = f"Homebrew Cask · {meta['tag']}"
+    title = "通过 Homebrew 安装" if is_zh else "Install with Homebrew"
+    lead = (
+        "复制到终端运行即可安装，后续可用 Homebrew 一键升级。"
+        if is_zh
+        else "Paste into Terminal to install and stay updated with Homebrew."
+    )
+    copy_cmd_lbl = "复制命令" if is_zh else "Copy"
+    acc_manage = "升级、旧版 Homebrew 与卸载" if is_zh else "Upgrade, older Homebrew & uninstall"
+    acc_setup = "首次打开与辅助功能授权（3 步）" if is_zh else "First launch & Accessibility setup (3 steps)"
+    acc_sha = f"DMG SHA-256 校验值（{meta['tag']}）" if is_zh else f"DMG SHA-256 checksum ({meta['tag']})"
+    upgrade_lbl = "后续升级" if is_zh else "Upgrade"
+    uninstall_lbl = "卸载（加 --zap 清除偏好）" if is_zh else "Uninstall (add --zap for prefs)"
+    direct_dmg_lbl = "改用 .dmg 直接下载" if is_zh else "Direct .dmg download"
     steps_li = "\n".join(
-        f"        <li><strong>{esc(s['title'])}</strong> — {render_inline(s['body'])}</li>"
-        for s in loc["setup_steps"]
+        f'            <li><span class="modal-step-num" aria-hidden="true">{idx}</span><div><span class="modal-step-title">{esc(s["title"])}</span><span class="modal-step-desc">{render_inline(s["body"])}</span></div></li>'
+        for idx, s in enumerate(loc["setup_steps"], 1)
     )
     return f"""\
 <div class="modal-backdrop" id="brew-modal" role="dialog" aria-modal="true" aria-labelledby="brew-modal-title" aria-hidden="true">
   <div class="modal-card">
     <div class="modal-head">
-      <h3 id="brew-modal-title" style="margin:0;">{esc(title)}</h3>
+      <div>
+        <span class="modal-kicker">{esc(kicker)}</span>
+        <h3 class="modal-title" id="brew-modal-title">{esc(title)}</h3>
+        <p class="modal-lead">{esc(lead)}</p>
+      </div>
       <button class="modal-close" type="button" data-close-brew aria-label="Close">×</button>
     </div>
-    <p style="margin:0 0 12px; color:var(--fg1); font-size:14.5px;">{render_inline(loc['install_brew_body'])}</p>
-    <div class="code-block">
-      <button class="copy-btn" type="button" data-copy="{esc(brew_cmd)}" data-copied="{esc(loc['copied'])}">{esc(loc['copy'])}</button>
-      <pre><code>{esc(brew_cmd)}</code></pre>
+
+    <div class="modal-terminal">
+      <div class="modal-term-bar">
+        <div class="modal-term-left">
+          <div class="win-lights" aria-hidden="true"><span></span><span></span><span></span></div>
+          <span class="modal-term-label">Terminal · zsh</span>
+        </div>
+        <button class="copy-btn" type="button" data-copy="{esc(brew_cmd)}" data-copied="{esc(loc['copied'])}">{esc(copy_cmd_lbl)}</button>
+      </div>
+      <pre class="modal-term-code"><code>{esc(brew_cmd)}</code></pre>
     </div>
-    <p style="margin:0 0 14px; color:var(--fg2); font-size:13px;">{render_inline(note)}</p>
-    <ol class="steps-list" style="margin:0; font-size:13.5px;">
+
+    <div class="modal-acc">
+      <details class="modal-acc-item">
+        <summary>{esc(acc_manage)}</summary>
+        <div class="modal-acc-body">
+          <div class="modal-cmd-rows">
+            <div class="modal-cmd-row"><span>{esc(upgrade_lbl)}</span><code>brew upgrade --cask {esc(cask)}</code></div>
+            <div class="modal-cmd-row"><span>{esc(uninstall_lbl)}</span><code>brew uninstall --cask {esc(cask)}</code></div>
+          </div>
+          <p>{render_inline(loc['install_brew_note'])}</p>
+        </div>
+      </details>
+
+      <details class="modal-acc-item">
+        <summary>{esc(acc_setup)}</summary>
+        <div class="modal-acc-body">
+          <ol class="modal-steps">
 {steps_li}
-    </ol>
-    <p class="sha-line">DMG SHA-256 ({esc(meta['tag'])}): {esc(meta['sha256'])}</p>
+          </ol>
+        </div>
+      </details>
+
+      <details class="modal-acc-item">
+        <summary>{esc(acc_sha)}</summary>
+        <div class="modal-acc-body">
+          <div class="modal-sha-box">
+            <code>{esc(meta['sha256'])}</code>
+            <button class="copy-btn" type="button" data-copy="{esc(meta['sha256'])}" data-copied="{esc(loc['copied'])}">{esc(loc['copy'])}</button>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="modal-foot">
+      <span>macOS 13+ · Universal · MIT</span>
+      <a class="modal-dmg-link" href="{esc(meta['dmg_url'])}" download>{esc(direct_dmg_lbl)} <span class="arrow-glyph" aria-hidden="true">→</span></a>
+    </div>
   </div>
 </div>"""
 
@@ -4083,7 +4420,7 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 {head}
 <body>
 {render_backdrop()}
-{render_header(cfg, lang, rel_path, 'home', counterpart_rel)}
+{render_header(cfg, meta, lang, rel_path, 'home', counterpart_rel)}
 <main id="main">
   <section class="hero">
     <div class="container">
@@ -4099,7 +4436,7 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
       </h1>
       <p class="hero-lead">{render_inline(mos['hero_lead'])}</p>
       <div class="cta-row" id="install">
-        <a class="btn btn-primary" href="{esc(meta['dmg_url'])}">{DOWNLOAD_SVG}<span>{esc(mos['cta_primary'])}</span></a>
+        <a class="btn btn-primary" href="{esc(meta['dmg_url'])}" download>{DOWNLOAD_SVG}<span>{esc(mos['cta_primary'])}</span></a>
         <button class="btn btn-secondary" type="button" data-open-brew>{TERMINAL_SVG}<span>{esc(loc['cta_brew'])}</span></button>
         <a class="btn-ghost-link" href="{esc(repo_url)}">{GITHUB_SVG}<span>GitHub <span class="arrow-glyph" aria-hidden="true">↗</span></span></a>
       </div>
@@ -4210,7 +4547,7 @@ def render_home(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
         <h2>{esc(mos['closing_line1'])}<br>{esc(mos['closing_line2'])}</h2>
         <p>{esc(mos['closing_sub'])}</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="{esc(meta['dmg_url'])}">{DOWNLOAD_SVG}<span>{esc(mos['cta_primary'])}</span></a>
+          <a class="btn btn-primary" href="{esc(meta['dmg_url'])}" download>{DOWNLOAD_SVG}<span>{esc(mos['cta_primary'])}</span></a>
           <button class="btn btn-secondary" type="button" data-open-brew>{TERMINAL_SVG}<span>{esc(loc['cta_brew'])}</span></button>
         </div>
       </div>
@@ -4299,7 +4636,7 @@ def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 {head}
 <body>
 {render_backdrop()}
-{render_header(cfg, lang, rel_path, 'compare', counterpart_rel)}
+{render_header(cfg, meta, lang, rel_path, 'compare', counterpart_rel)}
 <main id="main">
   <section class="hero-subpage">
     <div class="container">
@@ -4352,7 +4689,7 @@ def render_compare(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str:
 {faqs_html}
       </div>
       <div class="cta-row">
-        <a class="btn btn-primary" href="{esc(meta['dmg_url'])}">{DOWNLOAD_SVG}<span>{esc(loc['cta_download'])} ({esc(meta['tag'])})</span></a>
+        <a class="btn btn-primary" href="{esc(meta['dmg_url'])}" download>{DOWNLOAD_SVG}<span>{esc(loc['cta_download'])} ({esc(meta['tag'])})</span></a>
         <button class="btn btn-secondary" type="button" data-open-brew>{TERMINAL_SVG}<span>{esc(loc['cta_brew'])}</span></button>
         <a class="btn btn-secondary" href="{home_href}">{esc(cmp_page['back_home'])}</a>
       </div>
@@ -4410,7 +4747,7 @@ def render_faq_page(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> str
 {head}
 <body>
 {render_backdrop()}
-{render_header(cfg, lang, rel_path, 'faq', counterpart_rel)}
+{render_header(cfg, meta, lang, rel_path, 'faq', counterpart_rel)}
 <main id="main">
   <section class="hero-subpage">
     <div class="container container-reading">
@@ -4545,7 +4882,7 @@ def render_guide_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, guid
 {head}
 <body>
 {render_backdrop()}
-{render_header(cfg, lang, rel_path, 'guide', counterpart_rel)}
+{render_header(cfg, meta, lang, rel_path, 'guide', counterpart_rel)}
 <main id="main">
   <section class="hero-subpage">
     <div class="container container-guide">
@@ -4561,7 +4898,7 @@ def render_guide_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, guid
       <p class="hero-lead">{render_inline(guide['answer'])}</p>
       <p class="hero-meta">{render_inline(guide['answer_sub'])}</p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="{esc(meta['dmg_url'])}">{DOWNLOAD_SVG}<span>{esc(loc['cta_download'])} ({esc(meta['tag'])})</span></a>
+        <a class="btn btn-primary" href="{esc(meta['dmg_url'])}" download>{DOWNLOAD_SVG}<span>{esc(loc['cta_download'])} ({esc(meta['tag'])})</span></a>
         <button class="btn btn-secondary" type="button" data-open-brew>{TERMINAL_SVG}<span>{esc(loc['cta_brew'])}</span></button>
         <a class="btn btn-secondary" href="{compare_href}">{esc(loc['nav']['compare'])}</a>
       </div>
@@ -4675,7 +5012,7 @@ def render_changelog_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, 
 {head}
 <body>
 {render_backdrop()}
-{render_header(cfg, lang, rel_path, 'changelog', counterpart_rel)}
+{render_header(cfg, meta, lang, rel_path, 'changelog', counterpart_rel)}
 <main id="main">
   <section class="hero-subpage">
     <div class="container container-reading">
@@ -4685,7 +5022,7 @@ def render_changelog_page(cfg: dict[str, Any], meta: dict[str, str], lang: str, 
       <h1>{esc(ch_copy['h1'])}</h1>
       <p class="hero-lead">{render_inline(ch_copy['lead'])}</p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="{esc(meta['dmg_url'])}">{DOWNLOAD_SVG}<span>{esc(loc['cta_download'])} ({esc(meta['tag'])})</span></a>
+        <a class="btn btn-primary" href="{esc(meta['dmg_url'])}" download>{DOWNLOAD_SVG}<span>{esc(loc['cta_download'])} ({esc(meta['tag'])})</span></a>
         <a class="btn btn-secondary" href="{prefix}feed.xml">{esc(ch_copy['atom_cta'])}</a>
         <a class="btn btn-secondary" href="{esc(repo_url)}/releases">{GITHUB_SVG}<span>Releases</span></a>
       </div>
