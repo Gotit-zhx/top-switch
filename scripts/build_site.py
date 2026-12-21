@@ -2826,7 +2826,7 @@ code {
 .modal-card {
   position: relative;
   width: 100%;
-  max-width: 620px;
+  max-width: 580px;
   max-height: min(86vh, 720px);
   overflow-y: auto;
   border-radius: 24px;
@@ -4056,12 +4056,12 @@ def render_brew_modal(cfg: dict[str, Any], meta: dict[str, str], lang: str) -> s
     kicker = f"Homebrew Cask · {meta['tag']}"
     title = "通过 Homebrew 安装" if is_zh else "Install with Homebrew"
     lead = (
-        "复制到终端运行即可安装，后续可用 Homebrew 一键升级。"
+        "一行命令直接安装并自动接入统一源，无需单独 tap 或 trust。"
         if is_zh
-        else "Paste into Terminal to install and stay updated with Homebrew."
+        else "One command to install and stay updated — no separate brew tap or trust needed."
     )
     copy_cmd_lbl = "复制命令" if is_zh else "Copy"
-    acc_manage = "升级、旧版 Homebrew 与卸载" if is_zh else "Upgrade, older Homebrew & uninstall"
+    acc_manage = "升级、卸载与源说明" if is_zh else "Upgrade, uninstall & tap details"
     acc_setup = "首次打开与辅助功能授权（3 步）" if is_zh else "First launch & Accessibility setup (3 steps)"
     acc_sha = f"DMG SHA-256 校验值（{meta['tag']}）" if is_zh else f"DMG SHA-256 checksum ({meta['tag']})"
     upgrade_lbl = "后续升级" if is_zh else "Upgrade"

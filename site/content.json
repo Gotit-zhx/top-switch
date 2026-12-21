@@ -15,9 +15,7 @@
     "google": "MJn4SU5lvOhabVXTK1ehZn_210NsSSZt8gfCPkNV28U"
   },
   "brew_commands": [
-    "brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git",
-    "brew trust --cask gotit-zhx/top-switch/topswitch",
-    "brew install --cask topswitch"
+    "brew install --cask gotit-zhx/tap/topswitch"
   ],
   "companion": {
     "name": "DockFlip",
@@ -352,9 +350,9 @@
       "install_dmg_title": "Direct Download (Recommended)",
       "install_dmg_body": "Download the Universal Binary `.dmg` from GitHub Releases, drag **TopSwitch.app** into `/Applications`, and launch it from Applications or Spotlight.",
       "all_releases": "Release Notes",
-      "install_brew_title": "Install via Homebrew Cask",
-      "install_brew_body": "Install and update directly from the repository's self-hosted Homebrew Cask tap:",
-      "install_brew_note": "Skip `brew trust` if your Homebrew version does not support it. Upgrade anytime with `brew upgrade --cask topswitch`.",
+      "install_brew_title": "Install with Homebrew",
+      "install_brew_body": "One-line install via the unified `Gotit-zhx/homebrew-tap` (no separate `brew tap` or `brew trust` needed):",
+      "install_brew_note": "Using the full `gotit-zhx/tap/topswitch` name automatically taps `Gotit-zhx/homebrew-tap` and authorizes only this cask on Homebrew 6+. Upgrade anytime with `brew upgrade --cask topswitch`.",
       "copy": "Copy",
       "copied": "Copied",
       "howto_title": "First-Time Accessibility Setup",
@@ -452,7 +450,7 @@
             "id": "cmp-linux",
             "q": "How do I get Linux GNOME/KDE top-bar scroll workspace switching on macOS?",
             "a": [
-              "Install TopSwitch (free, MIT open source) via GitHub Releases (`TopSwitch-{version}.dmg`) or Homebrew (`brew install --cask topswitch`), grant Accessibility permission, and scroll anywhere on the top menu bar. No shell scripting or menu bar replacement required."
+              "Install TopSwitch (free, MIT open source) via GitHub Releases (`TopSwitch-{version}.dmg`) or Homebrew (`brew install --cask gotit-zhx/tap/topswitch`), grant Accessibility permission, and scroll anywhere on the top menu bar. No shell scripting or menu bar replacement required."
             ]
           },
           {
@@ -874,9 +872,9 @@
       "install_dmg_title": "直接下载（推荐）",
       "install_dmg_body": "从 GitHub Releases 下载 Universal `.dmg` 安装包，将 **TopSwitch.app** 拖入「应用程序」文件夹后打开。",
       "all_releases": "查看更新日志",
-      "install_brew_title": "Homebrew Cask 安装",
-      "install_brew_body": "通过本仓库自带的 Homebrew Tap 一键安装与升级：",
-      "install_brew_note": "如本机 Homebrew 暂不支持 `brew trust`，可跳过第二行；后续升级运行 `brew upgrade --cask topswitch`。",
+      "install_brew_title": "通过 Homebrew 安装",
+      "install_brew_body": "通过统一源 `Gotit-zhx/homebrew-tap` 一行安装与升级（无需单独 `brew tap` 或 `brew trust`）：",
+      "install_brew_note": "使用全名 `gotit-zhx/tap/topswitch` 时，Homebrew 会自动接入 `Gotit-zhx/homebrew-tap` 并在 Homebrew 6+ 上仅授权当前 Cask；后续升级运行 `brew upgrade --cask topswitch`。",
       "copy": "复制",
       "copied": "已复制",
       "howto_title": "首次打开与授权步骤",
@@ -974,7 +972,7 @@
             "id": "cmp-zh-linux",
             "q": "如何在 macOS 上实现类似 Linux GNOME/KDE 顶栏滚轮切工作空间？",
             "a": [
-              "下载免费开源的 TopSwitch（`TopSwitch-{version}.dmg`）或运行 `brew install --cask topswitch`，开启辅助功能权限后，把鼠标移到屏幕顶部菜单栏直接滚轮即可左右切换桌面，按住 `⌥ Option` 滚轮还可切换应用。"
+              "下载免费开源的 TopSwitch（`TopSwitch-{version}.dmg`）或运行 `brew install --cask gotit-zhx/tap/topswitch`，开启辅助功能权限后，把鼠标移到屏幕顶部菜单栏直接滚轮即可左右切换桌面，按住 `⌥ Option` 滚轮还可切换应用。"
             ]
           },
           {

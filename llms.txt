@@ -18,9 +18,7 @@
 ## Quick Install (Homebrew Cask)
 
 ```bash
-brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git
-brew trust --cask gotit-zhx/top-switch/topswitch
-brew install --cask topswitch
+brew install --cask gotit-zhx/tap/topswitch
 ```
 
 ## Key Capabilities

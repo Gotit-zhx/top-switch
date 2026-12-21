@@ -11,13 +11,19 @@
 
 ## 安装
 
-以下命令会读取本仓库的 [topswitch Cask](../Casks/topswitch.rb)。建议先确认仓库地址，再通过 `brew trust` [仅授权这一个 Cask](https://docs.brew.sh/Tap-Trust)（若本机 Homebrew 版本较旧、不支持 `brew trust`，跳过第二行即可）：
+通过统一源 [`Gotit-zhx/homebrew-tap`](https://github.com/Gotit-zhx/homebrew-tap) 一行安装（源内 Cask 与本仓库 [topswitch.rb](../Casks/topswitch.rb) 自动同步）。使用完整名称时，Homebrew 会自动接入该源并[仅授权当前 Cask](https://docs.brew.sh/Tap-Trust)，无需手动执行 `brew tap` 或 `brew trust`：
 
 ```bash
-brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git
-brew trust --cask gotit-zhx/top-switch/topswitch
-brew install --cask topswitch
+brew install --cask gotit-zhx/tap/topswitch
 ```
+
+如果想一次装好上下边缘双工具（TopSwitch + DockFlip）：
+
+```bash
+brew install --cask gotit-zhx/tap/topswitch gotit-zhx/tap/dockflip
+```
+
+> 此前通过旧源 `gotit-zhx/top-switch` 安装的用户可继续正常 `brew upgrade --cask topswitch`；如需切换至统一源，可执行 `brew untap gotit-zhx/top-switch` 后用上方一行命令安装。
 
 首次打开时，按[欢迎窗口引导](GUIDE.md#第一次使用)在系统设置中开启 TopSwitch 的辅助功能开关，即可开始使用。
 

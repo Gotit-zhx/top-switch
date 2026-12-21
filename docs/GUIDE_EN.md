@@ -27,12 +27,10 @@ TopSwitch is a free, self-signed open-source app and isn’t notarized through A
 
 ### Homebrew
 
-> Review the [cask definition](../Casks/topswitch.rb) before trusting it. If your Homebrew version doesn’t include `brew trust`, skip the second line.
+> Review the [cask definition](../Casks/topswitch.rb) (mirrored in [`Gotit-zhx/homebrew-tap`](https://github.com/Gotit-zhx/homebrew-tap)). Using the fully qualified cask name taps the repository and authorizes only `topswitch` automatically — no separate `brew tap` or `brew trust` step needed.
 
 ```bash
-brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git
-brew trust --cask gotit-zhx/top-switch/topswitch
-brew install --cask topswitch
+brew install --cask gotit-zhx/tap/topswitch
 ```
 
 For upgrading, uninstalling, or verifying checksums, see [Homebrew & Verification (中文)](HOMEBREW.md).

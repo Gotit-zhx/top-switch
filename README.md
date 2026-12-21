@@ -96,12 +96,10 @@ Download the latest `.dmg` from [**GitHub Releases**](https://github.com/Gotit-z
 ### Homebrew Cask
 
 ```bash
-brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git
-brew trust --cask gotit-zhx/top-switch/topswitch
-brew install --cask topswitch
+brew install --cask gotit-zhx/tap/topswitch
 ```
 
-> Skip `brew trust` if your Homebrew version does not include it. For upgrades, uninstalling (`--zap`), and SHA-256 verification, see [Homebrew & Verification](docs/HOMEBREW.md).
+> Uses the unified [`Gotit-zhx/homebrew-tap`](https://github.com/Gotit-zhx/homebrew-tap) — no separate `brew tap` or `brew trust` command required. For upgrades, uninstalling (`--zap`), and SHA-256 verification, see [Homebrew & Verification](docs/HOMEBREW.md).
 
 ### First launch & Accessibility permission
 

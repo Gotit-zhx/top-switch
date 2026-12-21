@@ -96,12 +96,10 @@
 ### Homebrew 安装
 
 ```bash
-brew tap gotit-zhx/top-switch https://github.com/Gotit-zhx/top-switch.git
-brew trust --cask gotit-zhx/top-switch/topswitch
-brew install --cask topswitch
+brew install --cask gotit-zhx/tap/topswitch
 ```
 
-> 如本机 Homebrew 暂不支持 `brew trust`，可跳过第二行。升级、卸载与安装包 SHA-256 校验，请查看 [Homebrew 安装与校验](HOMEBREW.md)。
+> 通过统一源 [`Gotit-zhx/homebrew-tap`](https://github.com/Gotit-zhx/homebrew-tap) 一行安装（无需手动 `brew tap` 或 `brew trust`）。升级、卸载与安装包 SHA-256 校验，请查看 [Homebrew 安装与校验](HOMEBREW.md)。
 
 ### 首次打开与授权
 
