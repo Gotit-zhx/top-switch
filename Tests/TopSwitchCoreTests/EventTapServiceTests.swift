@@ -170,7 +170,10 @@ private final class EventTapReplay {
     let tap: EventTapService
 
     init(direct: Bool = false, port: MockEventTapSystemPort = MockEventTapSystemPort()) {
-        self.defaults = UserDefaults(suiteName: suite)!
+        guard let isolatedDefaults = UserDefaults(suiteName: suite) else {
+            preconditionFailure("Unable to create isolated UserDefaults suite \(suite)")
+        }
+        self.defaults = isolatedDefaults
         self.port = port
         self.settings = TopSwitchSettings(userDefaults: defaults)
         if direct { settings.swapSpaceAndAppModifiers() }
@@ -215,14 +218,18 @@ private final class EventTapReplay {
         stopWatchdog: Bool = true,
         edit: ((CGEvent) -> Void)? = nil
     ) -> Bool {
-        let event = CGEvent(
-            scrollWheelEvent2Source: nil,
-            units: .pixel,
-            wheelCount: 1,
-            wheel1: Int32(delta),
-            wheel2: 0,
-            wheel3: 0
-        )!
+        guard
+            let event = CGEvent(
+                scrollWheelEvent2Source: nil,
+                units: .pixel,
+                wheelCount: 1,
+                wheel1: Int32(delta),
+                wheel2: 0,
+                wheel3: 0
+            )
+        else {
+            preconditionFailure("Unable to create synthetic scroll CGEvent")
+        }
         event.flags = flags
         event.location = CGPoint(x: x, y: y)
         if let timestamp { event.timestamp = timestamp }
@@ -249,7 +256,9 @@ private final class EventTapReplay {
         flags: CGEventFlags = [],
         own: Bool = false
     ) -> CGEventFlags? {
-        let event = CGEvent(source: nil)!
+        guard let event = CGEvent(source: nil) else {
+            preconditionFailure("Unable to create synthetic interaction CGEvent")
+        }
         event.type = type
         event.flags = flags
         event.setIntegerValueField(.keyboardEventKeycode, value: code)
@@ -260,7 +269,9 @@ private final class EventTapReplay {
     }
 
     func onTapThread(_ work: @escaping () -> Void) {
-        let loop = tap.runtime.currentTapRunLoop()!
+        guard let loop = tap.runtime.currentTapRunLoop() else {
+            preconditionFailure("Expected active tap run loop")
+        }
         let done = DispatchSemaphore(value: 0)
         CFRunLoopPerformBlock(loop, CFRunLoopMode.commonModes.rawValue) {
             work()
@@ -635,8 +646,13 @@ struct EventTapServiceTests {
 
         // E36: raw scroll & momentum phases match AppKit NSEvent bridge
         func matchesSystem(_ field: CGEventField, _ raw: Int64) -> Bool {
-            let event = CGEvent(
-                scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 1, wheel2: 0, wheel3: 0)!
+            guard
+                let event = CGEvent(
+                    scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 1, wheel2: 0, wheel3: 0
+                )
+            else {
+                return false
+            }
             event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
             event.setIntegerValueField(field, value: raw)
             guard let ns = NSEvent(cgEvent: event) else { return false }
@@ -735,8 +751,12 @@ struct EventTapServiceTests {
             let r = EventTapReplay()
             r.scroll(option)
             _ = r.trace
+            guard let disabledEvent = CGEvent(source: nil) else {
+                Issue.record("Unable to create CGEvent")
+                return
+            }
             _ = r.tap.handlePrimaryScrollEvent(
-                type: .tapDisabledByUserInput, event: CGEvent(source: nil)!, primaryIsHid: true)
+                type: .tapDisabledByUserInput, event: disabledEvent, primaryIsHid: true)
             r.interact(.flagsChanged)
             #expect(r.trace == ["prev", "commit"])
         }
@@ -759,7 +779,10 @@ struct EventTapServiceTests {
         // E48-E59
         do {
             let r = EventTapReplay()
-            let event = CGEvent(source: nil)!
+            guard let event = CGEvent(source: nil) else {
+                Issue.record("Unable to create CGEvent")
+                return
+            }
             for i in 0..<10_000 {
                 _ = r.tap.handleInteractionEvent(
                     type: i.isMultiple(of: 2) ? .tapDisabledByUserInput : .tapDisabledByTimeout,
@@ -1128,7 +1151,11 @@ struct EventTapServiceTests {
             #expect(r.trace == ["prev"] && r.port.activeCount == 3)
             r.onTapThread {
                 r.interact(.flagsChanged)
-                r.port.setTapEnabled(r.tap.runtime.eventTap!, enabled: false)
+                guard let primaryTap = r.tap.runtime.eventTap else {
+                    Issue.record("Expected primary eventTap")
+                    return
+                }
+                r.port.setTapEnabled(primaryTap, enabled: false)
                 r.port.state.withLock { $0.rejectNextEnable = true }
                 #expect(r.tap.runtime.restoreScrollTaps(on: CFRunLoopGetCurrent()) && r.port.activeCount == 1)
                 #expect(r.tap.runtime.restoreScrollTaps(on: CFRunLoopGetCurrent()) && r.port.activeCount == 2)
@@ -1159,7 +1186,10 @@ struct EventTapServiceTests {
         #expect(tap.runtime.healthQueue.sync { tap.runtime.healthTimer != nil })
 
         func notifications(_ count: Int) {
-            let event = CGEvent(source: nil)!
+            guard let event = CGEvent(source: nil) else {
+                Issue.record("Unable to create CGEvent")
+                return
+            }
             for i in 0..<count {
                 let type: CGEventType = i.isMultiple(of: 2) ? .tapDisabledByTimeout : .tapDisabledByUserInput
                 _ = tap.handlePrimaryScrollEvent(type: type, event: event, primaryIsHid: tap.runtime.primaryIsHidTap)
@@ -1179,21 +1209,33 @@ struct EventTapServiceTests {
         #expect(r.port.writeAttempts == writes && r.trace == original && watching())
 
         r.onTapThread {
-            r.port.setTapEnabled(tap.runtime.sessionScrollTap!, enabled: false)
+            guard let sessionTap = tap.runtime.sessionScrollTap else {
+                Issue.record("Expected sessionScrollTap")
+                return
+            }
+            r.port.setTapEnabled(sessionTap, enabled: false)
             notifications(100)
         }
         #expect(r.port.writeAttempts == writes + 2 && r.trace == original && watching())
 
         r.onTapThread {
-            r.port.setTapEnabled(tap.runtime.eventTap!, enabled: false)
+            guard let primaryTap = tap.runtime.eventTap else {
+                Issue.record("Expected primary eventTap")
+                return
+            }
+            r.port.setTapEnabled(primaryTap, enabled: false)
             notifications(100)
         }
         #expect(r.trace == original + ["reset"] && r.port.activeCount == 2 && !watching())
 
         r.onTapThread {
             r.port.state.withLock { $0.accepting = false }
-            r.port.setTapEnabled(tap.runtime.eventTap!, enabled: false)
-            r.port.setTapEnabled(tap.runtime.sessionScrollTap!, enabled: false)
+            guard let primaryTap = tap.runtime.eventTap, let sessionTap = tap.runtime.sessionScrollTap else {
+                Issue.record("Expected both scroll taps")
+                return
+            }
+            r.port.setTapEnabled(primaryTap, enabled: false)
+            r.port.setTapEnabled(sessionTap, enabled: false)
             let attempts = r.port.writeAttempts
             notifications(1_000)
             #expect(r.port.writeAttempts == attempts + 2)

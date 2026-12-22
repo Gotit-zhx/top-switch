@@ -10,7 +10,9 @@ import Testing
 struct SettingsAndShortcutsTests {
     private func makeSuite() -> (String, UserDefaults) {
         let name = "com.topswitch.tests.settings.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
+        guard let defaults = UserDefaults(suiteName: name) else {
+            preconditionFailure("Unable to create isolated UserDefaults suite \(name)")
+        }
         defaults.removePersistentDomain(forName: name)
         return (name, defaults)
     }

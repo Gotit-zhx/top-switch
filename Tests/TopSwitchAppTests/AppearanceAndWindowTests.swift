@@ -337,7 +337,7 @@ extension TopSwitchAppSuite {
             let settings = TopSwitchSettings(userDefaults: defaults)
             settings.applyLanguagePreference()
             let login = LaunchAtLoginManager(service: MockLoginService())
-            let now = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: Date())!
+            let now = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: Date()) ?? Date()
             let session = SwitchingSession(defaults: defaults, clock: { now })
             let state = AppState(
                 settings: settings, launchAtLogin: login, session: session, navigationDefaults: defaults)

@@ -157,7 +157,9 @@ extension TopSwitchAppSuite {
 
             var now = Date(timeIntervalSinceReferenceDate: 800_000_000)
             func launch() -> AppState {
-                let store = UserDefaults(suiteName: suite)!
+                guard let store = UserDefaults(suiteName: suite) else {
+                    preconditionFailure("Unable to create isolated UserDefaults suite \(suite)")
+                }
                 let settings = TopSwitchSettings(userDefaults: store)
                 settings.applyLanguagePreference()
                 let state = AppState(

@@ -44,11 +44,11 @@ struct LocalizationTests {
 
     @Test("Manual language switching, canonicalization, native names, and explicit sync (C18, C20-C21)")
     @MainActor
-    func manualLanguageSwitchingAndPersistence() {
+    func manualLanguageSwitchingAndPersistence() throws {
         let previousOverride = L10n.overrideLanguageCodeForTesting
         let previousPref = L10n.preferredLanguageOverride
         let suite = "com.topswitch.tests.l10n.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
+        let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
         defer {
             L10n.overrideLanguageCodeForTesting = previousOverride
