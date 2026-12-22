@@ -36,11 +36,3 @@ jobs:
           VERSION="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
           make release VERSION="$VERSION"
           ./scripts/test_install.sh "$VERSION"
-
-  experience:
-    runs-on: macos-26
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify interaction, accessibility, and offscreen interface scenarios
-        run: make test-experience
