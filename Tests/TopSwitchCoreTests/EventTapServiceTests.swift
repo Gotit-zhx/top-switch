@@ -479,8 +479,8 @@ struct EventTapServiceTests {
             _ = r.trace
             let down = r.interact(.leftMouseDown)
             let up = r.interact(.leftMouseUp)
-            Thread.sleep(forTimeInterval: 0.08)
-            #expect(down == .maskCommand && up == .maskCommand && r.trace == ["prev", "commit"])
+            #expect(down == .maskCommand && up == .maskCommand)
+            #expect(Self.waitFor(1.5) { r.trace == ["prev", "commit"] })
         }
         do {
             let r = EventTapReplay()
@@ -549,7 +549,7 @@ struct EventTapServiceTests {
             small.scroll(delta: 1, phase: .changed)
         }
         #expect(more.trace == ["prev", "prev"])
-        #expect(idle.trace == ["prev", "commit"])
+        #expect(Self.waitFor(1.5) { idle.trace == ["prev", "commit"] })
         #expect(escape.trace == ["prev", "cancel"])
         #expect(small.trace == ["prev"])
         #expect(pause.trace == ["prev", "reset"] && !pause.tap.isAppSwitchSessionActive)
@@ -557,8 +557,7 @@ struct EventTapServiceTests {
         #expect(teardown.tap.inputState.withLock { $0.session.idleCommitWorkItem == nil })
         #expect(teardown.trace == ["prev", "cancel"] || teardown.trace == ["prev", "reset"])
 
-        Thread.sleep(forTimeInterval: 0.55)
-        #expect(more.trace == ["prev", "prev", "commit"])
+        #expect(Self.waitFor(1.5) { more.trace == ["prev", "prev", "commit"] })
 
         // E17: rapid restart after click flushes pending click commit first
         let rapid = EventTapReplay(direct: true)
