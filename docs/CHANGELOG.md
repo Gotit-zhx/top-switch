@@ -5,6 +5,16 @@ All notable changes to **TopSwitch** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.4] - 2026-12-23
+
+- 拆分核心模块与界面模块，热路径同步统一迁移至 `OSAllocatedUnfairLock` 并启用全目标严格并发检查（`StrictConcurrency`），消除潜在数据竞争。
+- 重构设置窗口与权限引导窗口控制器，采用基于 `PreferenceKey` 的分组表单高度自适应，统一设计 Token 并完善高对比度、减弱动态效果及辅助功能标识支持。
+- 全面迁移至 Swift Testing 与协议端口依赖注入，强化热路径静态检查、格式化门禁及通用安装包构建校验。
+
+Splits core and UI modules, standardizes hot-path locking on `OSAllocatedUnfairLock` with `StrictConcurrency` across all targets, refactors Settings and onboarding window controllers with `PreferenceKey`-driven auto-sizing and consistent accessibility/display-contrast handling, and migrates tests to Swift Testing with stricter lint and packaging verification.
+
+支持 macOS 13 及以上版本的 Apple Silicon 和 Intel Mac。升级前请退出旧版。Homebrew 用户可运行 `brew upgrade --cask topswitch`。安装包使用项目自签名证书，未经 Apple 公证。
+
 ## [1.3.3] - 2026-12-19
 
 - 修复设置窗口因隐藏页面的尺寸变化而丢失手动高度的问题。原页面重新显示后，窗口会继续随内容缩放。
