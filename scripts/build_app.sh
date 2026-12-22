@@ -14,6 +14,14 @@ SWIFT_MODULE_CACHE="$ROOT_DIR/.build/swift-module-cache"
 CLANG_MODULE_CACHE="$ROOT_DIR/.build/clang-cache"
 UNIVERSAL="${TOPSWITCH_UNIVERSAL:-0}"
 VERSION_OVERRIDE="${TOPSWITCH_VERSION:-}"
+
+# 若未通过环境变量显式指定签名配置，则自动加载本机持久化签名证书（跨更新保留辅助功能权限）
+LOCAL_SIGN_ENV="${TOPSWITCH_LOCAL_SIGN_ENV:-$HOME/.config/topswitch/signing.env}"
+if [[ -z "${TOPSWITCH_SIGN_IDENTITY:-}" && -f "$LOCAL_SIGN_ENV" ]]; then
+    # shellcheck disable=SC1090
+    source "$LOCAL_SIGN_ENV"
+fi
+
 SIGN_IDENTITY="${TOPSWITCH_SIGN_IDENTITY:--}"
 SIGN_KEYCHAIN="${TOPSWITCH_SIGN_KEYCHAIN:-}"
 SIGN_REQUIREMENTS="${TOPSWITCH_SIGN_REQUIREMENTS:-}"

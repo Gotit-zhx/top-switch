@@ -59,3 +59,4 @@ When changing shared engineering standards, keep `dock-flip` aligned on:
 - `DesignTokens` spacing/window/animation conventions and `InterfaceDisplay` accessibility handling.
 - `OSAllocatedUnfairLock` + `StrictConcurrency` zero-warning baseline and `os.Logger` category layout.
 - Release/build shell hygiene (`#!/usr/bin/env bash`, `BASH_SOURCE[0]` root resolution, dynamic `LSMinimumSystemVersion`, `ditto`, non-`--deep` signing, semver validation, safe `cleanup` traps).
+- **Release Policy**: Always release via **GitHub Actions** (`release.yml` on `vX.Y.Z` tags → persistent signing + `Assets.car` → GitHub Release → `Gotit-zhx/homebrew-tap` → `brew upgrade --cask`) by default. Only build or package locally when the user explicitly requests a local build (`scripts/build_app.sh` auto-loads `~/.config/topswitch/signing.env` if present).
