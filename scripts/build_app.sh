@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/scripts/macos_sdk.sh"
 APP_NAME="TopSwitch"
 BUNDLE_ID="com.topswitch.app"
@@ -19,6 +19,13 @@ SIGN_KEYCHAIN="${TOPSWITCH_SIGN_KEYCHAIN:-}"
 SIGN_REQUIREMENTS="${TOPSWITCH_SIGN_REQUIREMENTS:-}"
 
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+
+if [[ -n "$VERSION_OVERRIDE" ]]; then
+    if [[ ! "$VERSION_OVERRIDE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "错误：无效的语义化版本号 TOPSWITCH_VERSION='$VERSION_OVERRIDE'（应为 X.Y.Z）" >&2
+        exit 1
+    fi
+fi
 
 mkdir -p "$BUILD_DIR" "$SWIFT_MODULE_CACHE" "$CLANG_MODULE_CACHE"
 # 阻止 Spotlight 索引本地构建产物目录，避免系统 App 列表出现重复的 TopSwitch 图标
@@ -72,7 +79,7 @@ mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BINARY_PATH" "$MACOS_DIR/$APP_NAME"
 chmod +x "$MACOS_DIR/$APP_NAME"
 # 剥离本地非导出调试符号，缩小二进制体积与常驻内存页占用
-/usr/bin/strip -x "$MACOS_DIR/$APP_NAME" || true
+/usr/bin/strip -x "$MACOS_DIR/$APP_NAME"
 cp "$ROOT_DIR/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
 if [[ -n "$VERSION_OVERRIDE" ]]; then
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION_OVERRIDE" "$CONTENTS_DIR/Info.plist"
@@ -83,37 +90,35 @@ cp "$ICON_DIR"/AppIcon{,Dark,Mono}.icns "$RESOURCES_DIR/"
 if [[ "${sdk_version%%.*}" -ge 26 ]] && xcrun -f actool >/dev/null 2>&1; then
     mkdir -p "$ICON_DIR/assets"
     xcrun actool "$ROOT_DIR/Resources/AppIcon.icon" --compile "$ICON_DIR/assets" \
-        --app-icon AppIcon --target-device mac --platform macosx --minimum-deployment-target 13.0 \
+        --app-icon AppIcon --target-device mac --platform macosx --minimum-deployment-target "$min_macos_version" \
         --output-partial-info-plist "$ICON_DIR/partial.plist" --warnings --errors
     test -s "$ICON_DIR/assets/Assets.car"
     cp "$ICON_DIR/assets/Assets.car" "$RESOURCES_DIR/"
-    /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string AppIcon" "$CONTENTS_DIR/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIconName AppIcon" "$CONTENTS_DIR/Info.plist" 2>/dev/null \
+        || /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string AppIcon" "$CONTENTS_DIR/Info.plist"
 elif [[ "${TOPSWITCH_REQUIRE_GLASS:-0}" == 1 ]]; then
     echo "Release requires Xcode 26+ with actool for the layered app icon." >&2
     exit 1
 else
     echo "Full Xcode unavailable. Using the standalone ICNS resources."
 fi
-# 复制 SwiftPM 多语言资源 Bundle（供 Bundle.module 加载各语种 .lproj/Localizable.strings）
+# 精确复制当前编译产物目录中的 SwiftPM 多语言资源 Bundle
 CORE_RESOURCE_BUNDLE="$BIN_DIR/TopSwitch_TopSwitchCore.bundle"
 if [[ ! -d "$CORE_RESOURCE_BUNDLE" ]]; then
-    CORE_RESOURCE_BUNDLE="$(find "$ROOT_DIR/.build" -maxdepth 5 -type d -name 'TopSwitch_TopSwitchCore.bundle' -path '*/[Rr]elease/*' | head -n 1 || true)"
-fi
-if [[ -n "$CORE_RESOURCE_BUNDLE" && -d "$CORE_RESOURCE_BUNDLE" ]]; then
-    cp -R "$CORE_RESOURCE_BUNDLE" "$RESOURCES_DIR/"
-else
-    echo "错误：未找到多语言资源包 TopSwitch_TopSwitchCore.bundle（已搜索 $BIN_DIR 及 $ROOT_DIR/.build）" >&2
+    echo "错误：未找到多语言资源包 $CORE_RESOURCE_BUNDLE" >&2
     exit 1
 fi
+ditto "$CORE_RESOURCE_BUNDLE" "$RESOURCES_DIR/TopSwitch_TopSwitchCore.bundle"
 printf "APPL????" > "$CONTENTS_DIR/PkgInfo"
 
 echo "==> [4/4] 执行代码签名与校验..."
-CODESIGN_ARGS=(--force --deep --sign "$SIGN_IDENTITY" --identifier "$BUNDLE_ID")
+BASE_SIGN_ARGS=(--force --sign "$SIGN_IDENTITY")
 if [[ -n "$SIGN_KEYCHAIN" ]]; then
-    CODESIGN_ARGS+=(--keychain "$SIGN_KEYCHAIN")
+    BASE_SIGN_ARGS+=(--keychain "$SIGN_KEYCHAIN")
 fi
+APP_SIGN_ARGS=("${BASE_SIGN_ARGS[@]}" --identifier "$BUNDLE_ID")
 if [[ -n "$SIGN_REQUIREMENTS" ]]; then
-    CODESIGN_ARGS+=(--requirements "$SIGN_REQUIREMENTS")
+    APP_SIGN_ARGS+=(--requirements "$SIGN_REQUIREMENTS")
 fi
 if [[ "$SIGN_IDENTITY" != "-" ]]; then
     echo "   使用持久化证书签名：$SIGN_IDENTITY"
@@ -121,7 +126,8 @@ else
     echo "   使用本地 Ad-Hoc 签名（如需跨版本保留辅助功能授权，请配置持久化签名证书）"
 fi
 
-/usr/bin/codesign "${CODESIGN_ARGS[@]}" "$APP_BUNDLE"
+# 显式签出顶层 .app（如未来引入嵌套可签名组件，先由内向外逐一签名，避免已废弃的 codesign --deep）
+/usr/bin/codesign "${APP_SIGN_ARGS[@]}" "$APP_BUNDLE"
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
 
 if [[ -x "$LSREGISTER" ]]; then

@@ -28,7 +28,8 @@ make build
 [`make build`](../scripts/build_app.sh) 会生成并校验 `build/TopSwitch.app`（本地未配置签名身份时默认使用临时签名；本地签名与正式发布版不同，首次运行可能需要重新授权）。
 
 常用命令速查：
-- `make lint-hot-path`：检查事件监听热路径边界（`make test` 会自动先执行）。
+- `make lint-hot-path`：检查事件监听热路径、锁安全与零调试泄露边界（`make test` 会自动先执行）。
+- `make lint`：使用 `.swift-format` 对 `Sources` 和 `Tests` 执行严格代码规范检查。
 - `make bench-core`：在优化编译下运行核心热路径微基准测试。
 - `TOPSWITCH_UNIVERSAL=1 make build`：检查双架构（arm64 + x86_64）通用构建。
 - `make run`：构建并直接打开本地应用。
@@ -39,26 +40,28 @@ make build
 
 ## 按改动范围选择测试
 
-界面相关测试需要在已登录的 macOS 图形桌面会话中运行：
+`make test` 会通过 Swift Testing 运行全部核心与应用层测试；界面相关测试需要在已登录的 macOS 图形桌面会话中运行：
 
 | 命令 | 覆盖内容 |
 | --- | --- |
-| `make test-experience` | 在临时 SwiftPM 包中回放手势、设置、菜单、权限与应用例外，截图输出在 `.build/experience/screenshots/` |
-| `make test-endurance` | 对内存中的识别器执行加速与定时回放，日志输出在 `.build/experience/endurance.log` |
-| `TOPSWITCH_QA_UNIVERSAL=1 make test-experience` | 在装有 Rosetta 的 Apple Silicon Mac 上依次执行 arm64 与 x86_64 版本回放 |
+| `make test` | `lint-hot-path` + 全量 [`TopSwitchCoreTests`](../Tests/TopSwitchCoreTests/) 与 [`TopSwitchAppTests`](../Tests/TopSwitchAppTests/) |
+| `make test-experience` | 运行 `TopSwitchAppSuite`，通过协议 DI 端口回放设置、无障碍、菜单、权限与应用例外 |
+| `make test-endurance` | 以 Release 优化配置运行 `EnduranceTests`（120 Hz 多小时等效加速回放与实时节奏校验），日志输出在 `.build/experience/endurance.log` |
 
-双架构回放后可运行 `swift Tests/Experience/CompareAppearance.swift` 对比 `.build/experience/screenshots-arm64/` 与 `screenshots-x86_64/` 的同名截图，遇到 `DIFF` 或 `REVIEW` 请检查对应画面。离屏回放无法覆盖真实桌面切换、系统授权弹窗和菜单栏背景合成，涉及这些部分时请在 PR 中注明需要实机复核。历史测试记录见 [工作流复测](qa/pro-workflows.md) 与 [界面复测](qa/native-appearance.md)。
+离屏回放无法覆盖真实桌面切换、系统授权弹窗和菜单栏背景合成，涉及这些部分时请在 PR 中注明需要实机复核。历史测试记录见 [工作流复测](qa/pro-workflows.md) 与 [界面复测](qa/native-appearance.md)。
 
 ---
 
 ## 代码结构与提交约定
 
-- **[TopSwitchCore](../Sources/TopSwitchCore/)**：偏好模型、快捷键、菜单栏命中、手势识别、事件监听、桌面与应用切换。调整触发条件时，请同步在 [TopSwitchTests](../Sources/TopSwitchTests/) 补充鼠标与触控板场景。
-- **[TopSwitch](../Sources/TopSwitch/)**：管理应用生命周期、菜单栏原生菜单、权限引导、设置与热键。应用例外菜单保留打开时的目标应用和操作；试滑区使用独立识别器，不触发真实切换。
-- **体验测试探针同步**：[体验测试脚本](../scripts/test_experience.sh)会把探针追加到临时包源文件中调用私有方法；改动菜单、监听或录制器接口后请确认探针仍可正常编译通过。
+详细工程与代码规范见根目录 [`AGENTS.md`](../AGENTS.md)：
+
+- **[TopSwitchCore](../Sources/TopSwitchCore/)**：偏好模型、快捷键、菜单栏命中、手势识别、事件监听、桌面与应用切换。调整触发条件时，请同步在 [`TopSwitchCoreTests`](../Tests/TopSwitchCoreTests/) 补充鼠标与触控板场景。
+- **[TopSwitchApp](../Sources/TopSwitchApp/)** 与 **[TopSwitch](../Sources/TopSwitch/main.swift)**：`TopSwitchApp` 管理应用生命周期、菜单栏原生菜单、权限引导、设置与热键，`TopSwitch` 为薄入口。应用例外菜单保留打开时的目标应用和操作；试滑区使用独立识别器，不触发真实切换。界面与体验用例补充在 [`TopSwitchAppTests`](../Tests/TopSwitchAppTests/)。
+- **依赖注入与测试隔离**：系统边界通过协议端口注入，禁止新增 `sed` 源码改写或探针拼接脚本；测试必须使用隔离的 `UserDefaults(suiteName:)`。
 - **中英文文案同步**：界面文案集中在 [语言资源](../Sources/TopSwitchCore/Resources/)，修改时请同步维护 `en.lproj` 和 `zh-Hans.lproj` 的键名与占位符，并检查浅深色模式、键盘导航和辅助功能标签。
-- **兼容性与生命周期**：使用新 API 时通过 `@available` 检查版本并兼容 macOS 13；视图状态可参考 [`ViewState`](../Sources/TopSwitch/DesignComponents.swift) 以兼容独立命令行工具；避免在事件回调中同步等待主线程；关闭窗口后释放授权指引和设置窗口。
-- **提交 PR 前**：至少运行 `make test` 和 `make build`，按需补充测试；如果改动影响了用户可见行为，请同步更新中英文 README、[使用指南](GUIDE.md)、[常见问题](FAQ.md)和[更新日志](CHANGELOG.md)，并按 [PR 模板](../.github/PULL_REQUEST_TEMPLATE.md) 说明验证情况。
+- **兼容性与生命周期**：使用新 API 时通过 `@available` 检查版本并兼容 macOS 13；统一使用 `OSAllocatedUnfairLock`，避免在 `TopSwitchCore` 中同步阻塞或等待主线程；视图状态可参考 [`ViewState`](../Sources/TopSwitchApp/DesignComponents.swift) 以兼容独立命令行工具；关闭窗口后释放授权指引和设置窗口。
+- **提交 PR 前**：运行 `make lint-hot-path`、`make lint`、`make test` 和 `make build`，按需补充测试；如果改动影响了用户可见行为，请同步更新中英文 README、[使用指南](GUIDE.md)、[常见问题](FAQ.md)和[更新日志](CHANGELOG.md)，并按 [PR 模板](../.github/PULL_REQUEST_TEMPLATE.md) 说明验证情况。
 
 ---
 

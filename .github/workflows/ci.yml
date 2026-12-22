@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test:
+  lint-and-test:
     runs-on: macos-26
     timeout-minutes: 20
     env:
@@ -18,11 +18,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the SDK and run unit tests
+      - name: Check toolchain, static hot-path boundaries, and code formatting
         run: |
           xcodebuild -version
           xcrun --sdk macosx --show-sdk-version
-          make test
+          make lint-hot-path
+          make lint
+
+      - name: Run full Swift Testing suite (Core + App)
+        run: make test
+
+      - name: Run 120 Hz recognizer endurance replay
+        run: make test-endurance
 
       - name: Build a Universal DMG, verify resources and test fresh launch
         run: |
@@ -35,5 +42,5 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Verify the interaction and accessibility scenarios
+      - name: Verify interaction, accessibility, and offscreen interface scenarios
         run: make test-experience

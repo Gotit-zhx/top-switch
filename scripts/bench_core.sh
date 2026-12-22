@@ -66,7 +66,7 @@ struct TopSwitchCoreBench {
                 timestamp: ts, scrollingDeltaX: 0, scrollingDeltaY: 12,
                 fixedPtDeltaX: 0, fixedPtDeltaY: 0, isContinuous: false,
                 isDirectionInvertedFromDevice: false, phaseRaw: 0, momentumPhaseRaw: 0,
-                isSyntheticEvent: false, spaceTriggerMatched: true, optionKeyHeld: false,
+                isSyntheticEvent: false, spaceTriggerMatched: true, appSwitchTriggerHeld: false,
                 bypassKeyHeld: false, isInMenuBar: true, isAppSwitchSessionActive: false
             )
             if case .switchSpace = recognizer.process(sample, config: config) { switches &+= 1 }
@@ -78,7 +78,7 @@ struct TopSwitchCoreBench {
                 timestamp: ts, scrollingDeltaX: 0, scrollingDeltaY: 12,
                 fixedPtDeltaX: 0, fixedPtDeltaY: 0, isContinuous: false,
                 isDirectionInvertedFromDevice: false, phaseRaw: 0, momentumPhaseRaw: 0,
-                isSyntheticEvent: false, spaceTriggerMatched: true, optionKeyHeld: false,
+                isSyntheticEvent: false, spaceTriggerMatched: true, appSwitchTriggerHeld: false,
                 bypassKeyHeld: false, isInMenuBar: true, isAppSwitchSessionActive: false
             )
             if case .switchSpace = recognizer.process(sample, config: config) { switches &+= 1 }
@@ -86,19 +86,23 @@ struct TopSwitchCoreBench {
         let t3 = threadCpuNanos()
         let recognizerNs = Double(t3 - t2) / Double(sampleN)
 
-        print(String(format: "TopSwitchCore (-O WMO) | menubar fast-reject: %.2f ns/op (hits=%d) | recognizer: %.2f ns/op (switches=%d)",
-                     rejectNs, hits, recognizerNs, switches))
+        print(String(
+            format: "TopSwitchCore (-O WMO) | menubar fast-reject: %.2f ns/op (hits=%d) | recognizer: %.2f ns/op (switches=%d)",
+            rejectNs, hits, recognizerNs, switches
+        ))
     }
 }
 SWIFT
 
 swiftc -O -whole-module-optimization -parse-as-library -package-name TopSwitch \
+    "$ROOT_DIR/Sources/TopSwitchCore/Log.swift" \
+    "$ROOT_DIR/Sources/TopSwitchCore/VirtualKeyCodes.swift" \
     "$ROOT_DIR/Sources/TopSwitchCore/Localization.swift" \
     "$ROOT_DIR/Sources/TopSwitchCore/Shortcuts.swift" \
     "$ROOT_DIR/Sources/TopSwitchCore/Models.swift" \
-    "$ROOT_DIR/Sources/TopSwitchCore/NativeAppSwitcher.swift" \
     "$ROOT_DIR/Sources/TopSwitchCore/SpaceSwitcher.swift" \
     "$ROOT_DIR/Sources/TopSwitchCore/MenuBarGeometry.swift" \
+    "$ROOT_DIR/Sources/TopSwitchCore/ScrollFrame.swift" \
     "$ROOT_DIR/Sources/TopSwitchCore/ScrollGestureRecognizer.swift" \
     "$TMP_DIR/BenchMain.swift" \
     -o "$TMP_DIR/topswitch-bench"
