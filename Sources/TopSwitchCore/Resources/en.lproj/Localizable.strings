@@ -2,15 +2,21 @@
 
 /* MARK: - Common & Status */
 "app.name" = "TopSwitch";
-"window.settings.title" = "TopSwitch Settings";
 "status.permission_needed" = "Permission Needed";
 "status.paused" = "Paused";
 "status.active" = "Active";
 "status.stopped" = "Stopped";
+"status.conflict" = "Shortcut Conflict";
+"status.no_actions" = "No actions enabled";
+"status.spaces_only" = "Spaces only";
+"status.apps_only" = "Apps only";
+"status.tooltip" = "%@ — %@";
 "action.reset_all_defaults" = "Reset Defaults";
-"action.reset_shortcuts" = "Reset All Shortcuts";
-"action.quit" = "Quit";
+"action.reset_all_defaults_ellipsis" = "Reset Defaults…";
 "action.quit_app" = "Quit TopSwitch";
+"action.retry_service" = "Retry";
+"action.cancel" = "Cancel";
+"action.edit_shortcuts" = "Edit Shortcuts";
 
 /* MARK: - Main & Context Menus */
 "menu.about" = "About TopSwitch";
@@ -37,16 +43,27 @@
 "menu.switching" = "Choose Switching Actions…";
 "menu.pause" = "Pause TopSwitch";
 "menu.resume" = "Resume TopSwitch";
-"exclusions.manage" = "Manage App Exceptions…";
+"menu.diagnostics" = "Diagnostics…";
+"menu.copy_diagnostics" = "Copy Diagnostic Summary";
 
-/* MARK: - Settings Toolbar */
+/* MARK: - Settings Navigation & Toolbar */
 "tab.spaces" = "Spaces";
 "tab.app_switcher" = "Apps";
 "tab.sensitivity" = "Sensitivity";
 "tab.shortcuts" = "Shortcuts";
 "tab.general" = "General";
+"tab.exclusions" = "App Exceptions";
+"tab.checks" = "Diagnostics";
+"tab.switching" = "Switching";
+"tab.about" = "About";
+"toolbar.general" = "General";
+"toolbar.sensitivity" = "Sensitivity";
+"toolbar.exclusions" = "Exceptions";
 
-/* MARK: - Direction Visualizer & Space Direction */
+/* MARK: - Switching & Directions */
+"switching.direct" = "Scroll";
+"switching.modified" = "%@ + Scroll";
+"switching.master" = "Enable TopSwitch";
 "direction.space.left" = "Left Space";
 "direction.space.right" = "Right Space";
 "direction.app.previous" = "Previous App";
@@ -61,46 +78,63 @@
 "direction.trackpad.down" = "Down";
 "direction.trackpad.left" = "Left";
 "direction.trackpad.right" = "Right";
-
-/* MARK: - Spaces Page */
-"spaces.section.enable" = "Spaces";
+"direction.more_axes.button" = "Directions…";
+"direction.reverse.wheel.vertical" = "Reverse vertical";
+"direction.reverse.wheel.horizontal" = "Reverse horizontal";
+"direction.reverse.swipe.vertical" = "Reverse vertical";
+"direction.reverse.swipe.horizontal" = "Reverse horizontal";
+"direction.mapping" = "%@ → %@";
+"direction.mapping_pair" = "%@ → %@, %@ → %@";
 "spaces.enable.title" = "Enable Space Switching";
 "spaces.section.direction" = "Space Switching Direction";
 "spaces.invert.wheel.vertical.title" = "Invert Mouse Vertical Scroll";
-"spaces.invert.wheel.vertical.subtitle" = "Reverse up and down wheel direction for Spaces";
 "spaces.invert.wheel.horizontal.title" = "Invert Mouse Horizontal Scroll";
-"spaces.invert.wheel.horizontal.subtitle" = "Reverse left and right wheel direction for Spaces";
 "spaces.invert.swipe.vertical.title" = "Invert Trackpad Vertical Swipe";
-"spaces.invert.swipe.vertical.subtitle" = "Reverse up and down swipe direction for Spaces";
 "spaces.invert.swipe.horizontal.title" = "Invert Trackpad Horizontal Swipe";
-"spaces.invert.swipe.horizontal.subtitle" = "Reverse left and right swipe direction for Spaces";
-
-/* MARK: - Apps Page */
-"apps.section.enable" = "Apps";
 "apps.enable.title" = "Enable App Switching";
 "apps.section.direction" = "App Switching Direction";
 "apps.invert.wheel.vertical.title" = "Invert Mouse Vertical Scroll";
-"apps.invert.wheel.vertical.subtitle" = "Reverse up and down wheel direction for Apps";
 "apps.invert.wheel.horizontal.title" = "Invert Mouse Horizontal Scroll";
-"apps.invert.wheel.horizontal.subtitle" = "Reverse left and right wheel direction for Apps";
 "apps.invert.swipe.vertical.title" = "Invert Trackpad Vertical Swipe";
-"apps.invert.swipe.vertical.subtitle" = "Reverse up and down swipe direction for Apps";
 "apps.invert.swipe.horizontal.title" = "Invert Trackpad Horizontal Swipe";
-"apps.invert.swipe.horizontal.subtitle" = "Reverse left and right swipe direction for Apps";
 
-/* MARK: - Sensitivity Page */
-"sensitivity.section" = "Sensitivity & Interaction";
+/* MARK: - Sensitivity & Gesture Preview */
+"unit.points" = "%ld pt";
+"unit.milliseconds" = "%ld ms";
 "sensitivity.threshold.title" = "Swipe Distance";
 "sensitivity.threshold.subtitle" = "Shorter swipes trigger a switch at lower values.";
 "sensitivity.cooldown.title" = "Scroll Wheel Interval";
 "sensitivity.cooldown.subtitle" = "Increase the interval to avoid skipping Spaces.";
 "sensitivity.consume.title" = "Prevent Scrolling When Switching Spaces";
 "sensitivity.consume.subtitle" = "Switching apps always prevents scrolling.";
+"sensitivity.before" = "Before · %@";
+"sensitivity.undo" = "Undo Changes";
+"sensitivity.defaults" = "Reset Sliders";
+"sensitivity.fine" = "Fine Adjustment";
+"sensitivity.fine_label" = "%@ · %@";
+"sensitivity.values_format" = "%ld pt · %ld ms";
+"preview.title" = "Try a Gesture";
+"preview.prompt" = "Scroll or swipe here";
+"preview.help" = "No keys needed. Preview only.";
+"preview.trigger" = "Hold %@ and scroll in the menu bar";
+"preview.direct" = "Scroll directly in the menu bar";
+"preview.reset" = "Reset preview";
+"preview.count" = "Switches · %ld";
+"preview.short" = "Swipe a little farther";
+"preview.wait" = "Rapid scroll or rebound filtered";
+"preview.wait_app" = "Repeated scroll filtered";
+"preview.smooth" = "Keep scrolling";
+"preview.disabled" = "Preview only. This action is off in Switching.";
+"preview.progress" = "%ld / %ld pt";
+"preview.cooldown_detail" = "%@ · %ld ms";
+"preview.spoken_status" = "%@ · %@";
+"preview.spoken_step" = "%@ · %@ · %@";
+"preview.step_multiplier" = "× %ld";
 
-/* MARK: - Shortcuts Page */
-"shortcuts.section.menubar" = "Menu Bar Scrolling";
+/* MARK: - Shortcuts & Key Names */
+"key.space" = "Space";
+"key.unknown" = "Key %ld";
 "shortcuts.swap_triggers" = "Swap Triggers";
-"shortcuts.section.global" = "Global Shortcut";
 "shortcuts.modifier.none_compact" = "None";
 "shortcuts.modifier.none_display" = "No Shortcut";
 "shortcuts.placeholder.none" = "None";
@@ -109,6 +143,7 @@
 "shortcuts.recording.modifier" = "Press modifier…";
 "shortcuts.recording.key" = "Press a key…";
 "shortcuts.recording.combo" = "Press shortcut…";
+"shortcuts.recording.combo_preview" = "%@ + ?";
 "shortcuts.recording.label" = "Record settings shortcut";
 "shortcuts.recording.enable" = "Recording a new shortcut enables it.";
 "shortcuts.recording.cancel" = "Press Esc to cancel recording";
@@ -117,17 +152,15 @@
 "shortcuts.space_trigger.subtitle.direct" = "Scroll in the menu bar.";
 "shortcuts.space_trigger.subtitle.modifier" = "Hold %@ and scroll in the menu bar.";
 "shortcuts.app_trigger.title" = "Switch Apps";
-"shortcuts.app_trigger.release" = "Release to confirm.";
 "shortcuts.app_trigger.subtitle.direct" = "Scroll in the menu bar. Pause for 0.85 seconds to confirm.";
 "shortcuts.app_trigger.subtitle.modifier" = "Hold %@ and scroll in the menu bar. Release to confirm.";
 "shortcuts.bypass.title" = "Bypass Switching";
 "shortcuts.bypass.subtitle" = "Hold to scroll normally.";
 "shortcuts.cancel.title" = "Cancel App Switching";
 "shortcuts.global_settings.title" = "Settings Shortcut";
-"shortcuts.clear.modifier_to_direct" = "Clear modifier (use direct scroll)";
-"shortcuts.clear.modifier" = "Clear modifier";
-"shortcuts.clear.cancel_key" = "Clear cancel key";
-"shortcuts.clear.global_hotkey" = "Clear global shortcut";
+"shortcuts.restore_esc" = "Restore Esc";
+"shortcuts.record" = "Record Custom Shortcut…";
+"shortcuts.clear" = "Clear";
 
 /* MARK: - Shortcut Conflict Messages */
 "conflict.space_same_as_app" = "Already used to switch apps (%@).";
@@ -183,7 +216,7 @@
 "syskey.sym.area_clip" = "Copy Picture of Selected Area";
 "syskey.sym.screenshot_options" = "Screenshot and Recording Options";
 
-/* MARK: - General Page */
+/* MARK: - General & Reset */
 "language.native_name" = "English";
 "general.language.title" = "Language";
 "general.language.system" = "Follow System";
@@ -191,54 +224,32 @@
 "general.language.subtitle.manual" = "Changes take effect immediately";
 "general.launch_at_login.title" = "Launch at Login";
 "general.launch_at_login.error" = "Can’t update Login Items. Move TopSwitch to Applications. %@";
+"general.launch_at_login.pending" = "Awaiting approval. Turn off to cancel.";
+"general.launch_at_login.open" = "Open Login Items…";
 "settings.show_menubar" = "Show in Menu Bar";
 "general.hide_menubar.subtitle.hotkey" = "Press %@ or reopen TopSwitch from Applications.";
 "general.hide_menubar.subtitle.no_hotkey" = "Reopen TopSwitch from Applications or Spotlight.";
+"general.hide_menubar.subtitle.dock" = "Open Settings from the Dock.";
 "general.show_dock.title" = "Show in Dock";
 "general.show_dock.subtitle" = "Also show in the ⌘Tab app switcher.";
 "general.quit.subtitle" = "Stop running and quit";
-
-/* MARK: - Menu Bar Popover */
-
-/* MARK: - Permission Onboarding */
-
-/* Service, permissions and recovery */
-"status.conflict" = "Shortcut Conflict";
-"status.no_actions" = "No actions enabled";
-"status.spaces_only" = "Spaces only";
-"status.apps_only" = "Apps only";
-"switching.direct" = "Scroll";
-"switching.modified" = "%@ + Scroll";
-"switching.master" = "Enable TopSwitch";
-"action.retry_service" = "Retry";
-"action.cancel" = "Cancel";
-"action.edit_shortcuts" = "Edit Shortcuts";
-"general.hide_menubar.subtitle.occupied" = "Shortcut unavailable. Open TopSwitch from Applications or Spotlight.";
-"general.hide_menubar.subtitle.dock" = "Open Settings from the Dock.";
-"general.launch_at_login.pending" = "Awaiting approval. Turn off to cancel.";
-"general.launch_at_login.open" = "Open Login Items…";
-"shortcuts.restore_esc" = "Restore Esc";
-"reset.shortcuts.title" = "Reset all shortcuts?";
-"reset.shortcuts.message" = "Reset the switching, bypass and cancel keys and enable the default Settings shortcut.";
+"general.diagnostics.title" = "Space & Shortcut Diagnostics";
+"general.version" = "Version %@";
 "reset.all.title" = "Reset all preferences?";
 "reset.all.message" = "Restore preferences and shortcuts, enable switching, clear app rules and end timed pauses. Login items and permissions won’t change.";
 
-/* App-specific switching and system checks */
+/* MARK: - Pause & App Exceptions */
 "pause.title" = "Pause for";
 "pause.minutes" = "%@ minutes";
 "pause.resume" = "Resume Now";
 "pause.until" = "Resumes at %@";
+"pause.ends" = "Timer ends at %@";
+"pause.end_timer" = "End Timer";
 "pause.temporary" = "Paused Temporarily";
 "pause.exception" = "App Exception";
 "pause.excluded" = "Paused in %@";
 "pause.manage" = "Manage";
-"tab.checks" = "Diagnostics";
-"tab.switching" = "Switching";
-"direction.more_axes.button" = "Directions…";
-"general.diagnostics.title" = "Space & Shortcut Diagnostics";
-"checks.back" = "Back to %@";
-"menu.diagnostics" = "Diagnostics…";
-"menu.copy_diagnostics" = "Copy Diagnostic Summary";
+"exclusions.manage" = "Manage App Exceptions…";
 "exclusions.mode.title" = "App Scope";
 "exclusions.mode.exclude" = "Pause in listed apps";
 "exclusions.mode.allow" = "Only use in listed apps";
@@ -250,9 +261,28 @@
 "exclusions.disallow_named" = "Stop switching in %@";
 "exclusions.choose_allowed" = "Choose apps to allow switching in";
 "exclusions.drop_hint" = "Drop apps here or choose Add Apps.";
+"exclusions.recent" = "Recently active app";
+"exclusions.add" = "Add Exception";
+"exclusions.add_named" = "Add %@ to exceptions";
+"exclusions.list" = "Apps (%@)";
+"exclusions.empty" = "No apps are excluded.";
+"exclusions.choose" = "Add Apps…";
+"exclusions.choose_title" = "Choose apps to exclude from switching";
+"exclusions.choose_confirm" = "Add";
+"exclusions.remove" = "Remove %@ from exceptions";
+"exclusions.remove_short" = "Remove Exception";
+"exclusions.named_with_id" = "%@ · %@";
+"exclusions.privacy" = "App names and identifiers stay on this Mac. Usage history isn’t recorded.";
+"exclusions.invalid" = "Some apps couldn’t be added because they have no valid identifier.";
+"exclusions.duplicate" = "The selected apps are already on the list.";
+"exclusions.self" = "TopSwitch cannot be added to its own list.";
+"exclusions.search" = "Search by app name or identifier";
+"exclusions.search.empty" = "No matching apps.";
+"exclusions.search.clear" = "Clear Filter";
+
+/* MARK: - Diagnostics */
+"checks.back" = "Back to %@";
 "checks.add_space" = "How to Add a Space";
-"checks.left_only" = "Left only";
-"checks.right_only" = "Right only";
 "checks.inspect" = "Check Spaces";
 "checks.refresh" = "Refresh";
 "checks.only_one" = "Only One Space";
@@ -269,58 +299,9 @@
 "checks.open_mission" = "Open Mission Control";
 "checks.open_keyboard" = "Open Keyboard Settings";
 "checks.practice" = "Try Gestures";
-
-/* Gesture practice in Sensitivity */
-"preview.title" = "Try a Gesture";
-"preview.prompt" = "Scroll or swipe here";
-"preview.help" = "No keys needed. Preview only.";
-"preview.trigger" = "Hold %@ and scroll in the menu bar";
-"preview.direct" = "Scroll directly in the menu bar";
-"preview.reset" = "Reset preview";
-"preview.count" = "Switches · %ld";
-"preview.short" = "Swipe a little farther";
-"preview.wait" = "Rapid scroll or rebound filtered";
-"preview.wait_app" = "Repeated scroll filtered";
-"preview.smooth" = "Keep scrolling";
-
-/* App exceptions */
-"tab.exclusions" = "App Exceptions";
-"exclusions.recent" = "Recently active app";
-"exclusions.add" = "Add Exception";
-"exclusions.add_named" = "Add %@ to exceptions";
-"exclusions.list" = "Apps (%@)";
-"exclusions.empty" = "No apps are excluded.";
-"exclusions.choose" = "Add Apps…";
-"exclusions.choose_title" = "Choose apps to exclude from switching";
-"exclusions.choose_confirm" = "Add";
-"exclusions.remove" = "Remove %@ from exceptions";
-"exclusions.privacy" = "App names and identifiers stay on this Mac. Usage history isn’t recorded.";
-"exclusions.invalid" = "Some apps couldn’t be added because they have no valid identifier.";
-"exclusions.duplicate" = "The selected apps are already on the list.";
-"exclusions.self" = "TopSwitch cannot be added to its own list.";
-"exclusions.search" = "Search by app name or identifier";
-"exclusions.search.empty" = "No matching apps.";
-"exclusions.search.clear" = "Clear Filter";
-
-"pause.ends" = "Timer ends at %@";
-"pause.end_timer" = "End Timer";
 "checks.loading" = "Checking Spaces…";
-"exclusions.remove_short" = "Remove Exception";
-"sensitivity.before" = "Before · %@";
-"sensitivity.undo" = "Undo Changes";
-"sensitivity.defaults" = "Reset Sliders";
 
-"toolbar.general" = "General";
-"toolbar.sensitivity" = "Sensitivity";
-"toolbar.exclusions" = "Exceptions";
-"general.version" = "Version %@";
-"direction.reverse.wheel.vertical" = "Reverse vertical";
-"direction.reverse.wheel.horizontal" = "Reverse horizontal";
-"direction.reverse.swipe.vertical" = "Reverse vertical";
-"direction.reverse.swipe.horizontal" = "Reverse horizontal";
-
-/* About */
-"tab.about" = "About";
+/* MARK: - About */
 "about.summary" = "Switch Spaces and apps from the menu bar.";
 "about.developer" = "Developer";
 "about.project" = "View on GitHub";
@@ -329,19 +310,17 @@
 "about.feature" = "Suggest a Feature";
 "about.bug" = "Report a Bug";
 "about.public" = "Feedback is public on GitHub. Omit personal information.";
-"sensitivity.fine" = "Fine Adjustment";
-"preview.disabled" = "Preview only. This action is off in Switching.";
-"shortcuts.record" = "Record Custom Shortcut…";
-"shortcuts.options" = "Shortcut Options";
-"shortcuts.clear" = "Clear";
 
+/* MARK: - Permission Onboarding */
 "onboarding.welcome.title" = "Welcome to TopSwitch";
+"onboarding.welcome.subtitle" = "Scroll in the menu bar to switch desktops.\nHold Option to switch apps. Release to confirm.";
 "onboarding.pane.device" = "Device Control and Data Access";
 "onboarding.pane.accessibility" = "Accessibility";
 "onboarding.open_settings" = "Allow in System Settings";
 "onboarding.opening" = "Opening System Settings…";
 "onboarding.reopen_settings" = "Reopen System Settings";
 "onboarding.drag_help" = "Drag TopSwitch to the permission list in System Settings";
+"onboarding.drag_accessibility_hint" = "%@ %@";
 "onboarding.turn_on" = "Turn on TopSwitch in the list";
 "onboarding.drag.below" = "Missing? Drag this row up";
 "onboarding.drag.above" = "Missing? Drag this row down";
@@ -355,19 +334,19 @@
 "onboarding.confirm" = "Check that the switch is on.";
 "onboarding.cancel" = "Close permission guide";
 "onboarding.authorized" = "Access granted";
+"onboarding.announcement" = "%@ %@";
 "onboarding.paused" = "TopSwitch is paused.";
 "onboarding.stopped" = "The input listener could not start. Try again.";
 "onboarding.finish" = "Get Started";
 "onboarding.resume" = "Resume";
 "onboarding.retry" = "Retry";
-"onboarding.welcome.subtitle" = "Scroll in the menu bar to switch desktops.\nHold Option to switch apps. Release to confirm.";
 "onboarding.purpose" = "To detect scrolling and switch desktops or apps.";
 "onboarding.spaces" = "Scroll in the menu bar to switch desktops.";
 "onboarding.spaces.key" = "Hold %@ and scroll in the menu bar to switch desktops.";
 "onboarding.apps" = "Scroll in the menu bar to switch apps. Stop to confirm.";
 "onboarding.apps.key" = "Hold %@ and scroll in the menu bar to switch apps. Release to confirm.";
 "onboarding.configure" = "Choose Switching Actions";
-"onboarding.endPause" = "End Temporary Pause";
+"onboarding.end_pause" = "End Temporary Pause";
 "onboarding.exceptions" = "Review App Exceptions";
 "onboarding.checks" = "Check Desktop Switching";
 "onboarding.shortcuts" = "Review Shortcuts";

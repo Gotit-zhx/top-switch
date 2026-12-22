@@ -15,10 +15,6 @@ let package = Package(
         .executable(
             name: "TopSwitch",
             targets: ["TopSwitch"]
-        ),
-        .executable(
-            name: "TopSwitchTests",
-            targets: ["TopSwitchTests"]
         )
     ],
     targets: [
@@ -27,17 +23,42 @@ let package = Package(
             path: "Sources/TopSwitchCore",
             resources: [
                 .process("Resources")
+            ],
+            swiftSettings: [
+                .enableExperimentalFeature("StrictConcurrency")
+            ]
+        ),
+        .target(
+            name: "TopSwitchApp",
+            dependencies: ["TopSwitchCore"],
+            path: "Sources/TopSwitchApp",
+            swiftSettings: [
+                .enableExperimentalFeature("StrictConcurrency")
             ]
         ),
         .executableTarget(
             name: "TopSwitch",
-            dependencies: ["TopSwitchCore"],
-            path: "Sources/TopSwitch"
+            dependencies: ["TopSwitchApp", "TopSwitchCore"],
+            path: "Sources/TopSwitch",
+            swiftSettings: [
+                .enableExperimentalFeature("StrictConcurrency")
+            ]
         ),
-        .executableTarget(
-            name: "TopSwitchTests",
+        .testTarget(
+            name: "TopSwitchCoreTests",
             dependencies: ["TopSwitchCore"],
-            path: "Sources/TopSwitchTests"
+            path: "Tests/TopSwitchCoreTests",
+            swiftSettings: [
+                .enableExperimentalFeature("StrictConcurrency")
+            ]
+        ),
+        .testTarget(
+            name: "TopSwitchAppTests",
+            dependencies: ["TopSwitchApp", "TopSwitchCore"],
+            path: "Tests/TopSwitchAppTests",
+            swiftSettings: [
+                .enableExperimentalFeature("StrictConcurrency")
+            ]
         )
     ]
 )

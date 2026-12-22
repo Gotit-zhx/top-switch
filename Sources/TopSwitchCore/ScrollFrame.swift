@@ -5,6 +5,7 @@ import CoreGraphics
 package struct ScrollFrame: Equatable {
     // Quartz 没有公开对应 NSEvent.isDirectionInvertedFromDevice 的命名字段。
     private static let invertedField = CGEventField(rawValue: 137)
+
     // 去重和窗口内透传通常只需要阶段信息，不读取位移或方向字段。
     struct Header: Equatable {
         let phase: NSEvent.Phase
@@ -12,10 +13,12 @@ package struct ScrollFrame: Equatable {
         let continuous: Bool
 
         init(_ event: CGEvent) {
-            phase = scrollPhase(event.getIntegerValueField(.scrollWheelEventScrollPhase))
-            momentum = momentumPhase(event.getIntegerValueField(.scrollWheelEventMomentumPhase))
+            phase = ScrollFrame.scrollPhase(event.getIntegerValueField(.scrollWheelEventScrollPhase))
+            momentum = ScrollFrame.momentumPhase(event.getIntegerValueField(.scrollWheelEventMomentumPhase))
             // 某些驱动只写阶段。误当成逐格滚轮会丢失窗口起点，并在惯性时连切。
-            continuous = !phase.isEmpty || !momentum.isEmpty || event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
+            continuous =
+                !phase.isEmpty || !momentum.isEmpty
+                || event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
         }
     }
 
@@ -40,7 +43,9 @@ package struct ScrollFrame: Equatable {
         func pair(_ x: CGEventField, _ y: CGEventField) -> CGPoint? {
             let dx = event.getDoubleValueField(x)
             let dy = event.getDoubleValueField(y)
-            guard dx.isFinite, dy.isFinite, max(abs(dx), abs(dy)) > 0.0001 else { return nil }
+            guard dx.isFinite, dy.isFinite, max(abs(dx), abs(dy)) > TopSwitchConstants.scrollDeltaEpsilon else {
+                return nil
+            }
             return CGPoint(x: dx, y: dy)
         }
         // 离散刻度优先读未加速的原始量。连续手势的阈值以点为单位，不可用原始刻度替换。
@@ -50,22 +55,37 @@ package struct ScrollFrame: Equatable {
         if let points = pair(.scrollWheelEventPointDeltaAxis2, .scrollWheelEventPointDeltaAxis1) {
             return points
         }
-        if continuous, let precise = pair(.scrollWheelEventAcceleratedDeltaAxis2, .scrollWheelEventAcceleratedDeltaAxis1) {
+        if continuous,
+            let precise = pair(.scrollWheelEventAcceleratedDeltaAxis2, .scrollWheelEventAcceleratedDeltaAxis1)
+        {
             return precise
         }
         return pair(.scrollWheelEventDeltaAxis2, .scrollWheelEventDeltaAxis1)
             ?? pair(.scrollWheelEventFixedPtDeltaAxis2, .scrollWheelEventFixedPtDeltaAxis1) ?? .zero
     }
 
-    package func sample(at time: TimeInterval, spaceTriggerMatched: Bool, optionKeyHeld: Bool,
-                        bypassKeyHeld: Bool = false, isInMenuBar: Bool = true,
-                        isAppSwitchSessionActive: Bool = false) -> ScrollSample {
+    package func sample(
+        at time: TimeInterval,
+        spaceTriggerMatched: Bool,
+        appSwitchTriggerHeld: Bool,
+        bypassKeyHeld: Bool = false,
+        isInMenuBar: Bool = true,
+        isAppSwitchSessionActive: Bool = false
+    ) -> ScrollSample {
         ScrollSample(
-            timestamp: time, scrollingDeltaX: delta.x, scrollingDeltaY: delta.y, isContinuous: header.continuous,
-            isDirectionInvertedFromDevice: inverted, phaseRaw: UInt64(header.phase.rawValue),
+            timestamp: time,
+            scrollingDeltaX: delta.x,
+            scrollingDeltaY: delta.y,
+            isContinuous: header.continuous,
+            isDirectionInvertedFromDevice: inverted,
+            phaseRaw: UInt64(header.phase.rawValue),
             momentumPhaseRaw: UInt64(header.momentum.rawValue),
-            sourcePID: sourcePID, spaceTriggerMatched: spaceTriggerMatched, optionKeyHeld: optionKeyHeld,
-            bypassKeyHeld: bypassKeyHeld, isInMenuBar: isInMenuBar, isAppSwitchSessionActive: isAppSwitchSessionActive
+            sourcePID: sourcePID,
+            spaceTriggerMatched: spaceTriggerMatched,
+            appSwitchTriggerHeld: appSwitchTriggerHeld,
+            bypassKeyHeld: bypassKeyHeld,
+            isInMenuBar: isInMenuBar,
+            isAppSwitchSessionActive: isAppSwitchSessionActive
         )
     }
 
@@ -83,10 +103,10 @@ package struct ScrollFrame: Equatable {
     }
 
     static func momentumPhase(_ raw: Int64) -> NSEvent.Phase {
-        switch raw {
-        case Int64(CGMomentumScrollPhase.begin.rawValue): return .began
-        case 2: return .changed // kCGMomentumScrollPhaseContinue
-        case Int64(CGMomentumScrollPhase.end.rawValue): return .ended
+        switch CGMomentumScrollPhase(rawValue: UInt32(truncatingIfNeeded: raw)) {
+        case .begin: return .began
+        case .continuous: return .changed
+        case .end: return .ended
         default: return []
         }
     }

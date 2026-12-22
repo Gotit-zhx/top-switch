@@ -2,15 +2,21 @@
 
 /* MARK: - Common & Status */
 "app.name" = "TopSwitch";
-"window.settings.title" = "TopSwitch 设置";
 "status.permission_needed" = "需要授权";
 "status.paused" = "已暂停";
 "status.active" = "运行中";
 "status.stopped" = "未运行";
+"status.conflict" = "触发键冲突";
+"status.no_actions" = "未开启任何切换";
+"status.spaces_only" = "仅切换桌面";
+"status.apps_only" = "仅切换应用";
+"status.tooltip" = "%@ — %@";
 "action.reset_all_defaults" = "恢复默认设置";
-"action.reset_shortcuts" = "重置所有快捷键";
-"action.quit" = "退出";
+"action.reset_all_defaults_ellipsis" = "恢复默认设置…";
 "action.quit_app" = "退出 TopSwitch";
+"action.retry_service" = "重试";
+"action.cancel" = "取消";
+"action.edit_shortcuts" = "修改快捷键";
 
 /* MARK: - Main & Context Menus */
 "menu.about" = "关于 TopSwitch";
@@ -37,16 +43,27 @@
 "menu.switching" = "选择切换行为…";
 "menu.pause" = "暂停 TopSwitch";
 "menu.resume" = "恢复 TopSwitch";
-"exclusions.manage" = "管理应用例外…";
+"menu.diagnostics" = "切换检查…";
+"menu.copy_diagnostics" = "复制诊断摘要";
 
-/* MARK: - Settings Toolbar */
+/* MARK: - Settings Navigation & Toolbar */
 "tab.spaces" = "桌面切换";
 "tab.app_switcher" = "应用切换";
 "tab.sensitivity" = "灵敏度与交互";
 "tab.shortcuts" = "快捷键";
 "tab.general" = "通用";
+"tab.exclusions" = "应用例外";
+"tab.checks" = "切换检查";
+"tab.switching" = "切换行为";
+"tab.about" = "关于";
+"toolbar.general" = "通用";
+"toolbar.sensitivity" = "灵敏度";
+"toolbar.exclusions" = "应用例外";
 
-/* MARK: - Direction Visualizer & Space Direction */
+/* MARK: - Switching & Directions */
+"switching.direct" = "直接滚动";
+"switching.modified" = "%@ + 滚动";
+"switching.master" = "启用 TopSwitch";
 "direction.space.left" = "左桌面";
 "direction.space.right" = "右桌面";
 "direction.app.previous" = "上一个应用";
@@ -61,46 +78,63 @@
 "direction.trackpad.down" = "下滑";
 "direction.trackpad.left" = "左滑";
 "direction.trackpad.right" = "右滑";
-
-/* MARK: - Spaces Page */
-"spaces.section.enable" = "桌面切换";
+"direction.more_axes.button" = "方向…";
+"direction.reverse.wheel.vertical" = "反转上下滚动";
+"direction.reverse.wheel.horizontal" = "反转左右滚动";
+"direction.reverse.swipe.vertical" = "反转上下滑动";
+"direction.reverse.swipe.horizontal" = "反转左右滑动";
+"direction.mapping" = "%@ → %@";
+"direction.mapping_pair" = "%@ → %@，%@ → %@";
 "spaces.enable.title" = "启用桌面切换";
 "spaces.section.direction" = "桌面切换方向";
 "spaces.invert.wheel.vertical.title" = "鼠标上下滚动反转";
-"spaces.invert.wheel.vertical.subtitle" = "调换鼠标滚轮向上与向下切换桌面的方向";
 "spaces.invert.wheel.horizontal.title" = "鼠标左右滚动反转";
-"spaces.invert.wheel.horizontal.subtitle" = "调换鼠标横向滚轮左右切换桌面的方向";
 "spaces.invert.swipe.vertical.title" = "触控板上下滑动反转";
-"spaces.invert.swipe.vertical.subtitle" = "调换触控板双指上下滑动切换桌面的方向";
 "spaces.invert.swipe.horizontal.title" = "触控板左右滑动反转";
-"spaces.invert.swipe.horizontal.subtitle" = "调换触控板双指左右滑动切换桌面的方向";
-
-/* MARK: - Apps Page */
-"apps.section.enable" = "应用切换";
 "apps.enable.title" = "启用应用切换";
 "apps.section.direction" = "应用切换方向";
 "apps.invert.wheel.vertical.title" = "鼠标上下滚动反转";
-"apps.invert.wheel.vertical.subtitle" = "调换应用切换时鼠标滚轮上下的步进方向";
 "apps.invert.wheel.horizontal.title" = "鼠标左右滚动反转";
-"apps.invert.wheel.horizontal.subtitle" = "调换应用切换时鼠标横向滚轮的步进方向";
 "apps.invert.swipe.vertical.title" = "触控板上下滑动反转";
-"apps.invert.swipe.vertical.subtitle" = "调换应用切换时触控板上下滑动的步进方向";
 "apps.invert.swipe.horizontal.title" = "触控板左右滑动反转";
-"apps.invert.swipe.horizontal.subtitle" = "调换应用切换时触控板左右滑动的步进方向";
 
-/* MARK: - Sensitivity Page */
-"sensitivity.section" = "灵敏度与交互";
+/* MARK: - Sensitivity & Gesture Preview */
+"unit.points" = "%ld pt";
+"unit.milliseconds" = "%ld ms";
 "sensitivity.threshold.title" = "滑动触发距离";
 "sensitivity.threshold.subtitle" = "距离越短，越容易触发切换。";
 "sensitivity.cooldown.title" = "滚轮切换间隔";
 "sensitivity.cooldown.subtitle" = "延长间隔可减少连续切换。";
 "sensitivity.consume.title" = "切换桌面时阻止窗口滚动";
 "sensitivity.consume.subtitle" = "切换应用时始终阻止窗口滚动。";
+"sensitivity.before" = "调整前 %@";
+"sensitivity.undo" = "撤回调整";
+"sensitivity.defaults" = "还原灵敏度";
+"sensitivity.fine" = "精细调节";
+"sensitivity.fine_label" = "%@ · %@";
+"sensitivity.values_format" = "%ld pt · %ld ms";
+"preview.title" = "手势试用";
+"preview.prompt" = "在这里滚动或双指滑动";
+"preview.help" = "无需按键，不会实际切换。";
+"preview.trigger" = "在菜单栏按住 %@ 滚动";
+"preview.direct" = "在菜单栏直接滚动";
+"preview.reset" = "重新试用";
+"preview.count" = "模拟切换 %ld 次";
+"preview.short" = "再滑远一些";
+"preview.wait" = "已过滤过快或回弹的滚动";
+"preview.wait_app" = "已过滤重复滚动";
+"preview.smooth" = "继续滚动";
+"preview.disabled" = "仅供试用，这项操作在「切换行为」中已关闭。";
+"preview.progress" = "%ld / %ld pt";
+"preview.cooldown_detail" = "%@ · %ld ms";
+"preview.spoken_status" = "%@ · %@";
+"preview.spoken_step" = "%@ · %@ · %@";
+"preview.step_multiplier" = "× %ld";
 
-/* MARK: - Shortcuts Page */
-"shortcuts.section.menubar" = "菜单栏滚动";
+/* MARK: - Shortcuts & Key Names */
+"key.space" = "空格";
+"key.unknown" = "按键 %ld";
 "shortcuts.swap_triggers" = "互换触发键";
-"shortcuts.section.global" = "全局快捷键";
 "shortcuts.modifier.none_compact" = "无需按键";
 "shortcuts.modifier.none_display" = "无需快捷键";
 "shortcuts.placeholder.none" = "无需按键";
@@ -109,6 +143,7 @@
 "shortcuts.recording.modifier" = "按下修饰键…";
 "shortcuts.recording.key" = "请按下按键…";
 "shortcuts.recording.combo" = "按下组合键…";
+"shortcuts.recording.combo_preview" = "%@ + ?";
 "shortcuts.recording.label" = "录制打开设置的快捷键";
 "shortcuts.recording.enable" = "录制成功后将启用新快捷键";
 "shortcuts.recording.cancel" = "按 Esc 取消录制";
@@ -117,17 +152,15 @@
 "shortcuts.space_trigger.subtitle.direct" = "在菜单栏滚动。";
 "shortcuts.space_trigger.subtitle.modifier" = "按住 %@ 在菜单栏滚动。";
 "shortcuts.app_trigger.title" = "切换应用";
-"shortcuts.app_trigger.release" = "松开按键确认。";
 "shortcuts.app_trigger.subtitle.direct" = "在菜单栏滚动，停下 0.85 秒后确认。";
 "shortcuts.app_trigger.subtitle.modifier" = "按住 %@ 在菜单栏滚动，松开确认。";
 "shortcuts.bypass.title" = "临时跳过切换";
 "shortcuts.bypass.subtitle" = "按住此键可正常滚动。";
 "shortcuts.cancel.title" = "取消应用切换";
 "shortcuts.global_settings.title" = "打开设置的快捷键";
-"shortcuts.clear.modifier_to_direct" = "清空修饰键（改为无需快捷键）";
-"shortcuts.clear.modifier" = "清空修饰键";
-"shortcuts.clear.cancel_key" = "清空取消按键";
-"shortcuts.clear.global_hotkey" = "清空全局快捷键";
+"shortcuts.restore_esc" = "恢复为 Esc";
+"shortcuts.record" = "自定义录制…";
+"shortcuts.clear" = "清除";
 
 /* MARK: - Shortcut Conflict Messages */
 "conflict.space_same_as_app" = "与切换应用的按键（%@）冲突。";
@@ -183,7 +216,7 @@
 "syskey.sym.area_clip" = "区域截图到剪贴板";
 "syskey.sym.screenshot_options" = "截屏与录屏选项";
 
-/* MARK: - General Page */
+/* MARK: - General & Reset */
 "language.native_name" = "简体中文";
 "general.language.title" = "界面语言";
 "general.language.system" = "跟随系统";
@@ -191,54 +224,32 @@
 "general.language.subtitle.manual" = "更改语言后立即生效";
 "general.launch_at_login.title" = "登录时打开";
 "general.launch_at_login.error" = "无法更新登录项。请将 TopSwitch 放入“应用程序”。%@";
+"general.launch_at_login.pending" = "等待系统批准。关闭可取消申请。";
+"general.launch_at_login.open" = "打开系统登录项…";
 "settings.show_menubar" = "在菜单栏中显示图标";
 "general.hide_menubar.subtitle.hotkey" = "按 %@ 打开设置，或从“应用程序”重新打开 TopSwitch。";
 "general.hide_menubar.subtitle.no_hotkey" = "从“应用程序”或聚焦搜索重新打开 TopSwitch。";
+"general.hide_menubar.subtitle.dock" = "从程序坞打开设置。";
 "general.show_dock.title" = "在程序坞中显示图标";
 "general.show_dock.subtitle" = "同时显示在 ⌘Tab 应用切换器中。";
 "general.quit.subtitle" = "停止运行并退出应用";
-
-/* MARK: - Menu Bar Popover */
-
-/* MARK: - Permission Onboarding */
-
-/* 服务状态、授权与设置恢复 */
-"status.conflict" = "触发键冲突";
-"status.no_actions" = "未开启任何切换";
-"status.spaces_only" = "仅切换桌面";
-"status.apps_only" = "仅切换应用";
-"switching.direct" = "直接滚动";
-"switching.modified" = "%@ + 滚动";
-"switching.master" = "启用 TopSwitch";
-"action.retry_service" = "重试";
-"action.cancel" = "取消";
-"action.edit_shortcuts" = "修改快捷键";
-"general.hide_menubar.subtitle.occupied" = "快捷键不可用。请从“应用程序”或聚焦搜索打开 TopSwitch。";
-"general.hide_menubar.subtitle.dock" = "从程序坞打开设置。";
-"general.launch_at_login.pending" = "等待系统批准。关闭可取消申请。";
-"general.launch_at_login.open" = "打开系统登录项…";
-"shortcuts.restore_esc" = "恢复为 Esc";
-"reset.shortcuts.title" = "重置所有快捷键？";
-"reset.shortcuts.message" = "将重置触发键、跳过键和取消键，并启用打开设置的默认快捷键。";
+"general.diagnostics.title" = "桌面与快捷键诊断";
+"general.version" = "版本 %@";
 "reset.all.title" = "恢复全部默认设置？";
 "reset.all.message" = "将恢复所有偏好和快捷键，启用切换，清空应用规则并结束临时暂停。登录项与系统权限不变。";
 
-/* App-specific switching and system checks */
+/* MARK: - Pause & App Exceptions */
 "pause.title" = "临时暂停";
 "pause.minutes" = "%@ 分钟";
 "pause.resume" = "立即恢复";
 "pause.until" = "%@ 自动恢复";
+"pause.ends" = "计时至 %@";
+"pause.end_timer" = "结束计时";
 "pause.temporary" = "已临时暂停";
 "pause.exception" = "按应用暂停";
 "pause.excluded" = "在 %@ 中暂停切换";
 "pause.manage" = "管理例外";
-"tab.checks" = "切换检查";
-"tab.switching" = "切换行为";
-"direction.more_axes.button" = "方向…";
-"general.diagnostics.title" = "桌面与快捷键诊断";
-"checks.back" = "返回%@";
-"menu.diagnostics" = "切换检查…";
-"menu.copy_diagnostics" = "复制诊断摘要";
+"exclusions.manage" = "管理应用例外…";
 "exclusions.mode.title" = "应用范围";
 "exclusions.mode.exclude" = "在列表中停用";
 "exclusions.mode.allow" = "仅在列表中启用";
@@ -250,9 +261,28 @@
 "exclusions.disallow_named" = "停止在 %@ 中切换";
 "exclusions.choose_allowed" = "选择允许切换的应用";
 "exclusions.drop_hint" = "将应用拖到这里，或点「添加应用」。";
+"exclusions.recent" = "最近使用的应用";
+"exclusions.add" = "加入例外";
+"exclusions.add_named" = "将 %@ 添加到例外";
+"exclusions.list" = "应用列表（%@）";
+"exclusions.empty" = "列表为空，所有应用均不受限制";
+"exclusions.choose" = "添加应用…";
+"exclusions.choose_title" = "选择要跳过切换的应用";
+"exclusions.choose_confirm" = "添加";
+"exclusions.remove" = "从例外列表移除 %@";
+"exclusions.remove_short" = "移除例外";
+"exclusions.named_with_id" = "%@ · %@";
+"exclusions.privacy" = "仅在本机保存应用名称和标识，不记录使用历史。";
+"exclusions.invalid" = "部分应用缺少有效标识，无法添加。";
+"exclusions.duplicate" = "所选应用已在列表中。";
+"exclusions.self" = "无法将 TopSwitch 自身添加到列表。";
+"exclusions.search" = "按应用名称或标识搜索";
+"exclusions.search.empty" = "没有匹配的应用。";
+"exclusions.search.clear" = "清除筛选";
+
+/* MARK: - Diagnostics */
+"checks.back" = "返回%@";
 "checks.add_space" = "如何添加桌面";
-"checks.left_only" = "仅可向左";
-"checks.right_only" = "仅可向右";
 "checks.inspect" = "检查桌面设置";
 "checks.refresh" = "刷新";
 "checks.only_one" = "只有一个桌面";
@@ -269,58 +299,9 @@
 "checks.open_mission" = "打开调度中心";
 "checks.open_keyboard" = "打开键盘设置";
 "checks.practice" = "试用手势";
-
-/* 灵敏度与交互 · 手势试用 */
-"preview.title" = "手势试用";
-"preview.prompt" = "在这里滚动或双指滑动";
-"preview.help" = "无需按键，不会实际切换。";
-"preview.trigger" = "在菜单栏按住 %@ 滚动";
-"preview.direct" = "在菜单栏直接滚动";
-"preview.reset" = "重新试用";
-"preview.count" = "模拟切换 %ld 次";
-"preview.short" = "再滑远一些";
-"preview.wait" = "已过滤过快或回弹的滚动";
-"preview.wait_app" = "已过滤重复滚动";
-"preview.smooth" = "继续滚动";
-
-/* 按应用保留原生滚动 */
-"tab.exclusions" = "应用例外";
-"exclusions.recent" = "最近使用的应用";
-"exclusions.add" = "加入例外";
-"exclusions.add_named" = "将 %@ 添加到例外";
-"exclusions.list" = "应用列表（%@）";
-"exclusions.empty" = "列表为空，所有应用均不受限制";
-"exclusions.choose" = "添加应用…";
-"exclusions.choose_title" = "选择要跳过切换的应用";
-"exclusions.choose_confirm" = "添加";
-"exclusions.remove" = "从例外列表移除 %@";
-"exclusions.privacy" = "仅在本机保存应用名称和标识，不记录使用历史。";
-"exclusions.invalid" = "部分应用缺少有效标识，无法添加。";
-"exclusions.duplicate" = "所选应用已在列表中。";
-"exclusions.self" = "无法将 TopSwitch 自身添加到列表。";
-"exclusions.search" = "按应用名称或标识搜索";
-"exclusions.search.empty" = "没有匹配的应用。";
-"exclusions.search.clear" = "清除筛选";
-
-"pause.ends" = "计时至 %@";
-"pause.end_timer" = "结束计时";
 "checks.loading" = "正在检查桌面…";
-"exclusions.remove_short" = "移除例外";
-"sensitivity.before" = "调整前 %@";
-"sensitivity.undo" = "撤回调整";
-"sensitivity.defaults" = "还原灵敏度";
 
-"toolbar.general" = "通用";
-"toolbar.sensitivity" = "灵敏度";
-"toolbar.exclusions" = "应用例外";
-"general.version" = "版本 %@";
-"direction.reverse.wheel.vertical" = "反转上下滚动";
-"direction.reverse.wheel.horizontal" = "反转左右滚动";
-"direction.reverse.swipe.vertical" = "反转上下滑动";
-"direction.reverse.swipe.horizontal" = "反转左右滑动";
-
-/* About */
-"tab.about" = "关于";
+/* MARK: - About */
 "about.summary" = "在菜单栏滚动，切换桌面或应用。";
 "about.developer" = "开发者";
 "about.project" = "GitHub 项目";
@@ -329,19 +310,17 @@
 "about.feature" = "功能建议";
 "about.bug" = "报告问题";
 "about.public" = "反馈将在 GitHub 上公开，请勿包含个人信息。";
-"sensitivity.fine" = "精细调节";
-"preview.disabled" = "仅供试用，这项操作在「切换行为」中已关闭。";
-"shortcuts.record" = "自定义录制…";
-"shortcuts.options" = "快捷键选项";
-"shortcuts.clear" = "清除";
 
+/* MARK: - Permission Onboarding */
 "onboarding.welcome.title" = "欢迎使用 TopSwitch";
+"onboarding.welcome.subtitle" = "在菜单栏滚动切换桌面。\n按住 Option 滚动切换应用，松开确认。";
 "onboarding.pane.device" = "设备控制和数据访问";
 "onboarding.pane.accessibility" = "辅助功能";
 "onboarding.open_settings" = "前往系统设置授权";
 "onboarding.opening" = "正在打开系统设置…";
 "onboarding.reopen_settings" = "重新打开系统设置";
 "onboarding.drag_help" = "将 TopSwitch 拖入系统设置的权限列表";
+"onboarding.drag_accessibility_hint" = "%@%@";
 "onboarding.turn_on" = "在列表中打开 TopSwitch 的开关";
 "onboarding.drag.below" = "没看到？拖这一行到上方列表";
 "onboarding.drag.above" = "没看到？拖这一行到下方列表";
@@ -355,19 +334,19 @@
 "onboarding.confirm" = "请确认列表中的开关已打开。";
 "onboarding.cancel" = "关闭授权指引";
 "onboarding.authorized" = "权限已开启";
+"onboarding.announcement" = "%@，%@";
 "onboarding.paused" = "TopSwitch 已暂停。";
 "onboarding.stopped" = "监听未能启动，请重试。";
 "onboarding.finish" = "开始使用";
 "onboarding.resume" = "恢复运行";
 "onboarding.retry" = "重试";
-"onboarding.welcome.subtitle" = "在菜单栏滚动切换桌面。\n按住 Option 滚动切换应用，松开确认。";
 "onboarding.purpose" = "用于识别菜单栏滚动并执行切换。";
 "onboarding.spaces" = "在菜单栏滚动切换桌面。";
 "onboarding.spaces.key" = "按住 %@ 在菜单栏滚动切换桌面。";
 "onboarding.apps" = "在菜单栏滚动切换应用，停下后确认。";
 "onboarding.apps.key" = "在菜单栏按住 %@ 滚动切换应用，松开确认。";
 "onboarding.configure" = "选择切换行为";
-"onboarding.endPause" = "结束临时暂停";
+"onboarding.end_pause" = "结束临时暂停";
 "onboarding.exceptions" = "查看应用例外";
 "onboarding.checks" = "检查桌面切换";
 "onboarding.shortcuts" = "解决快捷键冲突";

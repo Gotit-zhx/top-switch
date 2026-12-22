@@ -4,16 +4,21 @@ import Foundation
 
 /// 单块显示器的 Cocoa 几何描述符（纯值类型，便于单元测试）
 public struct ScreenDescriptor: Equatable, Sendable {
+    /// 显示器完整 Cocoa 矩形
     public let cocoaFrame: CGRect
+    /// 显示器可见工作区矩形
     public let visibleFrame: CGRect
+    /// 刘海屏顶部安全区域高度
     public let safeAreaTop: CGFloat
+    /// 系统状态栏厚度
     public let statusBarThickness: CGFloat
 
+    /// 初始化显示器几何描述符
     public init(
         cocoaFrame: CGRect,
         visibleFrame: CGRect,
         safeAreaTop: CGFloat = 0,
-        statusBarThickness: CGFloat = 24
+        statusBarThickness: CGFloat = MenuBarHitTester.minimumMenuBarHeight
     ) {
         self.cocoaFrame = cocoaFrame
         self.visibleFrame = visibleFrame
@@ -24,9 +29,11 @@ public struct ScreenDescriptor: Equatable, Sendable {
 
 /// 单块显示器顶部菜单栏在 Quartz 全局坐标系（主屏左上角为原点，+Y 向下）中的矩形区域
 public struct ScreenMenuBarRegion: Equatable, Sendable {
+    /// 菜单栏在 Quartz 坐标系下的矩形区域
     public let menuBarQuartzRect: CGRect
     fileprivate let screenQuartzRect: CGRect?
 
+    /// 初始化菜单栏区域描述符
     public init(menuBarQuartzRect: CGRect, screenQuartzRect: CGRect? = nil) {
         self.menuBarQuartzRect = menuBarQuartzRect
         self.screenQuartzRect = screenQuartzRect
@@ -99,9 +106,10 @@ public enum MenuBarHitTester {
         return false
     }
 
-    /// 在主线程读取当前系统所有显示器的菜单栏区域
+    /// 在主线程读取当前系统所有显示器的菜单栏区域，并同步多屏独立空间策略
     @MainActor
     public static func currentScreenRegions() -> [ScreenMenuBarRegion] {
+        SkyLightHotKeyBridge.updateScreensHaveSeparateSpaces(NSScreen.screensHaveSeparateSpaces)
         let thickness = NSStatusBar.system.thickness
         let descriptors = NSScreen.screens.map { screen in
             ScreenDescriptor(

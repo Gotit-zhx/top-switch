@@ -4,9 +4,12 @@ import os
 
 /// 桌面切换方向
 public enum SpaceDirection: String, Equatable, Sendable {
+    /// 向左切换桌面
     case left
+    /// 向右切换桌面
     case right
 
+    /// 本地化显示名称
     public var displayName: String {
         switch self {
         case .left:
@@ -15,31 +18,16 @@ public enum SpaceDirection: String, Equatable, Sendable {
             return L10n.string("direction.space.right")
         }
     }
-
-    public var arrowSymbol: String {
-        switch self {
-        case .left:
-            return "←"
-        case .right:
-            return "→"
-        }
-    }
-
-    public var flipped: SpaceDirection {
-        switch self {
-        case .left:
-            return .right
-        case .right:
-            return .left
-        }
-    }
 }
 
 /// 修饰键 + 滚动应用切换步进方向
 public enum AppSwitchDirection: String, Equatable, Sendable {
+    /// 切换到下一个应用
     case next
+    /// 切换到上一个应用
     case previous
 
+    /// 方向步进偏移量（`+1` 或 `-1`）
     public var stepOffset: Int {
         switch self {
         case .next:
@@ -48,55 +36,69 @@ public enum AppSwitchDirection: String, Equatable, Sendable {
             return -1
         }
     }
-
-    public var flipped: AppSwitchDirection {
-        switch self {
-        case .next:
-            return .previous
-        case .previous:
-            return .next
-        }
-    }
 }
 
 /// 不可变识别器配置快照，供 CGEventTap 线程安全读取
 public struct RecognizerConfig: Equatable, Sendable {
+    /// 是否启用 TopSwitch 总开关
     public var isEnabled: Bool
 
-    // 桌面切换方向反转（鼠标 & 触控板，上下 & 左右独立）
+    /// 鼠标垂直滚轮切桌面方向反转
     public var invertWheelVertical: Bool
+    /// 鼠标水平滚轮切桌面方向反转
     public var invertWheelHorizontal: Bool
+    /// 触控板垂直滑动切桌面方向反转
     public var invertSwipeVertical: Bool
+    /// 触控板水平滑动切桌面方向反转
     public var invertSwipeHorizontal: Bool
 
-    // 应用切换方向反转（鼠标 & 触控板，上下 & 左右独立）
+    /// 鼠标垂直滚轮切应用方向反转
     public var invertAppSwitchWheelVertical: Bool
+    /// 鼠标水平滚轮切应用方向反转
     public var invertAppSwitchWheelHorizontal: Bool
+    /// 触控板垂直滑动切应用方向反转
     public var invertAppSwitchSwipeVertical: Bool
+    /// 触控板水平滑动切应用方向反转
     public var invertAppSwitchSwipeHorizontal: Bool
 
+    /// 鼠标滚轮切桌面冷却间隔（秒）
     public var wheelCooldownSeconds: TimeInterval
+    /// 触控板滑动触发距离阈值（pt）
     public var swipeThresholdPt: Double
+    /// 切桌面时是否拦截原始滚动事件
     public var consumeScrollEvent: Bool
-    public var bypassWithOptionKey: Bool
+    /// 是否启用桌面切换
     public var enableSpaceSwitching: Bool
-    public var optionScrollSwitchesApps: Bool
+    /// 是否启用应用切换
+    public var enableAppSwitching: Bool
 
-    // 自定义按键与修饰键（空掩码 / nil 表示无需快捷键或已清空）
+    /// 桌面切换触发修饰键（空掩码表示直接滚动）
     public var spaceSwitchModifier: ModifierKeyMask
+    /// 应用切换触发修饰键（空掩码表示直接滚动）
     public var appSwitchModifier: ModifierKeyMask
+    /// 临时跳过菜单栏切换的修饰键
     public var scrollBypassModifier: ModifierKeyMask
+    /// 取消应用切换的按键虚拟键码（`nil` 表示未设置）
     public var appSwitchCancelKeyCode: UInt32?
 
+    /// 默认滚轮冷却间隔（秒）
     public static let defaultWheelCooldownSeconds: TimeInterval = 0.25
+    /// 滚轮冷却间隔允许范围（秒）
     public static let wheelCooldownRange: ClosedRange<TimeInterval> = 0.10...0.60
+    /// 默认触控板触发距离（pt）
     public static let defaultSwipeThresholdPt: Double = 22.0
+    /// 触控板触发距离允许范围（pt）
     public static let swipeThresholdRange: ClosedRange<Double> = 8.0...60.0
+    /// 默认桌面切换触发修饰键
     public static let defaultSpaceSwitchModifier: ModifierKeyMask = []
+    /// 默认应用切换触发修饰键
     public static let defaultAppSwitchModifier: ModifierKeyMask = .option
+    /// 默认跳过切换修饰键
     public static let defaultScrollBypassModifier: ModifierKeyMask = []
-    public static let defaultAppSwitchCancelKeyCode: UInt32? = 53 // Esc
+    /// 默认取消应用切换按键（Esc）
+    public static let defaultAppSwitchCancelKeyCode: UInt32? = VirtualKeyCode.escape
 
+    /// 初始化识别器配置并自动钳制连续数值范围
     public init(
         isEnabled: Bool = true,
         invertWheelVertical: Bool = false,
@@ -110,9 +112,8 @@ public struct RecognizerConfig: Equatable, Sendable {
         wheelCooldownSeconds: TimeInterval = RecognizerConfig.defaultWheelCooldownSeconds,
         swipeThresholdPt: Double = RecognizerConfig.defaultSwipeThresholdPt,
         consumeScrollEvent: Bool = true,
-        bypassWithOptionKey: Bool = true,
         enableSpaceSwitching: Bool = true,
-        optionScrollSwitchesApps: Bool = true,
+        enableAppSwitching: Bool = true,
         spaceSwitchModifier: ModifierKeyMask = RecognizerConfig.defaultSpaceSwitchModifier,
         appSwitchModifier: ModifierKeyMask = RecognizerConfig.defaultAppSwitchModifier,
         scrollBypassModifier: ModifierKeyMask = RecognizerConfig.defaultScrollBypassModifier,
@@ -130,9 +131,8 @@ public struct RecognizerConfig: Equatable, Sendable {
         self.wheelCooldownSeconds = Self.normalizedCooldown(wheelCooldownSeconds)
         self.swipeThresholdPt = Self.normalizedThreshold(swipeThresholdPt)
         self.consumeScrollEvent = consumeScrollEvent
-        self.bypassWithOptionKey = bypassWithOptionKey
         self.enableSpaceSwitching = enableSpaceSwitching
-        self.optionScrollSwitchesApps = optionScrollSwitchesApps
+        self.enableAppSwitching = enableAppSwitching
         self.spaceSwitchModifier = spaceSwitchModifier
         self.appSwitchModifier = appSwitchModifier
         self.scrollBypassModifier = scrollBypassModifier
@@ -153,20 +153,20 @@ public struct RecognizerConfig: Equatable, Sendable {
     }
 }
 
-/// 持久化设置与线程安全快照容器
+/// 持久化设置与线程安全快照容器（主线程拥有写权限，后台监听线程通过 `configSnapshot()` 无阻塞读取）
+@MainActor
 public final class TopSwitchSettings: ObservableObject {
     private enum Keys {
         static let isEnabled = "topswitch.isEnabled"
         static let legacyInvertWheelDirection = "topswitch.invertWheelDirection"
         static let legacyInvertSwipeDirection = "topswitch.invertSwipeDirection"
+        static let legacyBypassWithOptionKey = "topswitch.bypassWithOptionKey"
 
-        // 桌面切换方向反转
         static let invertWheelVertical = "topswitch.invertWheelVertical"
         static let invertWheelHorizontal = "topswitch.invertWheelHorizontal"
         static let invertSwipeVertical = "topswitch.invertSwipeVertical"
         static let invertSwipeHorizontal = "topswitch.invertSwipeHorizontal"
 
-        // 应用切换方向反转
         static let invertAppSwitchWheelVertical = "topswitch.invertAppSwitchWheelVertical"
         static let invertAppSwitchWheelHorizontal = "topswitch.invertAppSwitchWheelHorizontal"
         static let invertAppSwitchSwipeVertical = "topswitch.invertAppSwitchSwipeVertical"
@@ -175,15 +175,14 @@ public final class TopSwitchSettings: ObservableObject {
         static let wheelCooldownSeconds = "topswitch.wheelCooldownSeconds"
         static let swipeThresholdPt = "topswitch.swipeThresholdPt"
         static let consumeScrollEvent = "topswitch.consumeScrollEvent"
-        static let bypassWithOptionKey = "topswitch.bypassWithOptionKey"
         static let hideStatusBarIcon = "topswitch.hideStatusBarIcon"
         static let showInDock = "topswitch.showInDock"
         static let appLanguage = "topswitch.appLanguage"
         static let enableSettingsHotKey = "topswitch.enableSettingsHotKey"
         static let enableSpaceSwitching = "topswitch.enableSpaceSwitching"
-        static let optionScrollSwitchesApps = "topswitch.optionScrollSwitchesApps"
+        // 保留既有持久化键名以确保跨版本偏好 100% 向后兼容
+        static let enableAppSwitching = "topswitch.optionScrollSwitchesApps"
 
-        // 自定义快捷键与修饰键
         static let spaceSwitchModifierRaw = "topswitch.spaceSwitchModifierRaw"
         static let appSwitchModifierRaw = "topswitch.appSwitchModifierRaw"
         static let scrollBypassModifierRaw = "topswitch.scrollBypassModifierRaw"
@@ -192,91 +191,133 @@ public final class TopSwitchSettings: ObservableObject {
         static let settingsHotKeyModifiersRaw = "topswitch.settingsHotKeyModifiersRaw"
     }
 
+    private typealias BoolDescriptor = (
+        key: String,
+        settings: ReferenceWritableKeyPath<TopSwitchSettings, Bool>,
+        config: WritableKeyPath<RecognizerConfig, Bool>
+    )
+    private typealias ModifierDescriptor = (
+        key: String,
+        settings: ReferenceWritableKeyPath<TopSwitchSettings, ModifierKeyMask>,
+        config: WritableKeyPath<RecognizerConfig, ModifierKeyMask>
+    )
+
+    private static let configBoolBindings: [BoolDescriptor] = [
+        (Keys.invertWheelVertical, \.invertWheelVertical, \.invertWheelVertical),
+        (Keys.invertWheelHorizontal, \.invertWheelHorizontal, \.invertWheelHorizontal),
+        (Keys.invertSwipeVertical, \.invertSwipeVertical, \.invertSwipeVertical),
+        (Keys.invertSwipeHorizontal, \.invertSwipeHorizontal, \.invertSwipeHorizontal),
+        (Keys.invertAppSwitchWheelVertical, \.invertAppSwitchWheelVertical, \.invertAppSwitchWheelVertical),
+        (Keys.invertAppSwitchWheelHorizontal, \.invertAppSwitchWheelHorizontal, \.invertAppSwitchWheelHorizontal),
+        (Keys.invertAppSwitchSwipeVertical, \.invertAppSwitchSwipeVertical, \.invertAppSwitchSwipeVertical),
+        (Keys.invertAppSwitchSwipeHorizontal, \.invertAppSwitchSwipeHorizontal, \.invertAppSwitchSwipeHorizontal),
+        (Keys.consumeScrollEvent, \.consumeScrollEvent, \.consumeScrollEvent)
+    ]
+
+    private static let configModifierBindings: [ModifierDescriptor] = [
+        (Keys.spaceSwitchModifierRaw, \.spaceSwitchModifier, \.spaceSwitchModifier),
+        (Keys.appSwitchModifierRaw, \.appSwitchModifier, \.appSwitchModifier),
+        (Keys.scrollBypassModifierRaw, \.scrollBypassModifier, \.scrollBypassModifier)
+    ]
+
     private let defaults: UserDefaults
-    private let syncsGlobalLanguage: Bool
-    private var snapshotLock = os_unfair_lock_s()
-    private var cachedConfig: RecognizerConfig
+    private let snapshotLock: OSAllocatedUnfairLock<RecognizerConfig>
     private var defersSnapshot = false
     private var forcesPersistence = false
 
+    /// 是否启用 TopSwitch 总开关
     @Published public var isEnabled: Bool {
         willSet {
             guard newValue != isEnabled else { return }
             // Combine 会在属性写入前同步通知订阅者，启动监听时必须能读取到新的开关值。
-            os_unfair_lock_lock(&snapshotLock)
-            cachedConfig.isEnabled = newValue
-            os_unfair_lock_unlock(&snapshotLock)
+            snapshotLock.withLock { $0.isEnabled = newValue }
         }
         didSet {
-            guard forcesPersistence || isEnabled != oldValue else { return }
-            defaults.set(isEnabled, forKey: Keys.isEnabled)
+            persist(isEnabled, oldValue: oldValue, key: Keys.isEnabled, syncsConfig: false)
         }
     }
 
+    /// 鼠标垂直滚轮切桌面方向反转
     @Published public var invertWheelVertical: Bool {
         didSet {
-            guard forcesPersistence || invertWheelVertical != oldValue else { return }
-            defaults.set(invertWheelVertical, forKey: Keys.invertWheelVertical)
-            syncSnapshot()
+            persistDesktopDirection(
+                invertWheelVertical,
+                oldValue: oldValue,
+                key: Keys.invertWheelVertical,
+                pairedAppKey: Keys.invertAppSwitchWheelVertical,
+                pairedAppValue: invertAppSwitchWheelVertical
+            )
         }
     }
 
+    /// 鼠标水平滚轮切桌面方向反转
     @Published public var invertWheelHorizontal: Bool {
         didSet {
-            guard forcesPersistence || invertWheelHorizontal != oldValue else { return }
-            defaults.set(invertWheelHorizontal, forKey: Keys.invertWheelHorizontal)
-            syncSnapshot()
+            persistDesktopDirection(
+                invertWheelHorizontal,
+                oldValue: oldValue,
+                key: Keys.invertWheelHorizontal,
+                pairedAppKey: Keys.invertAppSwitchWheelHorizontal,
+                pairedAppValue: invertAppSwitchWheelHorizontal
+            )
         }
     }
 
+    /// 触控板垂直滑动切桌面方向反转
     @Published public var invertSwipeVertical: Bool {
         didSet {
-            guard forcesPersistence || invertSwipeVertical != oldValue else { return }
-            defaults.set(invertSwipeVertical, forKey: Keys.invertSwipeVertical)
-            syncSnapshot()
+            persistDesktopDirection(
+                invertSwipeVertical,
+                oldValue: oldValue,
+                key: Keys.invertSwipeVertical,
+                pairedAppKey: Keys.invertAppSwitchSwipeVertical,
+                pairedAppValue: invertAppSwitchSwipeVertical
+            )
         }
     }
 
+    /// 触控板水平滑动切桌面方向反转
     @Published public var invertSwipeHorizontal: Bool {
         didSet {
-            guard forcesPersistence || invertSwipeHorizontal != oldValue else { return }
-            defaults.set(invertSwipeHorizontal, forKey: Keys.invertSwipeHorizontal)
-            syncSnapshot()
+            persistDesktopDirection(
+                invertSwipeHorizontal,
+                oldValue: oldValue,
+                key: Keys.invertSwipeHorizontal,
+                pairedAppKey: Keys.invertAppSwitchSwipeHorizontal,
+                pairedAppValue: invertAppSwitchSwipeHorizontal
+            )
         }
     }
 
+    /// 鼠标垂直滚轮切应用方向反转
     @Published public var invertAppSwitchWheelVertical: Bool {
         didSet {
-            guard forcesPersistence || invertAppSwitchWheelVertical != oldValue else { return }
-            defaults.set(invertAppSwitchWheelVertical, forKey: Keys.invertAppSwitchWheelVertical)
-            syncSnapshot()
+            persist(invertAppSwitchWheelVertical, oldValue: oldValue, key: Keys.invertAppSwitchWheelVertical)
         }
     }
 
+    /// 鼠标水平滚轮切应用方向反转
     @Published public var invertAppSwitchWheelHorizontal: Bool {
         didSet {
-            guard forcesPersistence || invertAppSwitchWheelHorizontal != oldValue else { return }
-            defaults.set(invertAppSwitchWheelHorizontal, forKey: Keys.invertAppSwitchWheelHorizontal)
-            syncSnapshot()
+            persist(invertAppSwitchWheelHorizontal, oldValue: oldValue, key: Keys.invertAppSwitchWheelHorizontal)
         }
     }
 
+    /// 触控板垂直滑动切应用方向反转
     @Published public var invertAppSwitchSwipeVertical: Bool {
         didSet {
-            guard forcesPersistence || invertAppSwitchSwipeVertical != oldValue else { return }
-            defaults.set(invertAppSwitchSwipeVertical, forKey: Keys.invertAppSwitchSwipeVertical)
-            syncSnapshot()
+            persist(invertAppSwitchSwipeVertical, oldValue: oldValue, key: Keys.invertAppSwitchSwipeVertical)
         }
     }
 
+    /// 触控板水平滑动切应用方向反转
     @Published public var invertAppSwitchSwipeHorizontal: Bool {
         didSet {
-            guard forcesPersistence || invertAppSwitchSwipeHorizontal != oldValue else { return }
-            defaults.set(invertAppSwitchSwipeHorizontal, forKey: Keys.invertAppSwitchSwipeHorizontal)
-            syncSnapshot()
+            persist(invertAppSwitchSwipeHorizontal, oldValue: oldValue, key: Keys.invertAppSwitchSwipeHorizontal)
         }
     }
 
+    /// 鼠标滚轮切桌面冷却间隔（秒）
     @Published public var wheelCooldownSeconds: TimeInterval {
         didSet {
             let clamped = RecognizerConfig.normalizedCooldown(wheelCooldownSeconds)
@@ -284,12 +325,11 @@ public final class TopSwitchSettings: ObservableObject {
                 wheelCooldownSeconds = clamped
                 return
             }
-            guard forcesPersistence || wheelCooldownSeconds != oldValue else { return }
-            defaults.set(wheelCooldownSeconds, forKey: Keys.wheelCooldownSeconds)
-            syncSnapshot()
+            persist(wheelCooldownSeconds, oldValue: oldValue, key: Keys.wheelCooldownSeconds)
         }
     }
 
+    /// 触控板滑动触发距离阈值（pt）
     @Published public var swipeThresholdPt: Double {
         didSet {
             let clamped = RecognizerConfig.normalizedThreshold(swipeThresholdPt)
@@ -297,92 +337,77 @@ public final class TopSwitchSettings: ObservableObject {
                 swipeThresholdPt = clamped
                 return
             }
-            guard forcesPersistence || swipeThresholdPt != oldValue else { return }
-            defaults.set(swipeThresholdPt, forKey: Keys.swipeThresholdPt)
-            syncSnapshot()
+            persist(swipeThresholdPt, oldValue: oldValue, key: Keys.swipeThresholdPt)
         }
     }
 
+    /// 切桌面时是否拦截原始滚动事件
     @Published public var consumeScrollEvent: Bool {
         didSet {
-            guard forcesPersistence || consumeScrollEvent != oldValue else { return }
-            defaults.set(consumeScrollEvent, forKey: Keys.consumeScrollEvent)
-            syncSnapshot()
+            persist(consumeScrollEvent, oldValue: oldValue, key: Keys.consumeScrollEvent)
         }
     }
 
-    @Published public var bypassWithOptionKey: Bool {
-        didSet {
-            guard forcesPersistence || bypassWithOptionKey != oldValue else { return }
-            defaults.set(bypassWithOptionKey, forKey: Keys.bypassWithOptionKey)
-            syncSnapshot()
-        }
-    }
-
+    /// 是否隐藏菜单栏状态图标
     @Published public var hideStatusBarIcon: Bool {
         didSet {
-            guard forcesPersistence || hideStatusBarIcon != oldValue else { return }
-            defaults.set(hideStatusBarIcon, forKey: Keys.hideStatusBarIcon)
+            persist(hideStatusBarIcon, oldValue: oldValue, key: Keys.hideStatusBarIcon, syncsConfig: false)
         }
     }
 
+    /// 是否在程序坞显示图标
     @Published public var showInDock: Bool {
         didSet {
-            guard forcesPersistence || showInDock != oldValue else { return }
-            defaults.set(showInDock, forKey: Keys.showInDock)
+            persist(showInDock, oldValue: oldValue, key: Keys.showInDock, syncsConfig: false)
         }
     }
 
+    /// 界面语言设置（`"system"` 或规范化 BCP-47 语言代码）
     @Published public var appLanguage: String {
-        willSet {
-            if syncsGlobalLanguage {
-                let normalized = L10n.normalizedAppLanguageSetting(newValue)
-                L10n.preferredLanguageOverride = (normalized == L10n.systemLanguageOption) ? nil : normalized
-            }
-        }
         didSet {
             let normalized = L10n.normalizedAppLanguageSetting(appLanguage)
             if normalized != appLanguage {
                 appLanguage = normalized
                 return
             }
-            guard forcesPersistence || appLanguage != oldValue else { return }
-            defaults.set(appLanguage, forKey: Keys.appLanguage)
-            if syncsGlobalLanguage {
-                L10n.preferredLanguageOverride = (appLanguage == L10n.systemLanguageOption) ? nil : appLanguage
-            }
+            persist(appLanguage, oldValue: oldValue, key: Keys.appLanguage, syncsConfig: false)
         }
     }
 
+    /// 是否启用全局打开设置快捷键
     @Published public var enableSettingsHotKey: Bool {
         didSet {
-            guard forcesPersistence || enableSettingsHotKey != oldValue else { return }
-            defaults.set(enableSettingsHotKey, forKey: Keys.enableSettingsHotKey)
+            persist(enableSettingsHotKey, oldValue: oldValue, key: Keys.enableSettingsHotKey, syncsConfig: false)
         }
     }
 
+    /// 启用桌面切换时的阻塞冲突检查结果
     public var spaceActivationConflict: ShortcutConflictResult? {
         let result = ShortcutConflictDetector.validateSpaceSwitchModifier(
-            spaceSwitchModifier, appSwitchModifier: appSwitchModifier,
-            appSwitchEnabled: optionScrollSwitchesApps, bypassModifier: scrollBypassModifier
+            spaceSwitchModifier,
+            appSwitchModifier: appSwitchModifier,
+            appSwitchEnabled: enableAppSwitching,
+            bypassModifier: scrollBypassModifier
         )
         return result.severity == .blocking ? result : nil
     }
 
+    /// 启用应用切换时的阻塞冲突检查结果
     public var appActivationConflict: ShortcutConflictResult? {
         let result = ShortcutConflictDetector.validateAppSwitchModifier(
-            appSwitchModifier, spaceSwitchModifier: spaceSwitchModifier,
-            spaceSwitchEnabled: enableSpaceSwitching, bypassModifier: scrollBypassModifier
+            appSwitchModifier,
+            spaceSwitchModifier: spaceSwitchModifier,
+            spaceSwitchEnabled: enableSpaceSwitching,
+            bypassModifier: scrollBypassModifier
         )
         return result.severity == .blocking ? result : nil
     }
 
+    /// 是否启用桌面切换
     @Published public var enableSpaceSwitching: Bool {
         willSet {
             if !newValue && enableSpaceSwitching {
-                os_unfair_lock_lock(&snapshotLock)
-                cachedConfig.enableSpaceSwitching = false
-                os_unfair_lock_unlock(&snapshotLock)
+                snapshotLock.withLock { $0.enableSpaceSwitching = false }
             }
         }
         didSet {
@@ -396,51 +421,49 @@ public final class TopSwitchSettings: ObservableObject {
         }
     }
 
-    @Published public var optionScrollSwitchesApps: Bool {
+    /// 是否启用应用切换
+    @Published public var enableAppSwitching: Bool {
         willSet {
-            if !newValue && optionScrollSwitchesApps {
-                os_unfair_lock_lock(&snapshotLock)
-                cachedConfig.optionScrollSwitchesApps = false
-                os_unfair_lock_unlock(&snapshotLock)
+            if !newValue && enableAppSwitching {
+                snapshotLock.withLock { $0.enableAppSwitching = false }
             }
         }
         didSet {
-            guard forcesPersistence || optionScrollSwitchesApps != oldValue else { return }
-            if !oldValue && optionScrollSwitchesApps && appActivationConflict != nil {
-                optionScrollSwitchesApps = false
+            guard forcesPersistence || enableAppSwitching != oldValue else { return }
+            if !oldValue && enableAppSwitching && appActivationConflict != nil {
+                enableAppSwitching = false
                 return
             }
-            defaults.set(optionScrollSwitchesApps, forKey: Keys.optionScrollSwitchesApps)
+            defaults.set(enableAppSwitching, forKey: Keys.enableAppSwitching)
             syncSnapshot()
         }
     }
 
+    /// 桌面切换触发修饰键
     @Published public var spaceSwitchModifier: ModifierKeyMask {
         didSet {
-            guard forcesPersistence || spaceSwitchModifier != oldValue else { return }
-            defaults.set(Int(spaceSwitchModifier.rawValue), forKey: Keys.spaceSwitchModifierRaw)
-            syncSnapshot()
+            persistModifier(spaceSwitchModifier, oldValue: oldValue, key: Keys.spaceSwitchModifierRaw)
         }
     }
 
+    /// 应用切换触发修饰键
     @Published public var appSwitchModifier: ModifierKeyMask {
         didSet {
-            guard forcesPersistence || appSwitchModifier != oldValue else { return }
-            defaults.set(Int(appSwitchModifier.rawValue), forKey: Keys.appSwitchModifierRaw)
-            syncSnapshot()
+            persistModifier(appSwitchModifier, oldValue: oldValue, key: Keys.appSwitchModifierRaw)
         }
     }
 
+    /// 临时跳过菜单栏切换的修饰键
     @Published public var scrollBypassModifier: ModifierKeyMask {
         didSet {
-            guard forcesPersistence || scrollBypassModifier != oldValue else { return }
-            defaults.set(Int(scrollBypassModifier.rawValue), forKey: Keys.scrollBypassModifierRaw)
-            syncSnapshot()
+            persistModifier(scrollBypassModifier, oldValue: oldValue, key: Keys.scrollBypassModifierRaw)
         }
     }
 
+    /// 取消应用切换的按键虚拟键码
     @Published public var appSwitchCancelKeyCode: UInt32? {
         didSet {
+            guard forcesPersistence || appSwitchCancelKeyCode != oldValue else { return }
             if let code = appSwitchCancelKeyCode {
                 defaults.set(Int(code), forKey: Keys.appSwitchCancelKeyCode)
             } else {
@@ -450,8 +473,10 @@ public final class TopSwitchSettings: ObservableObject {
         }
     }
 
+    /// 全局打开设置窗口的组合快捷键
     @Published public var settingsHotKey: KeyCombo? {
         didSet {
+            guard forcesPersistence || settingsHotKey != oldValue else { return }
             if let combo = settingsHotKey {
                 defaults.set(Int(combo.keyCode), forKey: Keys.settingsHotKeyKeyCode)
                 defaults.set(Int(combo.modifiers.rawValue), forKey: Keys.settingsHotKeyModifiersRaw)
@@ -462,89 +487,78 @@ public final class TopSwitchSettings: ObservableObject {
         }
     }
 
-    public init(userDefaults: UserDefaults = .standard, syncsGlobalLanguage: Bool? = nil) {
+    /// 从指定 `UserDefaults` 只读加载全部偏好设置（不产生磁盘写入或全局状态副作用）
+    public init(userDefaults: UserDefaults = .standard) {
         self.defaults = userDefaults
-        let shouldSyncGlobalLanguage = syncsGlobalLanguage ?? (userDefaults === UserDefaults.standard)
-        self.syncsGlobalLanguage = shouldSyncGlobalLanguage
 
         let defaultsConfig = RecognizerConfig()
-        func bool(_ key: String, default fallback: Bool) -> Bool {
-            userDefaults.object(forKey: key) as? Bool ?? fallback
-        }
-        func double(_ key: String, default fallback: Double) -> Double {
-            userDefaults.object(forKey: key) as? Double ?? fallback
-        }
-        func modifier(_ key: String, default fallback: ModifierKeyMask) -> ModifierKeyMask {
-            guard let raw = userDefaults.object(forKey: key) as? Int else { return fallback }
-            return ModifierKeyMask(rawValue: UInt32(bitPattern: Int32(truncatingIfNeeded: raw)))
-        }
-        // 仅首次读取缺失的轴时继承旧版偏好。此后单独修改桌面方向不会改变应用方向。
-        func appDirection(_ key: String, inheriting value: Bool) -> Bool {
-            if let stored = userDefaults.object(forKey: key) as? Bool { return stored }
-            userDefaults.set(value, forKey: key)
-            return value
-        }
+        let legacyWheel = Self.readBool(Keys.legacyInvertWheelDirection, from: userDefaults, default: false)
+        let legacySwipe = Self.readBool(Keys.legacyInvertSwipeDirection, from: userDefaults, default: false)
 
-        let legacyWheel = bool(Keys.legacyInvertWheelDirection, default: false)
-        let legacySwipe = bool(Keys.legacyInvertSwipeDirection, default: false)
-        let initialInvertWheelVertical = bool(Keys.invertWheelVertical, default: legacyWheel)
-        let initialInvertWheelHorizontal = bool(Keys.invertWheelHorizontal, default: legacyWheel)
-        let initialInvertSwipeVertical = bool(Keys.invertSwipeVertical, default: legacySwipe)
-        let initialInvertSwipeHorizontal = bool(Keys.invertSwipeHorizontal, default: legacySwipe)
+        let initialInvertWheelVertical = Self.readBool(
+            Keys.invertWheelVertical, from: userDefaults, default: legacyWheel
+        )
+        let initialInvertWheelHorizontal = Self.readBool(
+            Keys.invertWheelHorizontal, from: userDefaults, default: legacyWheel
+        )
+        let initialInvertSwipeVertical = Self.readBool(
+            Keys.invertSwipeVertical, from: userDefaults, default: legacySwipe
+        )
+        let initialInvertSwipeHorizontal = Self.readBool(
+            Keys.invertSwipeHorizontal, from: userDefaults, default: legacySwipe
+        )
 
-        let initialHideStatusBarIcon = bool(Keys.hideStatusBarIcon, default: false)
-        let initialShowInDock = bool(Keys.showInDock, default: false)
-        let initialAppLanguage = L10n.normalizedAppLanguageSetting(userDefaults.string(forKey: Keys.appLanguage))
-        if shouldSyncGlobalLanguage {
-            L10n.preferredLanguageOverride = (initialAppLanguage == L10n.systemLanguageOption) ? nil : initialAppLanguage
-        }
-        let initialEnableSettingsHotKey = bool(Keys.enableSettingsHotKey, default: true)
-
-        let initialCancelKeyCode: UInt32? = {
-            if let raw = userDefaults.object(forKey: Keys.appSwitchCancelKeyCode) as? Int {
-                if raw < 0 { return nil }
-                if let key = UInt16(exactly: raw), ShortcutConflictDetector.validateCancelKeyCode(UInt32(key)).severity != .blocking {
-                    return UInt32(key)
-                }
-            }
-            return defaultsConfig.appSwitchCancelKeyCode
-        }()
-
-        let initialSettingsHotKey: KeyCombo? = {
-            if let codeRaw = userDefaults.object(forKey: Keys.settingsHotKeyKeyCode) as? Int {
-                guard let key = UInt16(exactly: codeRaw) else { return nil }
-                let mods = modifier(Keys.settingsHotKeyModifiersRaw, default: [])
-                let combo = KeyCombo(keyCode: UInt32(key), modifiers: mods)
-                // 旧配置或缺失的修饰键也必须遵守录制限制，避免全局占用普通打字键。
-                let validation = ShortcutConflictDetector.validateGlobalSettingsHotKey(combo, systemHotKeys: [])
-                return validation.severity == .blocking ? nil : combo
-            }
-            return .defaultSettingsHotKey
-        }()
+        let initialCancelKeyCode = Self.readCancelKeyCode(
+            from: userDefaults, fallback: defaultsConfig.appSwitchCancelKeyCode
+        )
+        let initialSettingsHotKey = Self.readSettingsHotKey(from: userDefaults)
 
         let initialConfig = RecognizerConfig(
-            isEnabled: bool(Keys.isEnabled, default: defaultsConfig.isEnabled),
+            isEnabled: Self.readBool(Keys.isEnabled, from: userDefaults, default: defaultsConfig.isEnabled),
             invertWheelVertical: initialInvertWheelVertical,
             invertWheelHorizontal: initialInvertWheelHorizontal,
             invertSwipeVertical: initialInvertSwipeVertical,
             invertSwipeHorizontal: initialInvertSwipeHorizontal,
-            invertAppSwitchWheelVertical: appDirection(Keys.invertAppSwitchWheelVertical, inheriting: initialInvertWheelVertical),
-            invertAppSwitchWheelHorizontal: appDirection(Keys.invertAppSwitchWheelHorizontal, inheriting: initialInvertWheelHorizontal),
-            invertAppSwitchSwipeVertical: appDirection(Keys.invertAppSwitchSwipeVertical, inheriting: initialInvertSwipeVertical),
-            invertAppSwitchSwipeHorizontal: appDirection(Keys.invertAppSwitchSwipeHorizontal, inheriting: initialInvertSwipeHorizontal),
-            wheelCooldownSeconds: double(Keys.wheelCooldownSeconds, default: defaultsConfig.wheelCooldownSeconds),
-            swipeThresholdPt: double(Keys.swipeThresholdPt, default: defaultsConfig.swipeThresholdPt),
-            consumeScrollEvent: bool(Keys.consumeScrollEvent, default: defaultsConfig.consumeScrollEvent),
-            bypassWithOptionKey: bool(Keys.bypassWithOptionKey, default: defaultsConfig.bypassWithOptionKey),
-            enableSpaceSwitching: bool(Keys.enableSpaceSwitching, default: defaultsConfig.enableSpaceSwitching),
-            optionScrollSwitchesApps: bool(Keys.optionScrollSwitchesApps, default: defaultsConfig.optionScrollSwitchesApps),
-            spaceSwitchModifier: modifier(Keys.spaceSwitchModifierRaw, default: defaultsConfig.spaceSwitchModifier),
-            appSwitchModifier: modifier(Keys.appSwitchModifierRaw, default: defaultsConfig.appSwitchModifier),
-            scrollBypassModifier: modifier(Keys.scrollBypassModifierRaw, default: defaultsConfig.scrollBypassModifier),
+            invertAppSwitchWheelVertical: Self.readBool(
+                Keys.invertAppSwitchWheelVertical, from: userDefaults, default: initialInvertWheelVertical
+            ),
+            invertAppSwitchWheelHorizontal: Self.readBool(
+                Keys.invertAppSwitchWheelHorizontal, from: userDefaults, default: initialInvertWheelHorizontal
+            ),
+            invertAppSwitchSwipeVertical: Self.readBool(
+                Keys.invertAppSwitchSwipeVertical, from: userDefaults, default: initialInvertSwipeVertical
+            ),
+            invertAppSwitchSwipeHorizontal: Self.readBool(
+                Keys.invertAppSwitchSwipeHorizontal, from: userDefaults, default: initialInvertSwipeHorizontal
+            ),
+            wheelCooldownSeconds: Self.readDouble(
+                Keys.wheelCooldownSeconds, from: userDefaults, default: defaultsConfig.wheelCooldownSeconds
+            ),
+            swipeThresholdPt: Self.readDouble(
+                Keys.swipeThresholdPt, from: userDefaults, default: defaultsConfig.swipeThresholdPt
+            ),
+            consumeScrollEvent: Self.readBool(
+                Keys.consumeScrollEvent, from: userDefaults, default: defaultsConfig.consumeScrollEvent
+            ),
+            enableSpaceSwitching: Self.readBool(
+                Keys.enableSpaceSwitching, from: userDefaults, default: defaultsConfig.enableSpaceSwitching
+            ),
+            enableAppSwitching: Self.readBool(
+                Keys.enableAppSwitching, from: userDefaults, default: defaultsConfig.enableAppSwitching
+            ),
+            spaceSwitchModifier: Self.readModifier(
+                Keys.spaceSwitchModifierRaw, from: userDefaults, default: defaultsConfig.spaceSwitchModifier
+            ),
+            appSwitchModifier: Self.readModifier(
+                Keys.appSwitchModifierRaw, from: userDefaults, default: defaultsConfig.appSwitchModifier
+            ),
+            scrollBypassModifier: Self.readModifier(
+                Keys.scrollBypassModifierRaw, from: userDefaults, default: defaultsConfig.scrollBypassModifier
+            ),
             appSwitchCancelKeyCode: initialCancelKeyCode
         )
 
-        self.cachedConfig = initialConfig
+        self.snapshotLock = OSAllocatedUnfairLock(initialState: initialConfig)
         self.isEnabled = initialConfig.isEnabled
         self.invertWheelVertical = initialConfig.invertWheelVertical
         self.invertWheelHorizontal = initialConfig.invertWheelHorizontal
@@ -557,53 +571,55 @@ public final class TopSwitchSettings: ObservableObject {
         self.wheelCooldownSeconds = initialConfig.wheelCooldownSeconds
         self.swipeThresholdPt = initialConfig.swipeThresholdPt
         self.consumeScrollEvent = initialConfig.consumeScrollEvent
-        self.bypassWithOptionKey = initialConfig.bypassWithOptionKey
-        self.hideStatusBarIcon = initialHideStatusBarIcon
-        self.showInDock = initialShowInDock
-        self.appLanguage = initialAppLanguage
-        self.enableSettingsHotKey = initialEnableSettingsHotKey
+        self.hideStatusBarIcon = Self.readBool(Keys.hideStatusBarIcon, from: userDefaults, default: false)
+        self.showInDock = Self.readBool(Keys.showInDock, from: userDefaults, default: false)
+        self.appLanguage = L10n.normalizedAppLanguageSetting(userDefaults.string(forKey: Keys.appLanguage))
+        self.enableSettingsHotKey = Self.readBool(Keys.enableSettingsHotKey, from: userDefaults, default: true)
         self.enableSpaceSwitching = initialConfig.enableSpaceSwitching
-        self.optionScrollSwitchesApps = initialConfig.optionScrollSwitchesApps
+        self.enableAppSwitching = initialConfig.enableAppSwitching
         self.spaceSwitchModifier = initialConfig.spaceSwitchModifier
         self.appSwitchModifier = initialConfig.appSwitchModifier
         self.scrollBypassModifier = initialConfig.scrollBypassModifier
-        // 可选属性已有隐式 nil 初值。直接初始化包装器，避免读取异常旧键位时触发 didSet 覆盖磁盘记录。
+        // 直接初始化包装器，避免读取异常旧键位时触发 didSet 覆盖磁盘记录。
         self._appSwitchCancelKeyCode = Published(initialValue: initialConfig.appSwitchCancelKeyCode)
         self._settingsHotKey = Published(initialValue: initialSettingsHotKey)
     }
 
-    /// 线程安全获取当前配置快照（os_unfair_lock，零 ObjC 分发）
-    public func configSnapshot() -> RecognizerConfig {
-        os_unfair_lock_lock(&snapshotLock)
-        let snapshot = cachedConfig
-        os_unfair_lock_unlock(&snapshotLock)
-        return snapshot
+    /// 显式将当前 `appLanguage` 偏好同步到全局 `L10n.preferredLanguageOverride`
+    public func applyLanguagePreference() {
+        Self.applyLanguagePreference(appLanguage)
     }
 
+    /// 将指定语言代码同步到全局 `L10n.preferredLanguageOverride`
+    public static func applyLanguagePreference(_ language: String) {
+        let normalized = L10n.normalizedAppLanguageSetting(language)
+        L10n.preferredLanguageOverride = (normalized == L10n.systemLanguageOption) ? nil : normalized
+    }
+
+    /// 线程安全获取当前配置快照（`OSAllocatedUnfairLock`，零 ObjC 分发）
+    public nonisolated func configSnapshot() -> RecognizerConfig {
+        snapshotLock.withLock { $0 }
+    }
+
+    /// 将全部偏好、方向与快捷键恢复为出厂默认值
     public func resetToDefaults() {
         let defaultsConfig = RecognizerConfig()
         let wasForced = forcesPersistence
         forcesPersistence = true
         defer { forcesPersistence = wasForced }
         batchSnapshotUpdate {
-            invertWheelVertical = defaultsConfig.invertWheelVertical
-            invertWheelHorizontal = defaultsConfig.invertWheelHorizontal
-            invertSwipeVertical = defaultsConfig.invertSwipeVertical
-            invertSwipeHorizontal = defaultsConfig.invertSwipeHorizontal
-            invertAppSwitchWheelVertical = defaultsConfig.invertAppSwitchWheelVertical
-            invertAppSwitchWheelHorizontal = defaultsConfig.invertAppSwitchWheelHorizontal
-            invertAppSwitchSwipeVertical = defaultsConfig.invertAppSwitchSwipeVertical
-            invertAppSwitchSwipeHorizontal = defaultsConfig.invertAppSwitchSwipeHorizontal
+            for binding in Self.configBoolBindings {
+                self[keyPath: binding.settings] = defaultsConfig[keyPath: binding.config]
+            }
             wheelCooldownSeconds = defaultsConfig.wheelCooldownSeconds
             swipeThresholdPt = defaultsConfig.swipeThresholdPt
-            consumeScrollEvent = defaultsConfig.consumeScrollEvent
-            bypassWithOptionKey = defaultsConfig.bypassWithOptionKey
             resetShortcutsToDefaults()
             enableSpaceSwitching = defaultsConfig.enableSpaceSwitching
-            optionScrollSwitchesApps = defaultsConfig.optionScrollSwitchesApps
+            enableAppSwitching = defaultsConfig.enableAppSwitching
         }
         defaults.removeObject(forKey: Keys.legacyInvertWheelDirection)
         defaults.removeObject(forKey: Keys.legacyInvertSwipeDirection)
+        defaults.removeObject(forKey: Keys.legacyBypassWithOptionKey)
         hideStatusBarIcon = false
         showInDock = false
         appLanguage = L10n.systemLanguageOption
@@ -612,13 +628,14 @@ public final class TopSwitchSettings: ObservableObject {
 
     /// 仅重置所有快捷键与修饰键配置
     public func resetShortcutsToDefaults() {
+        let defaultsConfig = RecognizerConfig()
         let wasForced = forcesPersistence
         forcesPersistence = true
         defer { forcesPersistence = wasForced }
         batchSnapshotUpdate {
-            spaceSwitchModifier = RecognizerConfig.defaultSpaceSwitchModifier
-            appSwitchModifier = RecognizerConfig.defaultAppSwitchModifier
-            scrollBypassModifier = RecognizerConfig.defaultScrollBypassModifier
+            for binding in Self.configModifierBindings {
+                self[keyPath: binding.settings] = defaultsConfig[keyPath: binding.config]
+            }
             appSwitchCancelKeyCode = RecognizerConfig.defaultAppSwitchCancelKeyCode
             settingsHotKey = .defaultSettingsHotKey
             enableSettingsHotKey = true
@@ -633,6 +650,43 @@ public final class TopSwitchSettings: ObservableObject {
         }
     }
 
+    // MARK: - Private Helpers
+
+    private func persist<T: Equatable>(
+        _ newValue: T,
+        oldValue: T,
+        key: String,
+        syncsConfig: Bool = true
+    ) {
+        guard forcesPersistence || newValue != oldValue else { return }
+        defaults.set(newValue, forKey: key)
+        if syncsConfig {
+            syncSnapshot()
+        }
+    }
+
+    private func persistDesktopDirection(
+        _ newValue: Bool,
+        oldValue: Bool,
+        key: String,
+        pairedAppKey: String,
+        pairedAppValue: Bool
+    ) {
+        guard forcesPersistence || newValue != oldValue else { return }
+        // 若旧版升级后尚未持久化对应应用轴，先锁定已继承值，确保修改桌面方向不回溯改变应用方向。
+        if !forcesPersistence && defaults.object(forKey: pairedAppKey) == nil {
+            defaults.set(pairedAppValue, forKey: pairedAppKey)
+        }
+        defaults.set(newValue, forKey: key)
+        syncSnapshot()
+    }
+
+    private func persistModifier(_ newValue: ModifierKeyMask, oldValue: ModifierKeyMask, key: String) {
+        guard forcesPersistence || newValue != oldValue else { return }
+        defaults.set(Int(newValue.rawValue), forKey: key)
+        syncSnapshot()
+    }
+
     private func batchSnapshotUpdate(_ updates: () -> Void) {
         let wasDeferred = defersSnapshot
         defersSnapshot = true
@@ -645,29 +699,63 @@ public final class TopSwitchSettings: ObservableObject {
 
     private func syncSnapshot() {
         guard !defersSnapshot else { return }
-        let next = RecognizerConfig(
+        var next = RecognizerConfig(
             isEnabled: isEnabled,
-            invertWheelVertical: invertWheelVertical,
-            invertWheelHorizontal: invertWheelHorizontal,
-            invertSwipeVertical: invertSwipeVertical,
-            invertSwipeHorizontal: invertSwipeHorizontal,
-            invertAppSwitchWheelVertical: invertAppSwitchWheelVertical,
-            invertAppSwitchWheelHorizontal: invertAppSwitchWheelHorizontal,
-            invertAppSwitchSwipeVertical: invertAppSwitchSwipeVertical,
-            invertAppSwitchSwipeHorizontal: invertAppSwitchSwipeHorizontal,
             wheelCooldownSeconds: wheelCooldownSeconds,
             swipeThresholdPt: swipeThresholdPt,
-            consumeScrollEvent: consumeScrollEvent,
-            bypassWithOptionKey: bypassWithOptionKey,
             enableSpaceSwitching: enableSpaceSwitching,
-            optionScrollSwitchesApps: optionScrollSwitchesApps,
-            spaceSwitchModifier: spaceSwitchModifier,
-            appSwitchModifier: appSwitchModifier,
-            scrollBypassModifier: scrollBypassModifier,
+            enableAppSwitching: enableAppSwitching,
             appSwitchCancelKeyCode: appSwitchCancelKeyCode
         )
-        os_unfair_lock_lock(&snapshotLock)
-        cachedConfig = next
-        os_unfair_lock_unlock(&snapshotLock)
+        for binding in Self.configBoolBindings {
+            next[keyPath: binding.config] = self[keyPath: binding.settings]
+        }
+        for binding in Self.configModifierBindings {
+            next[keyPath: binding.config] = self[keyPath: binding.settings]
+        }
+        let snapshot = next
+        snapshotLock.withLock { $0 = snapshot }
+    }
+
+    private static func readBool(_ key: String, from defaults: UserDefaults, default fallback: Bool) -> Bool {
+        defaults.object(forKey: key) as? Bool ?? fallback
+    }
+
+    private static func readDouble(_ key: String, from defaults: UserDefaults, default fallback: Double) -> Double {
+        defaults.object(forKey: key) as? Double ?? fallback
+    }
+
+    private static func readModifier(
+        _ key: String,
+        from defaults: UserDefaults,
+        default fallback: ModifierKeyMask
+    ) -> ModifierKeyMask {
+        guard let raw = defaults.object(forKey: key) as? Int else { return fallback }
+        return ModifierKeyMask(rawValue: UInt32(bitPattern: Int32(truncatingIfNeeded: raw)))
+    }
+
+    private static func readCancelKeyCode(from defaults: UserDefaults, fallback: UInt32?) -> UInt32? {
+        guard let raw = defaults.object(forKey: Keys.appSwitchCancelKeyCode) as? Int else {
+            return fallback
+        }
+        if raw < 0 { return nil }
+        if let key = UInt16(exactly: raw),
+            ShortcutConflictDetector.validateCancelKeyCode(UInt32(key)).severity != .blocking
+        {
+            return UInt32(key)
+        }
+        return fallback
+    }
+
+    private static func readSettingsHotKey(from defaults: UserDefaults) -> KeyCombo? {
+        guard let codeRaw = defaults.object(forKey: Keys.settingsHotKeyKeyCode) as? Int else {
+            return .defaultSettingsHotKey
+        }
+        guard let key = UInt16(exactly: codeRaw) else { return nil }
+        let mods = readModifier(Keys.settingsHotKeyModifiersRaw, from: defaults, default: [])
+        let combo = KeyCombo(keyCode: UInt32(key), modifiers: mods)
+        // 旧配置或缺失的修饰键也必须遵守录制限制，避免全局占用普通打字键。
+        let validation = ShortcutConflictDetector.validateGlobalSettingsHotKey(combo, systemHotKeys: [])
+        return validation.severity == .blocking ? nil : combo
     }
 }

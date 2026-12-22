@@ -3,19 +3,26 @@ import Foundation
 
 /// 修饰键组合位掩码（支持单修饰键或组合修饰键，纯值类型，线程安全）
 public struct ModifierKeyMask: OptionSet, Equatable, Hashable, Codable, Sendable {
+    /// 原始位掩码值
     public let rawValue: UInt32
 
+    /// 初始化修饰键掩码并过滤不支持的高位
     public init(rawValue: UInt32) {
         self.rawValue = rawValue & Self.supportedRawMask
     }
 
+    /// Control 修饰键
     public static let control = ModifierKeyMask(rawValue: 1 << 0)
+    /// Option 修饰键
     public static let option = ModifierKeyMask(rawValue: 1 << 1)
+    /// Shift 修饰键
     public static let shift = ModifierKeyMask(rawValue: 1 << 2)
+    /// Command 修饰键
     public static let command = ModifierKeyMask(rawValue: 1 << 3)
 
     private static let supportedRawMask: UInt32 = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3)
 
+    /// 对应的 Quartz `CGEventFlags`
     public var cgEventFlags: CGEventFlags {
         var flags: CGEventFlags = []
         if contains(.control) { flags.insert(.maskControl) }
@@ -25,16 +32,17 @@ public struct ModifierKeyMask: OptionSet, Equatable, Hashable, Codable, Sendable
         return flags
     }
 
-    /// Carbon `RegisterEventHotKey` 所需的修饰键掩码（controlKey=4096, optionKey=2048, shiftKey=512, cmdKey=256）
+    /// Carbon `RegisterEventHotKey` 所需的修饰键掩码
     public var carbonModifiers: UInt32 {
         var value: UInt32 = 0
-        if contains(.control) { value |= 4096 } // controlKey
-        if contains(.option) { value |= 2048 }  // optionKey
-        if contains(.shift) { value |= 512 }    // shiftKey
-        if contains(.command) { value |= 256 }  // cmdKey
+        if contains(.control) { value |= CarbonModifierMask.control }
+        if contains(.option) { value |= CarbonModifierMask.option }
+        if contains(.shift) { value |= CarbonModifierMask.shift }
+        if contains(.command) { value |= CarbonModifierMask.command }
         return value
     }
 
+    /// 从 Quartz `CGEventFlags` 提取受支持的修饰键掩码
     public static func from(cgEventFlags flags: CGEventFlags) -> ModifierKeyMask {
         var mask: ModifierKeyMask = []
         if flags.contains(.maskControl) { mask.insert(.control) }
@@ -42,12 +50,6 @@ public struct ModifierKeyMask: OptionSet, Equatable, Hashable, Codable, Sendable
         if flags.contains(.maskShift) { mask.insert(.shift) }
         if flags.contains(.maskCommand) { mask.insert(.command) }
         return mask
-    }
-
-    /// 检查给定 CGEventFlags 是否同时按住了本掩码中的所有修饰键（不含多余其他核心修饰键）
-    public func matchesExactly(_ flags: CGEventFlags) -> Bool {
-        guard !isEmpty else { return false }
-        return Self.from(cgEventFlags: flags) == self
     }
 
     /// 检查给定 CGEventFlags 是否至少按住了本掩码中的所有修饰键
@@ -86,23 +88,27 @@ public struct ModifierKeyMask: OptionSet, Equatable, Hashable, Codable, Sendable
     public func isPhysicallyHeld() -> Bool {
         guard !isEmpty else { return false }
         if contains(.control) {
-            let held = CGEventSource.keyState(.hidSystemState, key: 0x3B)
-                || CGEventSource.keyState(.hidSystemState, key: 0x3E)
+            let held =
+                CGEventSource.keyState(.hidSystemState, key: CGKeyCode(VirtualKeyCode.leftControl))
+                || CGEventSource.keyState(.hidSystemState, key: CGKeyCode(VirtualKeyCode.rightControl))
             if !held { return false }
         }
         if contains(.option) {
-            let held = CGEventSource.keyState(.hidSystemState, key: 0x3A)
-                || CGEventSource.keyState(.hidSystemState, key: 0x3D)
+            let held =
+                CGEventSource.keyState(.hidSystemState, key: CGKeyCode(VirtualKeyCode.leftOption))
+                || CGEventSource.keyState(.hidSystemState, key: CGKeyCode(VirtualKeyCode.rightOption))
             if !held { return false }
         }
         if contains(.shift) {
-            let held = CGEventSource.keyState(.hidSystemState, key: 0x38)
-                || CGEventSource.keyState(.hidSystemState, key: 0x3C)
+            let held =
+                CGEventSource.keyState(.hidSystemState, key: CGKeyCode(VirtualKeyCode.leftShift))
+                || CGEventSource.keyState(.hidSystemState, key: CGKeyCode(VirtualKeyCode.rightShift))
             if !held { return false }
         }
         if contains(.command) {
-            let held = CGEventSource.keyState(.hidSystemState, key: 0x37)
-                || CGEventSource.keyState(.hidSystemState, key: 0x36)
+            let held =
+                CGEventSource.keyState(.hidSystemState, key: CGKeyCode(VirtualKeyCode.leftCommand))
+                || CGEventSource.keyState(.hidSystemState, key: CGKeyCode(VirtualKeyCode.rightCommand))
             if !held { return false }
         }
         return true
@@ -111,9 +117,12 @@ public struct ModifierKeyMask: OptionSet, Equatable, Hashable, Codable, Sendable
 
 /// 组合快捷键定义（主键 Virtual KeyCode + 修饰键掩码）
 public struct KeyCombo: Equatable, Hashable, Codable, Sendable {
+    /// 主键 ANSI 虚拟键码
     public let keyCode: UInt32
+    /// 修饰键位掩码
     public let modifiers: ModifierKeyMask
 
+    /// 初始化组合快捷键
     public init(keyCode: UInt32, modifiers: ModifierKeyMask) {
         self.keyCode = keyCode
         self.modifiers = modifiers
@@ -121,7 +130,7 @@ public struct KeyCombo: Equatable, Hashable, Codable, Sendable {
 
     /// 默认全局打开设置窗口快捷键：⌃⌥⌘,
     public static let defaultSettingsHotKey = KeyCombo(
-        keyCode: 43, // kVK_ANSI_Comma
+        keyCode: VirtualKeyCode.ansiComma,
         modifiers: [.control, .option, .command]
     )
 
@@ -144,13 +153,13 @@ public enum KeyCodeFormatter {
         118: "F4", 120: "F2", 122: "F1"
     ]
 
-    private static let table: [UInt32: String] = [
+    private static let staticSymbolTable: [UInt32: String] = [
         0: "A", 1: "S", 2: "D", 3: "F", 4: "H", 5: "G", 6: "Z", 7: "X", 8: "C", 9: "V",
         11: "B", 12: "Q", 13: "W", 14: "E", 15: "R", 16: "Y", 17: "T",
         18: "1", 19: "2", 20: "3", 21: "4", 22: "6", 23: "5", 24: "=", 25: "9",
         26: "7", 27: "-", 28: "8", 29: "0", 30: "]", 31: "O", 32: "U", 33: "[",
         34: "I", 35: "P", 36: "↩", 37: "L", 38: "J", 39: "'", 40: "K", 41: ";",
-        42: "\\", 43: ",", 44: "/", 45: "N", 46: "M", 47: ".", 48: "⇥", 49: "Space",
+        42: "\\", 43: ",", 44: "/", 45: "N", 46: "M", 47: ".", 48: "⇥",
         50: "`", 51: "⌫", 53: "Esc",
         65: ".", 67: "*", 69: "+", 71: "⌧", 75: "/", 76: "⌤", 78: "-", 81: "=",
         82: "0", 83: "1", 84: "2", 85: "3", 86: "4", 87: "5", 88: "6", 89: "7", 91: "8", 92: "9",
@@ -158,23 +167,34 @@ public enum KeyCodeFormatter {
         123: "←", 124: "→", 125: "↓", 126: "↑"
     ].merging(functionKeyTable) { _, fn in fn }
 
+    /// 纯修饰键对应的虚拟键码集合
     public static let modifierOnlyKeyCodes: Set<UInt32> = [
-        0x36, 0x37, // Right/Left Command
-        0x38, 0x3C, // Left/Right Shift
-        0x39,       // Caps Lock
-        0x3A, 0x3D, // Left/Right Option
-        0x3B, 0x3E, // Left/Right Control
-        0x3F        // Fn
+        VirtualKeyCode.rightCommand,
+        VirtualKeyCode.leftCommand,
+        VirtualKeyCode.leftShift,
+        VirtualKeyCode.rightShift,
+        VirtualKeyCode.capsLock,
+        VirtualKeyCode.leftOption,
+        VirtualKeyCode.rightOption,
+        VirtualKeyCode.leftControl,
+        VirtualKeyCode.rightControl,
+        VirtualKeyCode.function
     ]
 
+    /// 判断给定虚拟键码是否为纯修饰键
     public static func isModifierKey(_ keyCode: UInt32) -> Bool {
         modifierOnlyKeyCodes.contains(keyCode)
     }
 
+    /// 返回虚拟键码对应的本地化可读符号
     public static func displaySymbol(for keyCode: UInt32) -> String {
-        table[keyCode] ?? "Key \(keyCode)"
+        if keyCode == VirtualKeyCode.space {
+            return L10n.string("key.space")
+        }
+        return staticSymbolTable[keyCode] ?? L10n.format("key.unknown", Int(keyCode))
     }
 
+    /// 判断给定虚拟键码是否为功能键（F1–F15）
     public static func isFunctionKey(_ keyCode: UInt32) -> Bool {
         functionKeyTable[keyCode] != nil
     }
@@ -182,29 +202,39 @@ public enum KeyCodeFormatter {
 
 /// 快捷键冲突检测结果级别
 public enum ShortcutConflictSeverity: Equatable, Sendable {
+    /// 无冲突
     case none
+    /// 仅提示警告，仍允许保存
     case warning
+    /// 阻塞冲突，禁止保存或需要修正
     case blocking
 }
 
 /// 快捷键冲突检测结果
 public struct ShortcutConflictResult: Equatable, Sendable {
+    /// 冲突严重级别
     public let severity: ShortcutConflictSeverity
+    /// 可展示给用户的冲突说明文案
     public let message: String?
 
+    /// 初始化冲突检测结果
     public init(severity: ShortcutConflictSeverity, message: String? = nil) {
         self.severity = severity
         self.message = message
     }
 
+    /// 无冲突结果常量
     public static let ok = ShortcutConflictResult(severity: .none, message: nil)
 }
 
 /// 外部系统快捷键描述（用于冲突检测与单元测试注入）
 public struct SystemHotKeyEntry: Equatable, Sendable {
+    /// 系统热键名称
     public let name: String
+    /// 系统热键组合
     public let combo: KeyCombo
 
+    /// 初始化外部系统快捷键描述
     public init(name: String, combo: KeyCombo) {
         self.name = name
         self.combo = combo
@@ -231,40 +261,40 @@ package struct TriggerConflictStatus: Equatable, Sendable {
 public enum ShortcutConflictDetector {
     /// 常见 macOS 系统级核心保留快捷键（静态映射至本地化 Key，仅命中冲突时才解析文案）
     private static let reservedSystemComboKeys: [KeyCombo: String] = [
-        KeyCombo(keyCode: 48, modifiers: [.command]): "syskey.app_switcher",
-        KeyCombo(keyCode: 48, modifiers: [.command, .shift]): "syskey.app_switcher_rev",
-        KeyCombo(keyCode: 49, modifiers: [.command]): "syskey.spotlight",
-        KeyCombo(keyCode: 12, modifiers: [.command]): "syskey.quit",
-        KeyCombo(keyCode: 13, modifiers: [.command]): "syskey.close",
-        KeyCombo(keyCode: 4, modifiers: [.command]): "syskey.hide",
-        KeyCombo(keyCode: 46, modifiers: [.command]): "syskey.minimize",
-        KeyCombo(keyCode: 43, modifiers: [.command]): "syskey.settings",
-        KeyCombo(keyCode: 8, modifiers: [.command]): "syskey.copy",
-        KeyCombo(keyCode: 9, modifiers: [.command]): "syskey.paste",
-        KeyCombo(keyCode: 7, modifiers: [.command]): "syskey.cut",
-        KeyCombo(keyCode: 6, modifiers: [.command]): "syskey.undo",
-        KeyCombo(keyCode: 0, modifiers: [.command]): "syskey.select_all",
-        KeyCombo(keyCode: 1, modifiers: [.command]): "syskey.save",
-        KeyCombo(keyCode: 53, modifiers: [.command, .option]): "syskey.force_quit",
-        KeyCombo(keyCode: 12, modifiers: [.control, .command]): "syskey.lock_screen",
-        KeyCombo(keyCode: 20, modifiers: [.command, .shift]): "syskey.screenshot_full",
-        KeyCombo(keyCode: 21, modifiers: [.command, .shift]): "syskey.screenshot_area",
-        KeyCombo(keyCode: 23, modifiers: [.command, .shift]): "syskey.screenshot_ui"
+        KeyCombo(keyCode: VirtualKeyCode.tab, modifiers: [.command]): "syskey.app_switcher",
+        KeyCombo(keyCode: VirtualKeyCode.tab, modifiers: [.command, .shift]): "syskey.app_switcher_rev",
+        KeyCombo(keyCode: VirtualKeyCode.space, modifiers: [.command]): "syskey.spotlight",
+        KeyCombo(keyCode: VirtualKeyCode.ansiQ, modifiers: [.command]): "syskey.quit",
+        KeyCombo(keyCode: VirtualKeyCode.ansiW, modifiers: [.command]): "syskey.close",
+        KeyCombo(keyCode: VirtualKeyCode.ansiH, modifiers: [.command]): "syskey.hide",
+        KeyCombo(keyCode: VirtualKeyCode.ansiM, modifiers: [.command]): "syskey.minimize",
+        KeyCombo(keyCode: VirtualKeyCode.ansiComma, modifiers: [.command]): "syskey.settings",
+        KeyCombo(keyCode: VirtualKeyCode.ansiC, modifiers: [.command]): "syskey.copy",
+        KeyCombo(keyCode: VirtualKeyCode.ansiV, modifiers: [.command]): "syskey.paste",
+        KeyCombo(keyCode: VirtualKeyCode.ansiX, modifiers: [.command]): "syskey.cut",
+        KeyCombo(keyCode: VirtualKeyCode.ansiZ, modifiers: [.command]): "syskey.undo",
+        KeyCombo(keyCode: VirtualKeyCode.ansiA, modifiers: [.command]): "syskey.select_all",
+        KeyCombo(keyCode: VirtualKeyCode.ansiS, modifiers: [.command]): "syskey.save",
+        KeyCombo(keyCode: VirtualKeyCode.escape, modifiers: [.command, .option]): "syskey.force_quit",
+        KeyCombo(keyCode: VirtualKeyCode.ansiQ, modifiers: [.control, .command]): "syskey.lock_screen",
+        KeyCombo(keyCode: VirtualKeyCode.ansi3, modifiers: [.command, .shift]): "syskey.screenshot_full",
+        KeyCombo(keyCode: VirtualKeyCode.ansi4, modifiers: [.command, .shift]): "syskey.screenshot_area",
+        KeyCombo(keyCode: VirtualKeyCode.ansi5, modifiers: [.command, .shift]): "syskey.screenshot_ui"
     ]
 
     /// 需要动态查询的 macOS SkyLight 符号热键 ID 及其本地化 Key（按检测优先级排列）
     private static let symbolicHotKeyCatalog: [(id: Int32, nameKey: String)] = [
-        (60, "syskey.sym.prev_input"),
-        (61, "syskey.sym.next_input"),
-        (64, "syskey.sym.spotlight"),
-        (65, "syskey.sym.finder_search"),
-        (SkyLightHotKeyBridge.hotKeySpaceLeft, "syskey.sym.space_left"),
-        (SkyLightHotKeyBridge.hotKeySpaceRight, "syskey.sym.space_right"),
-        (28, "syskey.sym.screen_file"),
-        (29, "syskey.sym.area_file"),
-        (30, "syskey.sym.screen_clip"),
-        (31, "syskey.sym.area_clip"),
-        (184, "syskey.sym.screenshot_options")
+        (SymbolicHotKeyID.previousInputSource, "syskey.sym.prev_input"),
+        (SymbolicHotKeyID.nextInputSource, "syskey.sym.next_input"),
+        (SymbolicHotKeyID.spotlight, "syskey.sym.spotlight"),
+        (SymbolicHotKeyID.finderSearch, "syskey.sym.finder_search"),
+        (SymbolicHotKeyID.moveLeftASpace, "syskey.sym.space_left"),
+        (SymbolicHotKeyID.moveRightASpace, "syskey.sym.space_right"),
+        (SymbolicHotKeyID.screenToFile, "syskey.sym.screen_file"),
+        (SymbolicHotKeyID.areaToFile, "syskey.sym.area_file"),
+        (SymbolicHotKeyID.screenToClipboard, "syskey.sym.screen_clip"),
+        (SymbolicHotKeyID.areaToClipboard, "syskey.sym.area_clip"),
+        (SymbolicHotKeyID.screenshotOptions, "syskey.sym.screenshot_options")
     ]
 
     /// 跳过键是否会覆盖给定触发键（空跳过键永不覆盖）
@@ -313,20 +343,24 @@ public enum ShortcutConflictDetector {
             spaceBlocked = nil
         } else if isMasked(config.spaceSwitchModifier, byBypass: config.scrollBypassModifier) {
             spaceBlocked = .maskedByBypass
-        } else if config.optionScrollSwitchesApps && config.spaceSwitchModifier == config.appSwitchModifier {
+        } else if config.enableAppSwitching && config.spaceSwitchModifier == config.appSwitchModifier {
             spaceBlocked = .sameAsOtherTrigger
         } else {
             spaceBlocked = nil
         }
-        let appBlocked: ModifierConflictReason? = config.optionScrollSwitchesApps
-            && isMasked(config.appSwitchModifier, byBypass: config.scrollBypassModifier)
+        let appBlocked: ModifierConflictReason? =
+            config.enableAppSwitching
+                && isMasked(config.appSwitchModifier, byBypass: config.scrollBypassModifier)
             ? .maskedByBypass
             : nil
         return TriggerConflictStatus(spaceBlocked: spaceBlocked, appBlocked: appBlocked)
     }
 
     /// 已生效配置在运行期的诊断提示（与 runtimeBlockedTriggers 同源，保证行内提示与辅助功能说明一致）
-    package static func runtimeTriggerConflict(forApps apps: Bool, in config: RecognizerConfig) -> ShortcutConflictResult? {
+    package static func runtimeTriggerConflict(
+        forApps apps: Bool,
+        in config: RecognizerConfig
+    ) -> ShortcutConflictResult? {
         let status = runtimeBlockedTriggers(in: config)
         let reason = apps ? status.appBlocked : status.spaceBlocked
         switch reason {
@@ -460,13 +494,13 @@ public enum ShortcutConflictDetector {
             )
         }
         switch keyCode {
-        case 36, 76:
+        case VirtualKeyCode.returnKey, VirtualKeyCode.keypadEnter:
             return ShortcutConflictResult(severity: .blocking, message: L10n.string("conflict.cancel_return"))
-        case 48:
+        case VirtualKeyCode.tab:
             return ShortcutConflictResult(severity: .blocking, message: L10n.string("conflict.cancel_tab"))
-        case 12:
+        case VirtualKeyCode.ansiQ:
             return ShortcutConflictResult(severity: .blocking, message: L10n.string("conflict.cancel_q"))
-        case 4:
+        case VirtualKeyCode.ansiH:
             return ShortcutConflictResult(severity: .blocking, message: L10n.string("conflict.cancel_h"))
         default:
             return .ok
@@ -476,7 +510,8 @@ public enum ShortcutConflictDetector {
     /// 检测「全局打开设置窗口」组合快捷键冲突
     public static func validateGlobalSettingsHotKey(
         _ candidate: KeyCombo,
-        systemHotKeys: [SystemHotKeyEntry]? = nil
+        systemHotKeys: [SystemHotKeyEntry]? = nil,
+        bridge: any SkyLightBridging = SkyLightHotKeyBridge.shared
     ) -> ShortcutConflictResult {
         if KeyCodeFormatter.isModifierKey(candidate.keyCode) {
             return ShortcutConflictResult(
@@ -485,7 +520,8 @@ public enum ShortcutConflictDetector {
             )
         }
 
-        let hasPrimaryModifier = candidate.modifiers.contains(.command)
+        let hasPrimaryModifier =
+            candidate.modifiers.contains(.command)
             || candidate.modifiers.contains(.option)
             || candidate.modifiers.contains(.control)
         if !hasPrimaryModifier && !KeyCodeFormatter.isFunctionKey(candidate.keyCode) {
@@ -495,7 +531,6 @@ public enum ShortcutConflictDetector {
             )
         }
 
-        // 1. 静态常见 macOS 核心保留组合键（O(1) 查表，仅命中时解析本地化文案）
         if let nameKey = reservedSystemComboKeys[candidate] {
             return ShortcutConflictResult(
                 severity: .blocking,
@@ -503,7 +538,6 @@ public enum ShortcutConflictDetector {
             )
         }
 
-        // 2. 动态读取当前 macOS 已启用的系统符号热键（如桌面切换、Spotlight、输入法、截屏）
         if let systemHotKeys {
             if let matched = systemHotKeys.first(where: { $0.combo == candidate }) {
                 return ShortcutConflictResult(
@@ -514,7 +548,6 @@ public enum ShortcutConflictDetector {
             return .ok
         }
 
-        let bridge = SkyLightHotKeyBridge.shared
         guard bridge.isAvailable else { return .ok }
         for entry in symbolicHotKeyCatalog {
             guard enabledSystemHotKeyCombo(for: entry.id, using: bridge) == candidate else { continue }
@@ -527,18 +560,10 @@ public enum ShortcutConflictDetector {
         return .ok
     }
 
-    /// 通过 SkyLight 动态读取当前 macOS 启用的系统符号热键列表
-    public static func currentEnabledSystemHotKeys() -> [SystemHotKeyEntry] {
-        let bridge = SkyLightHotKeyBridge.shared
-        guard bridge.isAvailable else { return [] }
-
-        return symbolicHotKeyCatalog.compactMap { entry in
-            guard let combo = enabledSystemHotKeyCombo(for: entry.id, using: bridge) else { return nil }
-            return SystemHotKeyEntry(name: L10n.string(entry.nameKey), combo: combo)
-        }
-    }
-
-    private static func enabledSystemHotKeyCombo(for hotKeyID: Int32, using bridge: SkyLightHotKeyBridge) -> KeyCombo? {
+    private static func enabledSystemHotKeyCombo(
+        for hotKeyID: Int32,
+        using bridge: any SkyLightBridging
+    ) -> KeyCombo? {
         guard let binding = bridge.readHotKeyBinding(id: hotKeyID, enabledOnly: true) else { return nil }
         return KeyCombo(
             keyCode: UInt32(binding.keyCode),
