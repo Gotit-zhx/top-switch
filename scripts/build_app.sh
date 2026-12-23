@@ -15,16 +15,26 @@ CLANG_MODULE_CACHE="$ROOT_DIR/.build/clang-cache"
 UNIVERSAL="${TOPSWITCH_UNIVERSAL:-0}"
 VERSION_OVERRIDE="${TOPSWITCH_VERSION:-}"
 
-# 若未通过环境变量显式指定签名配置，则自动加载本机持久化签名证书（跨更新保留辅助功能权限）
+# 若未通过环境变量显式指定签名配置，优先加载公用持久化签名配置，其次兼容单项目配置（跨更新保留辅助功能权限）
+SHARED_SIGN_ENV="${MACOS_PLUGINS_SIGN_ENV:-$HOME/.config/macos-plugins/signing.env}"
 LOCAL_SIGN_ENV="${TOPSWITCH_LOCAL_SIGN_ENV:-$HOME/.config/topswitch/signing.env}"
-if [[ -z "${TOPSWITCH_SIGN_IDENTITY:-}" && -f "$LOCAL_SIGN_ENV" ]]; then
-    # shellcheck disable=SC1090
-    source "$LOCAL_SIGN_ENV"
+if [[ -z "${TOPSWITCH_SIGN_IDENTITY:-}" ]]; then
+    if [[ -f "$SHARED_SIGN_ENV" ]]; then
+        # shellcheck disable=SC1090
+        source "$SHARED_SIGN_ENV"
+    elif [[ -f "$LOCAL_SIGN_ENV" ]]; then
+        # shellcheck disable=SC1090
+        source "$LOCAL_SIGN_ENV"
+    fi
 fi
 
-SIGN_IDENTITY="${TOPSWITCH_SIGN_IDENTITY:--}"
-SIGN_KEYCHAIN="${TOPSWITCH_SIGN_KEYCHAIN:-}"
+SIGN_IDENTITY="${TOPSWITCH_SIGN_IDENTITY:-${MACOS_PLUGINS_SIGN_IDENTITY:--}}"
+SIGN_KEYCHAIN="${TOPSWITCH_SIGN_KEYCHAIN:-${MACOS_PLUGINS_SIGN_KEYCHAIN:-}}"
+SIGN_KEYCHAIN_PASSWORD="${TOPSWITCH_SIGN_KEYCHAIN_PASSWORD:-${MACOS_PLUGINS_SIGN_KEYCHAIN_PASSWORD:-}}"
 SIGN_REQUIREMENTS="${TOPSWITCH_SIGN_REQUIREMENTS:-}"
+if [[ -z "$SIGN_REQUIREMENTS" && "$SIGN_IDENTITY" =~ ^[0-9a-fA-F]{40}$ ]]; then
+    SIGN_REQUIREMENTS="=designated => identifier \"${BUNDLE_ID}\" and certificate leaf = H\"$(echo "$SIGN_IDENTITY" | tr '[:upper:]' '[:lower:]')\""
+fi
 
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
@@ -120,6 +130,9 @@ ditto "$CORE_RESOURCE_BUNDLE" "$RESOURCES_DIR/TopSwitch_TopSwitchCore.bundle"
 printf "APPL????" > "$CONTENTS_DIR/PkgInfo"
 
 echo "==> [4/4] 执行代码签名与校验..."
+if [[ -n "$SIGN_KEYCHAIN" && -n "$SIGN_KEYCHAIN_PASSWORD" ]]; then
+    security unlock-keychain -p "$SIGN_KEYCHAIN_PASSWORD" "$SIGN_KEYCHAIN"
+fi
 BASE_SIGN_ARGS=(--force --sign "$SIGN_IDENTITY")
 if [[ -n "$SIGN_KEYCHAIN" ]]; then
     BASE_SIGN_ARGS+=(--keychain "$SIGN_KEYCHAIN")
