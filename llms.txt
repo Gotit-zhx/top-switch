@@ -6,14 +6,14 @@
 
 - **Price & License**: Free · MIT
 - **Compatibility**: macOS 13+ Universal
-- **Installer Size**: 4.6 MB DMG
+- **Installer Size**: 4.7 MB DMG
 - **External Deps**: 0 Packages (Swift)
 - **Default Tuning**: 22 pt · 250 ms
 - **Privacy**: 100% Offline · 0 Telemetry
 - **Bundle Identifier**: `com.topswitch.app`
-- **Latest Release**: `v1.3.3` (2026-12-19)
-- **Direct Download**: https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.3/TopSwitch-1.3.3.dmg
-- **DMG SHA-256**: `f320500e780c85249c1872d4fc286b5c8a9f1f6bfc2db44ad01a708b07c967bc`
+- **Latest Release**: `v1.3.4` (2026-12-23)
+- **Direct Download**: https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.4/TopSwitch-1.3.4.dmg
+- **DMG SHA-256**: `1645f05258303ce39e44db9b68c20a3e486e1ab47f0a790768454636176bc393`
 
 ## Quick Install (Homebrew Cask)
 

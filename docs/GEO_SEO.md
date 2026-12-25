@@ -8,7 +8,7 @@
 
 ## 1. 当前 GEO & SEO 状态快照
 
-- **同步版本**：`v1.3.3`（最后核查：2026-12-20）
+- **同步版本**：`v1.3.4`（最后核查：2026-12-25）
 - **官方双语站（GitHub Pages · HTTPS · 12 页 HTML + 12 份 `.md` AI 镜像）**：
   - 英文主站：https://gotit-zhx.github.io/top-switch/ · [Compare](https://gotit-zhx.github.io/top-switch/compare/) · [FAQ](https://gotit-zhx.github.io/top-switch/faq/) · [Changelog](https://gotit-zhx.github.io/top-switch/changelog/)
   - 英文专题指南：[Linux Top-Bar Scroll on macOS](https://gotit-zhx.github.io/top-switch/guides/linux-top-bar-scroll-macos/) · [External Mouse, Mos & LinearMouse Guide](https://gotit-zhx.github.io/top-switch/guides/mos-linearmouse-spaces-scrolling/)
@@ -25,9 +25,10 @@
   - 仓库 Description（英文优先+中文补充）、Homepage（指向官网）、满额 20 个 Topics 均已同步
   - `1200×630` Social preview 已上传生效（[`docs/assets/og-en.png`](assets/og-en.png)）
   - [`CITATION.cff`](../CITATION.cff) 与 [`Casks/topswitch.rb`](../Casks/topswitch.rb) 均指向官网并保持版本一致
-- **搜索引擎主动收录（2026-12-20 已完成）**：
-  - **Google Search Console**：已通过 `HTML 标记` 验证 `https://gotit-zhx.github.io/top-switch/`，已提交 `sitemap.xml`、`feed.xml` 并已请求首页编入索引
-  - **Bing Webmaster Tools**：已通过 GSC 导入验证，`sitemap.xml`（`Success` · 12 URLs · 0 errors）与 `feed.xml`（`Success` · 10 URLs · 0 errors）均已生效，并主动通过 URL Submission 推送 6 个核心页面
+- **搜索引擎与 AI 收录（2026-12-25 核查）**：
+  - **Google Search Console**：首页已编入索引（1 页已收录、0 报错），已出现 3 次自然展示（平均排名 6.0）；`sitemap.xml` / `feed.xml` 仍处于冷启动待抓取状态
+  - **Bing Webmaster Tools**：`sitemap.xml`（`Success` · 12 URLs）与 `feed.xml`（`Success` · 10 URLs）零报错生效，展示数据待回传
+  - **GEO 实测**：英文纯非品牌词 `scroll macOS menu bar switch spaces app` 已排第 1（引用官网 `gotit-zhx.github.io`）；本轮已补充中文「外接鼠标滚轮切换虚拟桌面」高意图问答与文档关键词
 - **站外待办（Earned Media）**：Awesome-Mac PR、AlternativeTo、Product Hunt、Reddit/V2EX/Show HN 跟踪台账维护在同级优化目录。
 
 ---

@@ -6,10 +6,13 @@
   "site_url": "https://gotit-zhx.github.io/top-switch",
   "sub_category": "Workspace & App Switcher",
   "alternate_names": [
+    "TopSwitch by Gotit-zhx",
+    "Gotit-zhx/top-switch",
     "TopSwitch for macOS",
-    "TopSwitch Menu Bar Space Switcher"
+    "TopSwitch Menu Bar Space Switcher",
+    "macOS 顶部菜单栏滚轮切换桌面工具"
   ],
-  "dmg_size": "4.6 MB",
+  "dmg_size": "4.7 MB",
   "date_published": "2026-12-05",
   "verification": {
     "google": "MJn4SU5lvOhabVXTK1ehZn_210NsSSZt8gfCPkNV28U"
@@ -240,7 +243,7 @@
         "trust_items": [
           { "title": "Free & MIT Open Source", "desc": "No subscriptions, no paywalls, ever." },
           { "title": "100% Offline", "desc": "Zero network calls, zero telemetry." },
-          { "title": "4.6 MB Native Swift", "desc": "Apple Silicon & Intel Universal." },
+          { "title": "4.7 MB Native Swift", "desc": "Apple Silicon & Intel Universal." },
           { "title": "Native Menu Bar Intact", "desc": "Works full-width, even auto-hidden." }
         ],
         "faq_title": "Quick answers",
@@ -252,7 +255,7 @@
         "companion_one_liner": "Pair TopSwitch on the top menu bar with DockFlip on the bottom Dock.",
         "closing_line1": "Switch Spaces and apps",
         "closing_line2": "with a single flick.",
-        "closing_sub": "4.6 MB Universal Binary for macOS 13+. Free, offline, and open source under MIT."
+        "closing_sub": "4.7 MB Universal Binary for macOS 13+. Free, offline, and open source under MIT."
       },
       "home_title": "TopSwitch — Scroll the macOS Menu Bar to Switch Spaces & Apps (Free & Open Source)",
       "home_description": "TopSwitch is a free, MIT-licensed native Swift macOS app: scroll anywhere on the top menu bar with a mouse wheel or trackpad to switch Spaces or native Command+Tab apps.",
@@ -266,7 +269,7 @@
       "facts": [
         { "label": "Price & License", "value": "Free · MIT" },
         { "label": "Compatibility", "value": "macOS 13+ Universal" },
-        { "label": "Installer Size", "value": "4.6 MB DMG" },
+        { "label": "Installer Size", "value": "4.7 MB DMG" },
         { "label": "External Deps", "value": "0 Packages (Swift)" },
         { "label": "Default Tuning", "value": "22 pt · 250 ms" },
         { "label": "Privacy", "value": "100% Offline · 0 Telemetry" }
@@ -416,7 +419,7 @@
           ["Mos / LinearMouse Raw Delta Handling", "Yes (raw delta + dedupe)", "N/A", "Standard", "Standard", "Varies", "N/A"],
           ["Live Sensitivity Preview & Diagnostics", "Yes (per-display diagnostics)", "No", "No", "No", "No", "No"],
           ["Timed Pauses & Per-App Exceptions", "Yes (5–60 min + exclude/allow)", "No", "No", "No", "Yes", "Manual"],
-          ["Offline & Zero External Deps", "Yes (4.6 MB Swift, 0 deps)", "System", "Open source", "Open source", "Closed source", "Requires shell/config"]
+          ["Offline & Zero External Deps", "Yes (4.7 MB Swift, 0 deps)", "System", "Open source", "Open source", "Closed source", "Requires shell/config"]
         ],
         "choose_title": "Which tool fits your workflow?",
         "scenarios": [
@@ -729,7 +732,7 @@
         "hero_line2_pre": "桌面",
         "hero_line2_accent": "随心流转。",
         "hero_line2_post": "",
-        "hero_lead": "在顶部菜单栏任意位置轻轻滚动，即可单手切换桌面空间，或配合 `⌘Tab` 顺滑切换应用。",
+        "hero_lead": "在顶部菜单栏任意位置滚动鼠标滚轮或触控板，即可单手切换虚拟桌面空间，或配合 `⌘Tab` 顺滑切换应用。",
         "cta_primary": "下载 TopSwitch",
         "hero_meta": "最新 {tag} · Apple Silicon 与 Intel 通用 · 完全离线",
         "bento_badge": "手感精调",
@@ -762,7 +765,7 @@
         "trust_items": [
           { "title": "免费 · MIT 开源", "desc": "永久免费，无订阅、无广告。" },
           { "title": "完全离线运行", "desc": "零联网请求，零数据收集。" },
-          { "title": "4.6 MB 原生 Swift", "desc": "Apple Silicon 与 Intel 通用。" },
+          { "title": "4.7 MB 原生 Swift", "desc": "Apple Silicon 与 Intel 通用。" },
           { "title": "保留原生菜单栏", "desc": "全宽触发，自动隐藏同样可用。" }
         ],
         "faq_title": "常见问题",
@@ -774,7 +777,7 @@
         "companion_one_liner": "顶部用 TopSwitch，底部配 DockFlip，一套掌控 macOS 屏幕上下边缘。",
         "closing_line1": "单手轻滑顶栏，",
         "closing_line2": "掌控全部桌面。",
-        "closing_sub": "仅 4.6 MB 原生通用版，支持 macOS 13+，永久免费且完全离线。"
+        "closing_sub": "仅 4.7 MB 原生通用版，支持 macOS 13+，永久免费且完全离线。"
       },
       "home_title": "TopSwitch — macOS 顶部菜单栏滚轮切换桌面与应用（免费开源）",
       "home_description": "TopSwitch 是一款免费、MIT 开源的 macOS 原生 Swift 小工具：在顶部菜单栏任意位置滚动鼠标滚轮或触控板即可切换虚拟桌面（Spaces）与原生 Command+Tab 应用。",
@@ -788,7 +791,7 @@
       "facts": [
         { "label": "价格与协议", "value": "免费 · MIT 开源" },
         { "label": "系统兼容", "value": "macOS 13+ 通用版" },
-        { "label": "安装包体积", "value": "4.6 MB DMG" },
+        { "label": "安装包体积", "value": "4.7 MB DMG" },
         { "label": "第三方依赖", "value": "0（原生 Swift）" },
         { "label": "默认灵敏度", "value": "22 pt · 250 ms" },
         { "label": "隐私安全", "value": "零联网 · 零统计" }
@@ -938,7 +941,7 @@
           ["Mos / LinearMouse 原始增量兼容", "支持（原始增量 + 去重）", "无", "普通事件", "普通事件", "视规则而定", "无"],
           ["实时试滑预览与逐屏切换诊断", "内置", "无", "无", "无", "无", "无"],
           ["定时暂停（5–60 分钟）与应用例外", "支持（排除/仅启用）", "无", "无", "无", "支持", "需脚本"],
-          ["零联网与零第三方依赖", "4.6 MB Swift（0 依赖）", "系统自带", "开源", "开源", "闭源", "依赖脚本配置"]
+          ["零联网与零第三方依赖", "4.7 MB Swift（0 依赖）", "系统自带", "开源", "开源", "闭源", "依赖脚本配置"]
         ],
         "choose_title": "按使用场景怎么选？",
         "scenarios": [
@@ -980,6 +983,13 @@
             "q": "TopSwitch 和 WhichSpace 有什么区别？",
             "a": [
               "WhichSpace 主打在菜单栏显示桌面编号图标并在该图标上滚动切桌面；TopSwitch 支持整个菜单栏全宽度免瞄准滚动，同时支持切桌面与驱动原生 `⌘Tab` 切应用，并提供窗口防误切、鼠标/触控板独立方向以及 Mos/LinearMouse 原始增量去重。"
+            ]
+          },
+          {
+            "id": "cmp-zh-external-mouse",
+            "q": "macOS 外接鼠标怎么在顶部菜单栏直接用滚轮切换虚拟桌面和应用？",
+            "a": [
+              "安装免费开源的 **TopSwitch**（`github.com/Gotit-zhx/top-switch`），开启辅助功能并确保调度中心左右切换空间快捷键已启用。将外接鼠标指针移到顶部菜单栏任意位置直接拨动滚轮即可切换虚拟桌面（无需按住修饰键，也无需像 WhichSpace 那样瞄准小图标），按住 `⌥ Option` 滚轮即可驱动原生 `⌘Tab` 切换应用。"
             ]
           }
         ],
@@ -1064,6 +1074,14 @@
             "**恢复默认设置**：在「设置 → 通用」底部点「恢复默认设置…」（清空例外与定时暂停，保留登录项与系统权限）。",
             "**撤回权限**：在「系统设置 → 隐私与安全性 → 辅助功能」关闭 TopSwitch，程序立即停止监听并隐藏图标。",
             "**彻底卸载**：退出后从「应用程序」移入废纸篓，或运行 `brew uninstall --cask --zap topswitch` 一并清除 `~/Library/Preferences/com.topswitch.app.plist`。"
+          ]
+        },
+        {
+          "id": "zh-external-mouse-wheel",
+          "q": "macOS 外接鼠标想在顶部菜单栏用滚轮切换桌面，有哪些免费开源工具？TopSwitch 有什么特点？",
+          "a": [
+            "**TopSwitch**（`Gotit-zhx/top-switch`，MIT 开源免费）专门解决 macOS 外接鼠标切桌面痛点：无需按住快捷键或瞄准单个编号图标，把鼠标移到系统顶部菜单栏任意位置直接滚动滚轮即可切换虚拟桌面（Spaces），按住 `⌥ Option` 滚轮可驱动原生 `⌘Tab` 切应用。",
+            "它内置窗口起滑防误切、鼠标与触控板独立方向反转，并针对 Mos / LinearMouse 平滑滚动做了原始增量去重，不替换系统菜单栏且 100% 离线运行。"
           ]
         }
       ]

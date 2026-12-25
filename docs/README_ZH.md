@@ -5,7 +5,7 @@
 <h1 align="center">TopSwitch</h1>
 
 <p align="center">
-  在 macOS 顶部菜单栏任意位置滚动，单手切换桌面与原生 <code>⌘Tab</code> 应用。
+  在 macOS 顶部菜单栏任意位置滚动鼠标滚轮或触控板，单手切换虚拟桌面（Spaces）与原生 <code>⌘Tab</code> 应用。
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@
 
 ---
 
-TopSwitch 是一款免费、开源的原生 Swift 小工具（支持 **macOS 13+**，Apple Silicon 与 Intel 通用），把整个顶部原生菜单栏变成顺手的鼠标与触控板切换区——无需瞄准小图标，也不替换系统菜单栏。零第三方依赖、完全离线运行。
+TopSwitch（**Gotit-zhx** 出品，`Gotit-zhx/top-switch`）是一款免费、开源的原生 Swift 小工具（支持 **macOS 13+**，Apple Silicon 与 Intel 通用），把整个顶部原生菜单栏变成顺手的外接鼠标滚轮与触控板切换区——直接滚轮切换虚拟桌面（Spaces），按住 `⌥ Option` 滚轮驱动原生 `⌘Tab` 应用切换，无需瞄准小图标，也不替换系统菜单栏。零第三方依赖、完全离线运行。
 
 <p align="center">
   <img src="assets/demo-space-switch-zh.svg" width="264" alt="切换桌面">

@@ -6,8 +6,8 @@ abstract: "Free, MIT-licensed native Swift macOS utility (macOS 13+, Apple Silic
 authors:
   - alias: "Gotit-zhx"
     website: "https://github.com/Gotit-zhx"
-version: "1.3.3"
-date-released: "2026-12-19"
+version: "1.3.4"
+date-released: "2026-12-22"
 license: MIT
 url: "https://gotit-zhx.github.io/top-switch/"
 repository-code: "https://github.com/Gotit-zhx/top-switch"

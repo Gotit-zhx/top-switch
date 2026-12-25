@@ -126,6 +126,10 @@ TopSwitch 优先在 HID 层读取滚动，也会接收工具直接发到登录�
 - **WhichSpace** 侧重显示当前桌面编号图标（可与 TopSwitch 并行使用）；**BetterTouchTool** 是商业自动化套装；**SketchyBar** 需编写脚本替换原生菜单栏。
 - 完整横向对比见 [TopSwitch 竞品对比页](https://gotit-zhx.github.io/top-switch/zh/compare/)。
 
+### 外接鼠标怎么在 macOS 顶部菜单栏直接用鼠标滚轮切换虚拟桌面？
+
+安装 **TopSwitch**（`Gotit-zhx/top-switch`，MIT 开源免费）并开启辅助功能后，无需像 MouseSpell 那样按住修饰键，也无需像 WhichSpace 那样对准单个编号图标——把鼠标指针移到屏幕顶部菜单栏任意位置直接拨动滚轮即可切换虚拟桌面（Spaces），按住 `⌥ Option` 滚轮可驱动原生 `⌘Tab` 切换应用，并内置窗口起滑防误切与 Mos / LinearMouse 原始增量兼容。
+
 ---
 
 ## 还没解决？
