@@ -1,14 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 📖 User Guide & FAQ (English)
+  - name: "📖 User Guide & FAQ (English)"
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md
-    about: Setup, Accessibility permissions, sensitivity tuning, diagnostics & FAQ
-  - name: 📖 使用指南与常见问题（简体中文）
+    about: Setup, permissions, sensitivity tuning, diagnostics, and troubleshooting
+  - name: "📖 使用指南与常见问题（简体中文）"
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/GUIDE.md
-    about: 安装、辅助功能权限、手感微调、切换检查与常见问题排查
-  - name: 🔒 Security & Privacy / 安全与隐私
+    about: 安装、辅助功能权限、灵敏度调节、切换检查与排查
+  - name: "🔒 Security & Privacy"
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/SECURITY.md
-    about: Permission scope & private vulnerability reporting (use GitHub Security Advisories for vulnerabilities) / 权限说明与安全漏洞私密报告入口
-  - name: ✨ Companion App · DockFlip / 同系列搭档
+    about: Event scope and private vulnerability reporting (do not open public security issues)
+  - name: "✨ Companion App · DockFlip"
     url: https://github.com/Gotit-zhx/dock-flip
-    about: Click the active Dock icon to hide, minimize, or cycle windows, and right-click Mission Control previews to close / 点按程序坞图标收放/循环窗口与调度中心右键关窗
+    about: Issues about Dock click toggling or Mission Control close belong in DockFlip

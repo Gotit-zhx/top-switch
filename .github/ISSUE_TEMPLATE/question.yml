@@ -1,27 +1,22 @@
-name: "💬 Ask a Question / 使用提问"
-description: "Questions about setup, permissions, sensitivity tuning, or mouse-tool compatibility / 安装、权限开启、灵敏度调节或鼠标工具兼容疑问"
+name: "Question"
+description: "Ask about setup, permissions, sensitivity tuning, or mouse tools (EN / 中文)"
 title: "[Question] "
 labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        Feel free to ask in **English or Chinese (中英文均可)**. You may find a quick answer in the [User Guide](https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md) ([中文指南](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/GUIDE.md)) or [FAQ](https://github.com/Gotit-zhx/top-switch/blob/main/docs/FAQ.md) ([中文 FAQ](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/FAQ.md)).
+        Write in **English or 简体中文**. Quick answers are often in the [User Guide](https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md) ([中文](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/GUIDE.md)) or [FAQ](https://github.com/Gotit-zhx/top-switch/blob/main/docs/FAQ.md) ([中文](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/FAQ.md)).
 
   - type: textarea
     id: question
     attributes:
-      label: "What would you like to know? / 想问什么？"
+      label: "Question"
     validations:
       required: true
 
   - type: textarea
-    id: tried
+    id: context
     attributes:
-      label: "What have you tried so far? (optional) / 目前试过哪些办法？（可选）"
-
-  - type: input
-    id: environment
-    attributes:
-      label: "TopSwitch, macOS & input device (optional) / 版本、系统与输入设备（可选）"
-      placeholder: "e.g. TopSwitch 1.3.5 · macOS 15.x · Logitech mouse + Mos"
+      label: "Context (optional)"
+      description: "TopSwitch/macOS version, mouse/trackpad setup, and anything you already tried."
