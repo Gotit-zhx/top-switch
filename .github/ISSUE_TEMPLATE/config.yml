@@ -3,9 +3,6 @@ contact_links:
   - name: User guide
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md
     about: Read the setup guide, settings, and troubleshooting FAQ.
-  - name: User guide (简体中文)
-    url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/GUIDE.md
-    about: 阅读中文安装指南、设置说明与常见问题排查。
   - name: Security policy
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/SECURITY.md
     about: Review permission scope and report vulnerabilities privately.
