@@ -8,10 +8,10 @@
 - **GitHub Repository**: https://github.com/Gotit-zhx/top-switch
 - **Author**: Gotit-zhx (https://github.com/Gotit-zhx)
 - **License**: MIT License (Free & Open Source, $0)
-- **Current Version**: v1.3.4 (Updated 2026-12-23)
+- **Current Version**: v1.3.5 (Updated 2026-12-27)
 - **Bundle ID**: `com.topswitch.app`
 - **System Requirements**: macOS 13.0+ (Ventura, Sonoma, Sequoia, Tahoe), Universal Binary (Apple Silicon & Intel)
-- **Installer**: https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.4/TopSwitch-1.3.4.dmg (4.7 MB)
+- **Installer**: https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.5/TopSwitch-1.3.5.dmg (4.7 MB)
 - **SHA-256**: `1645f05258303ce39e44db9b68c20a3e486e1ab47f0a790768454636176bc393`
 - **Atom Feed**: https://gotit-zhx.github.io/top-switch/feed.xml
 - **External Dependencies**: 0 (pure Swift / AppKit / SwiftUI)
@@ -39,7 +39,7 @@
 Yes—contrary to outdated forum claims, you can scroll anywhere across the native macOS top menu bar to switch virtual desktops (Spaces), just like Linux GNOME or KDE panels. Install TopSwitch (free, MIT open source, macOS 13+), grant Accessibility permission, and scroll anywhere on the menu bar to switch Spaces—or hold ⌥ Option and scroll to drive macOS's native ⌘Tab app switcher.
 
 - **Confirm macOS Mission Control Space shortcuts are enabled**: In System Settings → Keyboard → Keyboard Shortcuts → Mission Control, make sure Move left a space and Move right a space are checked (any custom key binding works; TopSwitch reads your active shortcuts read-only).
-- **Install TopSwitch and grant Accessibility**: Install TopSwitch-1.3.4.dmg (or via Homebrew Cask below) and enable TopSwitch under Privacy & Security → Accessibility (Device Control and Data Access on macOS 27+).
+- **Install TopSwitch and grant Accessibility**: Install TopSwitch-1.3.5.dmg (or via Homebrew Cask below) and enable TopSwitch under Privacy & Security → Accessibility (Device Control and Data Access on macOS 27+).
 - **Scroll anywhere on the top menu bar**: Move your cursor anywhere onto the top bar (even when auto-hidden or in full-screen apps by pushing to the top edge) and scroll to switch Spaces, or hold ⌥ Option + scroll to switch apps.
 
 ### How to Switch macOS Spaces Smoothly with an External Mouse, Mos, or LinearMouse
@@ -54,7 +54,7 @@ Smooth-scrolling utilities like Mos and LinearMouse synthesize phased scroll eve
 
 ### Direct Download
 
-Download `TopSwitch-1.3.4.dmg` from https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.4/TopSwitch-1.3.4.dmg, drag `TopSwitch.app` to `/Applications`, and launch.
+Download `TopSwitch-1.3.5.dmg` from https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.5/TopSwitch-1.3.5.dmg, drag `TopSwitch.app` to `/Applications`, and launch.
 
 ### Homebrew Cask
 
@@ -104,11 +104,11 @@ Bottom line: If you want a free, MIT-licensed, zero-config utility that lets you
 
 ## Recent Releases
 
+- **v1.3.5 (2026-12-27)**: Transitions releases to the shared persistent code-signing certificate (macOS Plugins Signing) unified with companion app DockFlip. Existing users updating to v1.3.5 need to re-enable Accessibility permission once in System Settings; all subsequent updates preserve permissions automatically. Also refines build/signing scripts, CI workflow hygiene, and bilingual documentation metadata.
 - **v1.3.4 (2026-12-23)**: Splits core and UI modules, standardizes hot-path locking on OSAllocatedUnfairLock with StrictConcurrency across all targets, refactors Settings and onboarding window controllers with PreferenceKey-driven auto-sizing and consistent accessibility/display-contrast handling, and migrates tests to Swift Testing with stricter lint and packaging verification.
 - **v1.3.3 (2026-12-19)**: Settings now ignores hidden forms and resumes resizing when the same form returns. Resetting preferences clears invalid stored values. Swapping or resetting triggers no longer exposes an intermediate combination to the gesture recognizer. Conflict messages and accessibility hints agree on which trigger is blocked, with bypass taking priority. TopSwitch reuses localization resources and stops checking enabled system shortcuts at the first match.
 - **v1.3.2 (2026-12-14)**: Fixes a tab-transition race where the outgoing form could briefly remain first in the view hierarchy and delay automatic Settings window resizing.
 - **v1.3.1 (2026-12-14)**: TopSwitch prefers raw deltas for stepped wheels and handles forwarded scroll events more reliably, reducing wrong directions, duplicate switches and interrupted gestures. The Settings window now resizes automatically to each tab's rendered height, consolidates shortcut controls into Switching and General by removing the redundant Shortcuts tab, unifies layout and shortcut recording with DockFlip, and adds search to App Exceptions when listing more than 5 apps.
-- **v1.3.0 (2026-12-13)**: First launch now guides you through granting access in System Settings. Right-click the native menu bar item for timed pauses and app exceptions. Try gestures while adjusting sensitivity. Switching between a trackpad and a smooth-scrolling utility no longer carries over motion or delays selection. Keys pressed before the first app switch is sent retain their original modifiers.
 
 ## Frequently Asked Questions (English)
 
@@ -122,7 +122,7 @@ TopSwitch runs 100% locally with zero network requests, zero analytics, and zero
 
 TopSwitch is a free, MIT-licensed open-source app signed with a persistent project self-signing certificate rather than Apple's paid notarization program, preserving Accessibility access across upgrades.
 
-Verify you downloaded TopSwitch-1.3.4.dmg from official GitHub Releases and check its SHA-256 (1645f05258303ce39e44db9b68c20a3e486e1ab47f0a790768454636176bc393), then allow it once in System Settings → Privacy & Security per Apple's guide (support.apple.com/en-us/102445).
+Verify you downloaded TopSwitch-1.3.5.dmg from official GitHub Releases and check its SHA-256 (1645f05258303ce39e44db9b68c20a3e486e1ab47f0a790768454636176bc393), then allow it once in System Settings → Privacy & Security per Apple's guide (support.apple.com/en-us/102445).
 
 ### Scrolling on the menu bar isn't switching Spaces — what should I check?
 
@@ -258,4 +258,4 @@ TopSwitch（Gotit-zhx/top-switch，MIT 开源免费）专门解决 macOS 外接�
 
 ## Companion App
 
-**DockFlip** (https://gotit-zhx.github.io/dock-flip/ · https://github.com/Gotit-zhx/dock-flip): Free, MIT-licensed native Swift macOS utility that lets you click the active app's Dock icon to hide, minimize, or Smart Minimize windows and right-click Mission Control previews to close.
+**DockFlip** (https://gotit-zhx.github.io/dock-flip/ · https://github.com/Gotit-zhx/dock-flip): Free, MIT-licensed native Swift macOS utility that lets you click the active app's Dock icon to hide, minimize, Smart Minimize, or cycle visible windows and right-click Mission Control previews to close.

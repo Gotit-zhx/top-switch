@@ -11,8 +11,8 @@
 - **Default Tuning**: 22 pt · 250 ms
 - **Privacy**: 100% Offline · 0 Telemetry
 - **Bundle Identifier**: `com.topswitch.app`
-- **Latest Release**: `v1.3.4` (2026-12-23)
-- **Direct Download**: https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.4/TopSwitch-1.3.4.dmg
+- **Latest Release**: `v1.3.5` (2026-12-27)
+- **Direct Download**: https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.5/TopSwitch-1.3.5.dmg
 - **DMG SHA-256**: `1645f05258303ce39e44db9b68c20a3e486e1ab47f0a790768454636176bc393`
 
 ## Quick Install (Homebrew Cask)
@@ -60,4 +60,4 @@ brew install --cask gotit-zhx/tap/topswitch
 
 ## Companion App
 
-- [DockFlip](https://gotit-zhx.github.io/dock-flip/): Free, MIT-licensed native Swift macOS utility that lets you click the active app's Dock icon to hide, minimize, or Smart Minimize windows and right-click Mission Control previews to close. ([GitHub](https://github.com/Gotit-zhx/dock-flip), [llms.txt](https://gotit-zhx.github.io/dock-flip/llms.txt))
+- [DockFlip](https://gotit-zhx.github.io/dock-flip/): Free, MIT-licensed native Swift macOS utility that lets you click the active app's Dock icon to hide, minimize, Smart Minimize, or cycle visible windows and right-click Mission Control previews to close. ([GitHub](https://github.com/Gotit-zhx/dock-flip), [llms.txt](https://gotit-zhx.github.io/dock-flip/llms.txt))

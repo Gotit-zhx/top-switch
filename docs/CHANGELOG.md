@@ -5,6 +5,15 @@ All notable changes to **TopSwitch** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.5] - 2026-12-27
+
+- 统一使用与同系列应用 DockFlip 共用的持久化代码签名证书（`macOS Plugins Signing`）。从旧版升级至 `v1.3.5` 后需在「系统设置 → 隐私与安全性 → 辅助功能」中重新开启一次权限，此后版本升级将继续自动保留授权。
+- 优化本地与 CI 构建签名流程、更新脚本与官网双语文档元数据。
+
+Transitions releases to the shared persistent code-signing certificate (`macOS Plugins Signing`) unified with companion app DockFlip. Existing users updating to `v1.3.5` need to re-enable Accessibility permission once in System Settings; all subsequent updates preserve permissions automatically. Also refines build/signing scripts, CI workflow hygiene, and bilingual documentation metadata.
+
+支持 macOS 13 及以上版本的 Apple Silicon 和 Intel Mac。升级前请退出旧版。Homebrew 用户可运行 `brew upgrade --cask topswitch`。安装包使用项目自签名证书，未经 Apple 公证。
+
 ## [1.3.4] - 2026-12-23
 
 - 拆分核心模块与界面模块，热路径同步统一迁移至 `OSAllocatedUnfairLock` 并启用全目标严格并发检查（`StrictConcurrency`），消除潜在数据竞争。

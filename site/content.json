@@ -24,7 +24,7 @@
     "name": "DockFlip",
     "site_url": "https://gotit-zhx.github.io/dock-flip/",
     "repo_url": "https://github.com/Gotit-zhx/dock-flip",
-    "llms_summary": "Free, MIT-licensed native Swift macOS utility that lets you click the active app's Dock icon to hide, minimize, or Smart Minimize windows and right-click Mission Control previews to close."
+    "llms_summary": "Free, MIT-licensed native Swift macOS utility that lets you click the active app's Dock icon to hide, minimize, Smart Minimize, or cycle visible windows and right-click Mission Control previews to close."
   },
   "locales": {
     "en": {
