@@ -3,11 +3,35 @@ name: CI
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - "docs/**"
+      - "site/**"
+      - "Casks/**"
+      - "**.md"
+      - "llms*.txt"
+      - "CITATION.cff"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/PULL_REQUEST_TEMPLATE.md"
   pull_request:
     branches: [ main ]
+    paths-ignore:
+      - "docs/**"
+      - "site/**"
+      - "Casks/**"
+      - "**.md"
+      - "llms*.txt"
+      - "CITATION.cff"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/PULL_REQUEST_TEMPLATE.md"
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lint-and-test:
@@ -16,7 +40,7 @@ jobs:
     env:
       TOPSWITCH_REQUIRE_GLASS: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check toolchain, static hot-path boundaries, and code formatting
         run: |

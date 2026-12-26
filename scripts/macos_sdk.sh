@@ -17,6 +17,10 @@ verify_linked_sdk() {
     local binary="$1" arch info minimum linked
     local -a archs=()
     read -ra archs <<< "$(lipo -archs "$binary")"
+    if (( ${#archs[@]} == 0 )); then
+        echo "No architectures found in $binary" >&2
+        return 1
+    fi
     for arch in "${archs[@]}"; do
         info="$(xcrun vtool -arch "$arch" -show-build "$binary")"
         minimum="$(awk '$1=="minos"{print $2}' <<<"$info")"

@@ -2,6 +2,7 @@
 .build/
 build/
 _site/
+output/
 .swiftpm/
 DerivedData/
 *.xcodeproj
