@@ -1,14 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Documentation
+  - name: User guide
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md
-    about: User guide, sensitivity tuning, diagnostics, and FAQ (English).
-  - name: 文档与常见问题（简体中文）
+    about: Read the setup guide, settings, and troubleshooting FAQ.
+  - name: User guide (简体中文)
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/GUIDE.md
-    about: 安装、权限设置、使用指南与常见排查说明。
-  - name: Security & privacy
+    about: 阅读中文安装指南、设置说明与常见问题排查。
+  - name: Security policy
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/SECURITY.md
-    about: Event scope and private vulnerability reporting.
-  - name: DockFlip
+    about: Review permission scope and report vulnerabilities privately.
+  - name: Companion app
     url: https://github.com/Gotit-zhx/dock-flip
-    about: Companion app for Dock click toggling and Mission Control close.
+    about: Visit DockFlip for Dock toggling and preview closing.

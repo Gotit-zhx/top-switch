@@ -1,5 +1,5 @@
 name: Question
-description: Ask about setup, permissions, sensitivity, or mouse-tool compatibility.
+description: Ask about setup, permissions, or compatibility.
 title: "[Question] "
 labels: ["question"]
 body:
