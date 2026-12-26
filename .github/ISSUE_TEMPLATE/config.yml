@@ -1,11 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 📖 先看使用指南与常见问题 / User Guide & FAQ
+  - name: 📖 User Guide & FAQ (English)
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md
-    about: 安装、辅助功能权限、手感微调、切换检查和常见问题，很多小疑问这里都有现成答案 / Setup, permissions, sensitivity, diagnostics & FAQ
-  - name: 🔒 安全与隐私问题 / Security & Privacy
+    about: Setup, Accessibility permissions, sensitivity tuning, diagnostics & FAQ
+  - name: 📖 使用指南与常见问题（简体中文）
+    url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/GUIDE.md
+    about: 安装、辅助功能权限、手感微调、切换检查与常见问题排查
+  - name: 🔒 Security & Privacy / 安全与隐私
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/SECURITY.md
-    about: 权限用途说明；若怀疑存在安全漏洞，请使用 GitHub Security 私密报告入口 / Privacy scope & private vulnerability reporting
-  - name: ✨ 同系列小工具 · DockFlip / Companion App
+    about: Permission scope & private vulnerability reporting (use GitHub Security Advisories for vulnerabilities) / 权限说明与安全漏洞私密报告入口
+  - name: ✨ Companion App · DockFlip / 同系列搭档
     url: https://github.com/Gotit-zhx/dock-flip
-    about: 再点一下程序坞图标隐藏应用或最小化窗口（如果问题与程序坞点击有关，请移步 DockFlip 仓库） / Click the active Dock icon to hide or minimize
+    about: Click the active Dock icon to hide, minimize, or cycle windows, and right-click Mission Control previews to close / 点按程序坞图标收放/循环窗口与调度中心右键关窗

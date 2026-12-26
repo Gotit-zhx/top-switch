@@ -16,9 +16,9 @@ extension TopSwitchAppSuite {
             let expected: [(AboutLink, String, String, String?)] = [
                 (.developer, "@Gotit-zhx", profile, nil),
                 (.project, L10n.string("about.project"), project, nil),
-                (.question, L10n.string("about.question"), project + "/issues/new", "question.md"),
-                (.feature, L10n.string("about.feature"), project + "/issues/new", "feature_request.md"),
-                (.bug, L10n.string("about.bug"), project + "/issues/new", "bug_report.md")
+                (.question, L10n.string("about.question"), project + "/issues/new", "question.yml"),
+                (.feature, L10n.string("about.feature"), project + "/issues/new", "feature_request.yml"),
+                (.bug, L10n.string("about.bug"), project + "/issues/new", "bug_report.yml")
             ]
             let keys = [
                 "menu.about", "tab.about", "about.summary", "about.developer", "about.project",

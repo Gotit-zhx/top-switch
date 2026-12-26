@@ -19,9 +19,9 @@
   <a href="https://gotit-zhx.github.io/top-switch/"><strong>Website</strong></a> ·
   <a href="https://github.com/Gotit-zhx/top-switch/releases/latest"><strong>Download</strong></a> ·
   <a href="https://gotit-zhx.github.io/top-switch/compare/">Compare</a> ·
-  <a href="docs/GUIDE_EN.md">Guide</a> ·
-  <a href="docs/FAQ_EN.md">FAQ</a> ·
-  <a href="docs/README_ZH.md">简体中文</a>
+  <a href="docs/GUIDE.md">Guide</a> ·
+  <a href="docs/FAQ.md">FAQ</a> ·
+  <a href="docs/zh-Hans/README.md">简体中文</a>
 </p>
 
 ---
@@ -85,8 +85,8 @@ TopSwitch is a free, self-signed open-source app without paid Apple notarization
 <p align="center">
   <a href="https://gotit-zhx.github.io/top-switch/">Website</a> ·
   <a href="https://gotit-zhx.github.io/top-switch/compare/">Compare</a> ·
-  <a href="docs/GUIDE_EN.md">User Guide</a> ·
-  <a href="docs/FAQ_EN.md">FAQ</a> ·
+  <a href="docs/GUIDE.md">User Guide</a> ·
+  <a href="docs/FAQ.md">FAQ</a> ·
   <a href="docs/HOMEBREW.md">Homebrew &amp; SHA-256</a> ·
   <a href="docs/SECURITY.md">Security</a> ·
   <a href="docs/CHANGELOG.md">Changelog</a> ·
@@ -94,5 +94,5 @@ TopSwitch is a free, self-signed open-source app without paid Apple notarization
 </p>
 
 <p align="center">
-  <sub><a href="docs/README_ZH.md">简体中文</a> · <a href="docs/CONTRIBUTING.md">Contributing</a> · <a href="llms.txt">llms.txt</a> · <a href="CITATION.cff">Cite</a> · <a href="https://github.com/Gotit-zhx">@Gotit-zhx</a> · <a href="LICENSE">MIT</a></sub>
+  <sub><a href="docs/zh-Hans/README.md">简体中文</a> · <a href="docs/README.md">Docs</a> · <a href="docs/CONTRIBUTING.md">Contributing</a> · <a href="llms.txt">llms.txt</a> · <a href="CITATION.cff">Cite</a> · <a href="https://github.com/Gotit-zhx">@Gotit-zhx</a> · <a href="LICENSE">MIT</a></sub>
 </p>

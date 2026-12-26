@@ -4143,6 +4143,7 @@ def render_footer(cfg: dict[str, Any], meta: dict[str, str], lang: str, rel_path
     compare_href = f"{prefix}compare/" if lang == "en" else f"{prefix}zh/compare/"
     faq_href = f"{prefix}faq/" if lang == "en" else f"{prefix}zh/faq/"
     changelog_href = f"{prefix}changelog/" if lang == "en" else f"{prefix}zh/changelog/"
+    security_path = "docs/SECURITY.md" if lang == "en" else "docs/zh-Hans/SECURITY.md"
     f_copy = loc["footer"]
 
     return f"""\
@@ -4155,7 +4156,7 @@ def render_footer(cfg: dict[str, Any], meta: dict[str, str], lang: str, rel_path
       <a href="{compare_href}">{esc(loc['nav']['compare'])}</a>
       <a href="{faq_href}">{esc(loc['nav']['faq'])}</a>
       <a href="{changelog_href}">{esc(f_copy['changelog'])}</a>
-      <a href="{esc(repo_url)}/blob/main/docs/SECURITY.md">{esc(f_copy['privacy'])}</a>
+      <a href="{esc(repo_url)}/blob/main/{security_path}">{esc(f_copy['privacy'])}</a>
       <a href="{prefix}feed.xml">Atom</a>
       <a href="{prefix}llms.txt">llms.txt</a>
       <a href="{esc(comp_url)}">{esc(companion['name'])}</a>
@@ -5528,10 +5529,10 @@ def render_llms_txt(cfg: dict[str, Any], meta: dict[str, str]) -> str:
 ## Repository Documentation
 
 - [GitHub Repository]({repo_url}): Source code (native Swift, zero external package dependencies)
-- [User Guide (English)]({repo_url}/blob/main/docs/GUIDE_EN.md): Setup, settings, shortcuts, and troubleshooting
-- [使用指南（中文）]({repo_url}/blob/main/docs/GUIDE.md): 完整中文安装与设置指南
-- [Security & Privacy]({repo_url}/blob/main/docs/SECURITY.md): Exact Accessibility event scope, local storage, and source audit map
-- [Homebrew & SHA-256 Verification]({repo_url}/blob/main/docs/HOMEBREW.md): Tap, upgrade, uninstall, and checksum verification
+- [User Guide (English)]({repo_url}/blob/main/docs/GUIDE.md): Setup, settings, shortcuts, and troubleshooting
+- [使用指南（简体中文）]({repo_url}/blob/main/docs/zh-Hans/GUIDE.md): 完整中文安装与设置指南
+- [Security & Privacy]({repo_url}/blob/main/docs/SECURITY.md) ([简体中文]({repo_url}/blob/main/docs/zh-Hans/SECURITY.md)): Exact Accessibility event scope, local storage, and source audit map
+- [Homebrew & SHA-256 Verification]({repo_url}/blob/main/docs/HOMEBREW.md) ([简体中文]({repo_url}/blob/main/docs/zh-Hans/HOMEBREW.md)): Tap, upgrade, uninstall, and checksum verification
 - [Changelog]({repo_url}/blob/main/docs/CHANGELOG.md): Release history and technical notes
 - [Homebrew Cask Definition]({repo_url}/blob/main/Casks/{cfg['cask_name']}.rb): Version, URL, SHA-256, and zap paths
 

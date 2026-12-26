@@ -1,0 +1,31 @@
+name: "💡 Suggest a Feature / 功能建议"
+description: "Propose a new capability or gesture/interaction refinement / 提出新功能想法或手势与交互改进建议"
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Feel free to write in **English or Chinese (中英文均可)**. Plain everyday descriptions are completely fine — no formal spec needed.
+
+  - type: textarea
+    id: use-case
+    attributes:
+      label: "What's your use case? / 你的使用场景是什么？"
+      placeholder: "e.g. When using an external mouse across two displays..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "What would you like TopSwitch to do? / 希望 TopSwitch 如何响应？"
+      placeholder: "Describe the ideal gesture, trigger, or setting..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: "Extra context or examples (optional) / 补充说明或参考（可选）"
+      placeholder: "Screenshots, similar workflows in other apps, or current workarounds..."

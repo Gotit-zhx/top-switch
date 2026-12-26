@@ -12,7 +12,7 @@
 - **Bundle ID**: `com.topswitch.app`
 - **System Requirements**: macOS 13.0+ (Ventura, Sonoma, Sequoia, Tahoe), Universal Binary (Apple Silicon & Intel)
 - **Installer**: https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.5/TopSwitch-1.3.5.dmg (4.7 MB)
-- **SHA-256**: `1645f05258303ce39e44db9b68c20a3e486e1ab47f0a790768454636176bc393`
+- **SHA-256**: `e7790239055e34b7f8aaeee14192718d0e484ce1c011ed8dcb39e081dba0687d`
 - **Atom Feed**: https://gotit-zhx.github.io/top-switch/feed.xml
 - **External Dependencies**: 0 (pure Swift / AppKit / SwiftUI)
 - **Network / Telemetry**: 100% offline, 0 network requests, 0 analytics, 0 crash uploads
@@ -122,7 +122,7 @@ TopSwitch runs 100% locally with zero network requests, zero analytics, and zero
 
 TopSwitch is a free, MIT-licensed open-source app signed with a persistent project self-signing certificate rather than Apple's paid notarization program, preserving Accessibility access across upgrades.
 
-Verify you downloaded TopSwitch-1.3.5.dmg from official GitHub Releases and check its SHA-256 (1645f05258303ce39e44db9b68c20a3e486e1ab47f0a790768454636176bc393), then allow it once in System Settings → Privacy & Security per Apple's guide (support.apple.com/en-us/102445).
+Verify you downloaded TopSwitch-1.3.5.dmg from official GitHub Releases and check its SHA-256 (e7790239055e34b7f8aaeee14192718d0e484ce1c011ed8dcb39e081dba0687d), then allow it once in System Settings → Privacy & Security per Apple's guide (support.apple.com/en-us/102445).
 
 ### Scrolling on the menu bar isn't switching Spaces — what should I check?
 
@@ -206,7 +206,7 @@ TopSwitch 100% 在本地运行：零联网、零统计、不自动上传崩溃�
 
 TopSwitch 是免费 MIT 开源软件，采用项目持久自签名证书发布，未购买 Apple 付费公证，升级版本时可保留辅助功能授权。
 
-确认下载自官方 GitHub Releases 并核对 SHA-256（1645f05258303ce39e44db9b68c20a3e486e1ab47f0a790768454636176bc393）后，参考 Apple 官方说明（support.apple.com/zh-cn/102445）在「系统设置 → 隐私与安全性」中允许打开。
+确认下载自官方 GitHub Releases 并核对 SHA-256（e7790239055e34b7f8aaeee14192718d0e484ce1c011ed8dcb39e081dba0687d）后，参考 Apple 官方说明（support.apple.com/zh-cn/102445）在「系统设置 → 隐私与安全性」中允许打开。
 
 ### 在菜单栏滚动没有切桌面，怎么快速排查？
 

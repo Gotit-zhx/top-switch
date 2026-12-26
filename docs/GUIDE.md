@@ -1,173 +1,169 @@
-# TopSwitch 使用指南
+# TopSwitch User Guide
 
-[中文主页](README_ZH.md) · [官方网站](https://gotit-zhx.github.io/top-switch/zh/) · [文档目录](README.md) · [常见问题](FAQ.md) · [Homebrew 与校验](HOMEBREW.md) · [安全与隐私](SECURITY.md) · [English](GUIDE_EN.md)
-
-[第一次使用](#第一次使用) · [菜单栏与设置](#菜单栏与设置) · [切换桌面](#在顶部菜单栏切换桌面) · [切换应用](#切换应用) · [方向设置](#分别调整桌面与应用方向) · [快捷键与重置](#快捷键与恢复默认设置) · [试滑与灵敏度](#试滑与灵敏度) · [临时暂停与应用例外](#临时暂停和应用例外) · [反馈](#提问与反馈)
+[Overview](../README.md) · [Website](https://gotit-zhx.github.io/top-switch/) · [Install](#install) · [First-time setup](#first-time-setup) · [Menu bar](#menu-bar-controls) · [Settings](#settings) · [FAQ](FAQ.md) · [Feedback](#feedback) · [简体中文](zh-Hans/GUIDE.md)
 
 ---
 
-## 第一次使用
+## Install
 
-TopSwitch 需要 macOS 的**辅助功能**权限来识别菜单栏滚动，并触发切换桌面或切换应用。未授权时仅显示授权引导，此时菜单栏与程序坞没有 TopSwitch 图标，设置和快捷键也暂不可用。
+Requires **macOS 13 or later** (native on both Apple silicon and Intel Macs).
 
-支持 **macOS 13 及以上版本**（Apple Silicon 与 Intel 通用）。首次打开如遇「无法验证开发者」提示，请查看 [安装包校验与安全说明](HOMEBREW.md#安装包校验)。
+### Direct download
 
-1. 从 [最新发布页](https://github.com/Gotit-zhx/top-switch/releases/latest) 下载 `.dmg`，将 `TopSwitch.app` 拖入「应用程序」并打开（Homebrew 用户可直接打开）。
-2. 在欢迎窗口点「前往系统设置授权」或按回车，系统设置旁会出现跟随引导卡。
-3. 在权限列表中打开 **TopSwitch** 旁的开关。若列表里没有它，将引导卡中的 TopSwitch 那一行拖进列表，或点列表下方的 `+` 从「应用程序」添加，再确认开关已打开。
-4. 看到「权限已开启」后点「开始使用」。如果此前暂停过总开关，先点「恢复运行」。
-5. 在顶部菜单栏直接滚动即可切换桌面；按住 `⌥ Option` 滚动可切换应用，松开确认（只有一个桌面时可以先试切换应用）。
+1. Download the latest `.dmg` from [**GitHub Releases**](https://github.com/Gotit-zhx/top-switch/releases/latest).
+2. Open the DMG and drag **TopSwitch** into **Applications**.
+3. Launch TopSwitch from Applications or Spotlight.
+
+<details>
+<summary><strong>macOS says it can’t verify the developer?</strong></summary>
+
+TopSwitch is a free, self-signed open-source app and isn’t notarized through Apple’s paid program, so macOS may pause on first launch.
+
+- Confirm you downloaded it from this repository’s [GitHub Releases](https://github.com/Gotit-zhx/top-switch/releases/latest) (you can also verify the matching `.sha256` file).
+- Follow [Apple’s official instructions](https://support.apple.com/en-us/102445) under **System Settings → Privacy & Security** to allow it.
+- If macOS ever warns that the file is damaged or harmful, stop and delete it instead of opening it.
+
+</details>
+
+### Homebrew
+
+> Review the [cask definition](../Casks/topswitch.rb) (mirrored in [`Gotit-zhx/homebrew-tap`](https://github.com/Gotit-zhx/homebrew-tap)). Using the fully qualified cask name taps the repository and authorizes only `topswitch` automatically — no separate `brew tap` or `brew trust` step needed.
+
+```bash
+brew install --cask gotit-zhx/tap/topswitch
+```
+
+For upgrading, uninstalling, or verifying checksums, see [Homebrew & Verification (中文)](HOMEBREW.md).
+
+---
+
+## First-time setup
+
+Until you grant Accessibility access, only the welcome window is available. Closing it quits TopSwitch.
 
 <p align="center">
-  <a href="assets/onboarding-sheet.png">
+  <a href="assets/onboarding-sheet-en.png">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/onboarding-sheet-dark.png">
-      <img src="assets/onboarding-sheet.png" width="480" alt="TopSwitch 欢迎窗口与前往系统设置授权按钮">
+      <source media="(prefers-color-scheme: dark)" srcset="assets/onboarding-sheet-en-dark.png">
+      <img src="assets/onboarding-sheet-en.png" width="480" alt="TopSwitch welcome window with Allow in System Settings">
     </picture>
   </a>
 </p>
 
-> [!NOTE]
-> - **没看到指引卡？** 可在欢迎窗口重新点按授权按钮，或手动进入「系统设置 → 隐私与安全性」→「辅助功能」（macOS 27 及以上为「设备控制和数据访问」）。
-> - **关闭欢迎窗口**：未授权时关闭欢迎窗口、按 `⌘W` 或按 `Esc` 会退出 TopSwitch，下次打开可继续授权。
-> - **权限变化**：已授权后正常启动会跳过欢迎窗口；若日后撤销权限，TopSwitch 会自动停止监听并回到引导页，重新授权后按原有偏好恢复。
+1. Click **Allow in System Settings** or press Return.
+2. Turn on **TopSwitch** in the permission list. If it’s missing, drag the TopSwitch row from the guide card into the list or click `+` to add it from Applications, then make sure its switch is on.
+3. When you see **Access granted**, click **Get Started** (if previously paused, click **Resume** first).
+4. Scroll anywhere in the menu bar to switch Spaces. Hold `⌥ Option` and scroll to pick an app, then release to confirm (you can try app switching even if you only have one Space).
+
+If the pane doesn’t open automatically, go to **System Settings → Privacy & Security** and choose **Accessibility** (**Device Control and Data Access** on macOS 27 or later).
+
+Once granted, TopSwitch unlocks Settings and applies your preferences. If you revoke access later, TopSwitch stops monitoring, closes Settings, hides its icons, and returns to the welcome window.
 
 ---
 
-## 菜单栏与设置
+## Menu bar controls
 
-- **左键点按菜单栏图标**：暂停或恢复 TopSwitch、打开「设置…」（`⌘,`）或「退出 TopSwitch」（`⌘Q`）；监听中断时可选择「重新启动监听」。
-- **右键点按**（或 `Control + 点按`）：打开快捷菜单，可选择「临时暂停」、调整当前应用的切换规则、打开「管理应用例外…」或查看「关于 TopSwitch」。
-- **按住 `⌥ Option` 点按**：打开诊断菜单，可打开「切换检查…」查看各屏幕的桌面和系统快捷键，或「复制诊断摘要」。
+- **Click** — Pause or resume TopSwitch, open **Settings…** (`⌘,`), or **Quit TopSwitch** (`⌘Q`). If monitoring is interrupted, choose **Restart Monitoring**.
+- **Right-click** (or **Control-click**) — Pause for 5–60 minutes, adjust the exception rule for the frontmost app, open **Manage App Exceptions…**, or open **About TopSwitch**.
+- **Option-click** — Open **Diagnostics…** or **Copy Diagnostic Summary**.
 
-默认在任意应用中按 **`⌃⌥⌘,`** 即可打开[设置窗口](assets/settings-window.png)。如果隐藏了菜单栏图标且停用了快捷键，从「应用程序」或聚焦搜索重新打开 TopSwitch 即可进入设置。
-
-手动调低设置窗口后，添加更多应用例外时可以滚动查看列表。删除例外后，如果页面内容低于你设定的高度，窗口会自动缩小。切换分页或界面语言会重新计算高度。
-
-在「设置 → 通用」中可以：
-- 暂停或恢复 TopSwitch、切换中英文界面、进入「切换检查」、开启「登录时打开」；
-- 配置打开设置的全局快捷键；
-- 独立开关「在菜单栏中显示图标」和「在程序坞中显示图标」（关闭菜单栏图标后，「通用」左下角会显示「退出 TopSwitch」按钮；开启程序坞图标后，TopSwitch 也会出现在 `⌘Tab` 切换器中）。
+The default global shortcut for Settings is **`⌃⌥⌘,`**. If you hide the menu bar icon, reopen TopSwitch from Applications or Spotlight to reach Settings.
 
 ---
 
-## 在顶部菜单栏切换桌面
+## Settings
 
-把指针移到你想操作的那块屏幕的顶部菜单栏，再开始滚动即可——**整条菜单栏都有效，不需要对准 TopSwitch 图标**。默认方向如下：
+Point anywhere in the menu bar and scroll with a mouse wheel or swipe with two fingers. When switching apps, release `⌥ Option` to confirm or press `Esc` to cancel. A gesture that starts inside a window keeps scrolling that window even if the pointer drifts into the menu bar.
 
-| 默认操作 | 效果 |
-| --- | --- |
-| 向上滚滚轮，或触控板双指向左滑 | 切到左边的相邻桌面 |
-| 向下滚滚轮，或触控板双指向右滑 | 切到右边的相邻桌面 |
-| 从网页、画布等窗口内开始滚动，中途飘进菜单栏 | 照常留给原窗口处理，不会误切；抬手后在菜单栏重新起滑才会切换 |
+After you resize Settings vertically, longer lists scroll within the height you chose. The window shrinks when the content gets shorter than that height. Changing tabs or languages recalculates the height.
 
-- 已处于最左或最右桌面时，继续往外滚会稳稳停在当前桌面，不会循环乱跳。
-- 使用全屏应用或自动隐藏菜单栏时，先把指针贴到屏幕最顶边再滚动即可。
-- 有刻度的滚轮优先使用系统提供的原始增量。搭配平滑滚动软件时，若方向或步长与预期不同，可查看[鼠标工具排查](FAQ.md#第三方工具与特殊场景)。
-- 接了多块显示器时，TopSwitch 按指针所在屏幕判断菜单栏范围；外接显示器刚插拔或改排列时，可到「切换检查」查看每块屏的识别状态。
+<table>
+  <tr>
+    <th width="50%" align="center">Sensitivity</th>
+    <th width="50%" align="center">App Exceptions</th>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/sensitivity-en.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/sensitivity-en-dark.png">
+          <img src="assets/sensitivity-en.png" width="420" alt="Live gesture preview with swipe distance and scroll wheel interval sliders">
+        </picture>
+      </a>
+    </td>
+    <td width="50%" align="center" valign="middle">
+      <a href="assets/exceptions-en.png">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/exceptions-en-dark.png">
+          <img src="assets/exceptions-en.png" width="420" alt="App Exceptions pausing switching in specific apps">
+        </picture>
+      </a>
+    </td>
+  </tr>
+</table>
 
----
-
-## 切换应用
-
-按住 **`⌥ Option`**，在顶部菜单栏滚动滚轮或双指滑动，系统的 `⌘Tab` 应用切换栏就会弹出。保持按住 `⌥` 继续滚动挑选应用——此时即使指针移出菜单栏也能继续选择。
-
-- **确认切换**：松开 `⌥ Option`，或直接点击切换栏里的图标。
-- **反悔取消**：默认按 `Esc`。确认或取消后，同一次手势剩下的惯性余滑都会被忽略，不会多跳一格。
-- **免按键模式**：在「切换行为」中点某一行右侧的触发方式并选「互换触发键」，即可直接滚动选应用。停滚约 0.85 秒自动确认，也可按回车或点图标立即确认。
-- **选到一半想打字**：直接按 `W`、`S` 等普通字母键时，TopSwitch 会自动取消切换并原样放行按键。
-
-> [!NOTE]
-> 在 macOS 原生应用切换栏打开期间，按 `Q` 会退出选中的应用，按 `H` 会隐藏选中的应用——这是系统自带行为。如果想中断切换去打字，记得先按 `Esc` 取消并松开修饰键。
-
----
-
-## 分别调整桌面与应用方向
-
-在「设置 → 切换行为」里可分别开启或关闭「切换桌面」与「切换应用」。点每行的触发方式可更换按键或选「互换触发键」。启用后点「方向…」，可查看当前手势去向，并**分别反转鼠标滚轮和触控板的上下、左右方向**。
-
----
-
-## 快捷键与恢复默认设置
-
-默认直接滚动切桌面，按住 `⌥ Option` 滚动切应用。切换触发键、临时跳过键和取消键都在「设置 → 切换行为」中配置；全局「打开设置的快捷键」在「设置 → 通用」中配置。
-
-点各行右侧的当前按键即可打开菜单或直接录制；录制时按 `Esc` 可放弃更改：
-
-- **切换桌面与切换应用**　可选「直接滚动」或单个修饰键，也可录制组合键（按住所需修饰键，全部松开即保存），或在菜单中选「互换触发键」。两项同时启用时需使用不同触发键。
-- **临时跳过切换**　按住跳过键再开始滚动，本次滚动会照常传给下方窗口。如果跳过键是 `⌥`，那么 `⌥` 和 `⌃⌥` 都会触发跳过。请为切换操作选用不含 `⌥` 的组合，或[更改跳过键](FAQ.md#触发键冲突怎么处理)。
-- **取消应用切换**：默认 `Esc`，仅接受单键（不能设为 `Tab`、`Q`、`H` 或回车）。
-- **打开设置的快捷键**：在「设置 → 通用」中点击按键框即可直接录制新组合（停用状态下录制会自动启用），按 `Delete` 或录制时点下方「清除」可清空；关闭开关会停用快捷键但保留已录组合，若新组合已被占用则保留原设置。
-
-若只想对调两种滚动方式，选择「互换触发键」即可。要重置全部偏好，请点「通用」页底部的「恢复默认设置…」。确认后会恢复默认快捷键和灵敏度、重新启用切换、**清空应用例外列表并结束临时暂停**。登录项和系统权限保持不变。
+- **Per-device directions** — Open **Direction…** under Space or App switching to invert horizontal and vertical directions independently for your mouse wheel and trackpad.
+- **Shortcuts** — Choose **Swap Triggers** under **Switching** to exchange the Space and app gestures without resetting other preferences. Customize the global Settings shortcut under **General**.
+- **Bypass Switching** — Hold the bypass key before you start scrolling to pass the gesture through. If you choose `⌥ Option`, both `⌥` and `⌃⌥` bypass switching. Pick triggers that leave out `⌥` or change the bypass key. If an older configuration assigns both actions the same trigger, app switching takes priority unless bypass applies.
+- **Sensitivity & preview** — Test swipes in place and adjust trigger distance (`22 pt` default) or scroll wheel interval (`250 ms` default) without leaving your desktop.
+- **App Exceptions** — Drag `.app` bundles into the list (or press `⌘N`) to disable switching in specific apps, search when listing more than 5 apps, or switch modes to enable switching **only** in listed apps.
 
 ---
 
-## 试滑与灵敏度
+## FAQ & Troubleshooting
 
-前往「设置 → 灵敏度」，在「手势试用」中选「桌面切换」或「应用切换」，把指针放进虚线框滚动滚轮或双指滑动。**无需按触发键，也不会切走当前窗口**（暂停 TopSwitch 后仍可试滑）。点右上角的回转箭头可重新试用。
+<details>
+<summary><strong>Why does TopSwitch need Accessibility access? Does it collect data?</strong></summary>
 
-<p align="center">
-  <a href="assets/sensitivity.png">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/sensitivity-dark.png">
-      <img src="assets/sensitivity.png" width="560" alt="TopSwitch 手势试用与灵敏度调节">
-    </picture>
-  </a>
-</p>
+macOS requires Accessibility access to detect scrolling in the menu bar and trigger system Space or app-switcher shortcuts.
 
-| 调节项 | 默认值 | 调节建议 |
-| --- | --- | --- |
-| **滑动触发距离** | `22 pt` | 范围 `8–60 pt`。轻轻一蹭就切走可调大（如先试 `32 pt`）；常提示滑动距离不够则调小（如 `16 pt`）。 |
-| **滚轮切换间隔** | `250 ms` | 范围 `100–600 ms`。滚轮一拨连跳多个桌面可调大到 `350 ms`；连续滚动感觉反应慢则适当调小。 |
-| **切换桌面时阻止窗口滚动** | 开启 | 关掉后，切桌面那一下滚动也会传给下方窗口；切应用时为防止页面乱跑仍会拦截。 |
+TopSwitch runs 100% locally without network requests, analytics, or automatic crash reporting. It never stores keystrokes, scroll history, or screen contents. See [Security & Privacy (中文)](SECURITY.md) for full details.
 
-拖动滑块立即生效，点数值旁的上下箭头可按 `1 pt` 或 `10 ms` 微调。改动后点「撤回调整」可恢复本次打开窗口前的数值；点「还原灵敏度」则恢复为 `22 pt / 250 ms`。
+</details>
 
----
+<details>
+<summary><strong>Scrolling in the menu bar isn’t switching Spaces — what should I check?</strong></summary>
 
-## 临时暂停和应用例外
+Open **Settings → General → Diagnostics** (or Option-click the menu bar icon → **Diagnostics…**) to inspect each display and system shortcut status. Press `⌘R` to refresh or `⌘[` to go back.
 
-根据当前场景，挑选最顺手的暂停方式：
+1. If you have only one desktop, open Mission Control and click `+` at the top right to add another.
+2. In **System Settings → Keyboard → Keyboard Shortcuts → Mission Control**, make sure **Move left a space** and **Move right a space** are enabled and use distinct shortcuts.
 
-| 常见场景 | 操作方式 | 恢复时机 |
-| --- | --- | --- |
-| 只跳过眼前这一次滚动 | 在「设置 → 切换行为」配置「临时跳过切换」，按住再滚 | 松开跳过键后即正常 |
-| 开会、投屏或共享屏幕 | 右键点菜单栏图标 →「临时暂停」，选 5 / 15 / 30 / 60 分钟 | 到点自动恢复，也可提前点「立即恢复」 |
-| 远程桌面、演示工具或全屏游戏 | 切到目标应用，右键点菜单栏图标 →「将…添加到例外」 | 离开该应用即恢复，切回时自动暂停 |
-| 近期完全不想用 | 左键/右键点菜单栏图标选「暂停 TopSwitch」，或在「通用」关闭总开关 | 手动重新打开为止（重启后也保持关闭） |
+</details>
 
-在「设置 → 应用例外」里可以切换应用范围模式（两种模式共用同一份列表）：
+<details>
+<summary><strong>Can I pause it during meetings, remote desktops, or games?</strong></summary>
 
-<p align="center">
-  <a href="assets/exceptions.png">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/exceptions-dark.png">
-      <img src="assets/exceptions.png" width="560" alt="TopSwitch 应用例外列表">
-    </picture>
-  </a>
-</p>
+- **Timed pause**: Right-click the menu bar icon → **Pause for** → 5, 15, 30, or 60 minutes.
+- **Per-app exception**: Bring the app to the front, right-click the menu bar icon, and choose **Add … to exceptions** (in **Only use in listed apps** mode, choose **Stop switching in …**; an empty list in that mode pauses switching everywhere).
 
-| 应用范围模式 | 在列表中 | 不在列表中 |
-| --- | --- | --- |
-| **在列表中停用（默认）** | 暂停切换 | 正常切换 |
-| **仅在列表中启用** | 允许切换 | 暂停切换（列表为空时全部暂停） |
+</details>
 
-可直接添加最近使用的应用、拖入一个或多个 `.app`，或按 `⌘N`（「添加应用…」）从磁盘选择；点减号移除。列表超过 5 项时支持按名称或标识搜索。TopSwitch 按应用标识匹配，同名但标识不同的应用可分开设置。
+<details>
+<summary><strong>Using LinearMouse, Mos, or other smooth-scrolling utilities?</strong></summary>
 
-> [!NOTE]
-> 临时暂停与应用例外会同时生效：当前应用处于停用范围时，结束临时暂停倒计时后该应用内依然暂停切换。
+For a stepped wheel, TopSwitch prefers the raw delta when available. Trackpad swipes still use distance in points. If a utility forwards only processed events, the original wheel direction or step size may be lost. If it blocks scrolling at both the HID and session layers, TopSwitch won’t receive a gesture.
+
+Try the preview in **Settings → Sensitivity**, then test in the target app. If only one app behaves differently, check its rules in LinearMouse or Mos.
+
+</details>
+
+<details>
+<summary><strong>How do I reset settings or uninstall TopSwitch?</strong></summary>
+
+- **Reset** — Confirm **Reset to Defaults…** in **Settings → General** to restore preferences and shortcuts, re-enable switching, clear app exceptions, and end timed pauses. Login items and system permissions stay unchanged.
+- **Uninstall**: Quit TopSwitch and move it to the Trash, or run `brew uninstall --cask topswitch` (add `--zap` to also remove preferences).
+
+</details>
 
 ---
 
-## 常见问题与反馈
+## Feedback
 
-遇到无法切桌面、系统快捷键检查、搭配 LinearMouse / Mos 平滑滚动工具或登录项问题，请先查看 [**常见问题与排查（FAQ）**](FAQ.md)。
+You can reach feedback forms from [**Settings → About**](assets/about-en.png) or directly on GitHub (issues are public; please omit personal info):
 
-### 提问与反馈
+- [Ask a question](https://github.com/Gotit-zhx/top-switch/issues/new?template=question.yml) · [Suggest a feature](https://github.com/Gotit-zhx/top-switch/issues/new?template=feature_request.yml) · [Report a bug](https://github.com/Gotit-zhx/top-switch/issues/new?template=bug_report.yml) · [Browse issues](https://github.com/Gotit-zhx/top-switch/issues)
 
-打开 [「设置 → 关于」](assets/about.png) 或右键点菜单栏图标选「关于 TopSwitch」，即可快速进入以下 [GitHub Issues](https://github.com/Gotit-zhx/top-switch/issues) 表单（内容公开可见，请勿填写个人信息）：
+---
 
-- [**使用提问**](https://github.com/Gotit-zhx/top-switch/issues/new?template=question.md)：不确定怎么设置（例如只在演示时暂停）来这里问。
-- [**功能建议**](https://github.com/Gotit-zhx/top-switch/issues/new?template=feature_request.md)：分享你的使用场景和想要的手势效果。
-- [**报告问题**](https://github.com/Gotit-zhx/top-switch/issues/new?template=bug_report.md)：附上 macOS 版本、TopSwitch 版本、鼠标/触控板类型、菜单栏状态和复现步骤（按住 `⌥ Option` 点菜单栏图标可复制诊断摘要，切桌面异常建议一并附上「切换检查」结果；截图前请遮盖个人隐私）。
+**Companion app**: [**DockFlip**](https://github.com/Gotit-zhx/dock-flip) lets you click the active app’s Dock icon to hide, minimize, or cycle windows and right-click Mission Control previews to close. Both work independently. [Download DockFlip](https://github.com/Gotit-zhx/dock-flip/releases/latest) · [Docs Index](README.md) · [@Gotit-zhx](https://github.com/Gotit-zhx) · [MIT License](../LICENSE)

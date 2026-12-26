@@ -17,9 +17,9 @@ enum AboutLink: CaseIterable {
         switch self {
         case .developer: return Self.profile
         case .project: return Self.repository
-        case .question: return Self.issue("question.md")
-        case .feature: return Self.issue("feature_request.md")
-        case .bug: return Self.issue("bug_report.md")
+        case .question: return Self.issue("question.yml")
+        case .feature: return Self.issue("feature_request.yml")
+        case .bug: return Self.issue("bug_report.yml")
         }
     }
 

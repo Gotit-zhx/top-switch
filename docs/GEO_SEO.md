@@ -1,6 +1,6 @@
 # TopSwitch GEO & SEO 当前现状与维护索引
 
-[中文主页](README_ZH.md) · [English](../README.md) · [文档目录](README.md) · [官网](https://gotit-zhx.github.io/top-switch/) · [贡献与发版](CONTRIBUTING.md)
+[中文主页](zh-Hans/README.md) · [English](../README.md) · [文档目录](README.md) · [官网](https://gotit-zhx.github.io/top-switch/) · [贡献与发版](CONTRIBUTING.md)
 
 > **定位说明**：本文件记录 **TopSwitch** 自身的 GEO / SEO 落地现状、仓内需随功能演进维护的文件清单，以及指向同级 **macOS Plugins GEO/SEO 统一优化目录** 的索引。跨项目方法论、竞品策略、关键词簇与站外分发素材均独立存放在同级优化目录中，不与本仓源码混放。
 
@@ -8,7 +8,7 @@
 
 ## 1. 当前 GEO & SEO 状态快照
 
-- **同步版本**：`v1.3.4`（最后核查：2026-12-25）
+- **同步版本**：`v1.3.5`（最后核查：2026-12-27）
 - **官方双语站（GitHub Pages · HTTPS · 12 页 HTML + 12 份 `.md` AI 镜像）**：
   - 英文主站：https://gotit-zhx.github.io/top-switch/ · [Compare](https://gotit-zhx.github.io/top-switch/compare/) · [FAQ](https://gotit-zhx.github.io/top-switch/faq/) · [Changelog](https://gotit-zhx.github.io/top-switch/changelog/)
   - 英文专题指南：[Linux Top-Bar Scroll on macOS](https://gotit-zhx.github.io/top-switch/guides/linux-top-bar-scroll-macos/) · [External Mouse, Mos & LinearMouse Guide](https://gotit-zhx.github.io/top-switch/guides/mos-linearmouse-spaces-scrolling/)
@@ -21,7 +21,7 @@
   - [`robots.txt`](https://gotit-zhx.github.io/top-switch/robots.txt)（显式放行 Google/Bing/OAI/GPT/Perplexity/Claude/Apple 等检索与 AI 爬虫）
   - JSON-LD `@graph`：`SoftwareApplication`（含 `isRelatedTo` 互链 DockFlip）+ `TechArticle` + `CollectionPage` + `WebSite` + `WebPage` + `HowTo` + `FAQPage` + `BreadcrumbList`
 - **GitHub 发现层**：
-  - 根目录 [`README.md`](../README.md) 为英文主版，[`docs/README_ZH.md`](README_ZH.md) 为中文版，独立英文 [`docs/FAQ_EN.md`](FAQ_EN.md)
+  - 根目录 [`README.md`](../README.md) 为英文主版，[`docs/zh-Hans/README.md`](zh-Hans/README.md) 为中文版，中英文用户文档分别位于 [`docs/`](README.md) 与 [`docs/zh-Hans/`](zh-Hans/README.md)
   - 仓库 Description（英文优先+中文补充）、Homepage（指向官网）、满额 20 个 Topics 均已同步
   - `1200×630` Social preview 已上传生效（[`docs/assets/og-en.png`](assets/og-en.png)）
   - [`CITATION.cff`](../CITATION.cff) 与 [`Casks/topswitch.rb`](../Casks/topswitch.rb) 均指向官网并保持版本一致
@@ -42,8 +42,8 @@
 | [`site/content.json`](../site/content.json) | 官网中英双语 SSOT 内容源（Answer-First 摘要、实测参数、对比表、FAQ） | 新增核心特性、灵敏度默认值变化或竞品格局变化时 |
 | [`scripts/build_site.py`](../scripts/build_site.py) | 零依赖静态站生成器（自动读取 `Info.plist`、`Casks/topswitch.rb`、`CHANGELOG.md`） | 仅改站点结构/Schema 时；每次发版运行 `--sync-root --check` |
 | [`llms.txt`](../llms.txt) · [`llms-full.txt`](../llms-full.txt) | 仓库根目录 AI 索引与全量参考文档 | 运行 `python3 scripts/build_site.py --out _site --sync-root --check` 自动同步 |
-| [`README.md`](../README.md) · [`docs/README_ZH.md`](README_ZH.md) | GitHub 英文主版与中文版主页 | 新增可见功能、安装方式或对比维度变更时 |
-| [`docs/FAQ_EN.md`](FAQ_EN.md) · [`docs/FAQ.md`](FAQ.md) | 独立中英文 FAQ | 新增高频排查、平滑滚动工具兼容或 AI 易误解问题时 |
+| [`README.md`](../README.md) · [`docs/zh-Hans/README.md`](zh-Hans/README.md) | GitHub 英文主版与中文版主页 | 新增可见功能、安装方式或对比维度变更时 |
+| [`docs/FAQ.md`](FAQ.md) · [`docs/zh-Hans/FAQ.md`](zh-Hans/FAQ.md) | 独立中英文 FAQ | 新增高频排查、平滑滚动工具兼容或 AI 易误解问题时 |
 | [`CITATION.cff`](../CITATION.cff) | GitHub 引用元数据 | 每次发版同步 `version` 与 `date-released` |
 | [`Casks/topswitch.rb`](../Casks/topswitch.rb) | Homebrew Cask 描述、官网与版本校验 | `release.yml` 自动更新版本与 SHA-256 |
 | [`docs/assets/og-en.png`](assets/og-en.png) · [`og-zh.png`](assets/og-zh.png) | `1200×630` OpenGraph 与 GitHub Social preview | 核心卖点或界面大改版时更新并重传 GitHub Settings |

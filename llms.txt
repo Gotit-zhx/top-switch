@@ -13,7 +13,7 @@
 - **Bundle Identifier**: `com.topswitch.app`
 - **Latest Release**: `v1.3.5` (2026-12-27)
 - **Direct Download**: https://github.com/Gotit-zhx/top-switch/releases/download/v1.3.5/TopSwitch-1.3.5.dmg
-- **DMG SHA-256**: `1645f05258303ce39e44db9b68c20a3e486e1ab47f0a790768454636176bc393`
+- **DMG SHA-256**: `e7790239055e34b7f8aaeee14192718d0e484ce1c011ed8dcb39e081dba0687d`
 
 ## Quick Install (Homebrew Cask)
 
@@ -51,10 +51,10 @@ brew install --cask gotit-zhx/tap/topswitch
 ## Repository Documentation
 
 - [GitHub Repository](https://github.com/Gotit-zhx/top-switch): Source code (native Swift, zero external package dependencies)
-- [User Guide (English)](https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE_EN.md): Setup, settings, shortcuts, and troubleshooting
-- [使用指南（中文）](https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md): 完整中文安装与设置指南
-- [Security & Privacy](https://github.com/Gotit-zhx/top-switch/blob/main/docs/SECURITY.md): Exact Accessibility event scope, local storage, and source audit map
-- [Homebrew & SHA-256 Verification](https://github.com/Gotit-zhx/top-switch/blob/main/docs/HOMEBREW.md): Tap, upgrade, uninstall, and checksum verification
+- [User Guide (English)](https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md): Setup, settings, shortcuts, and troubleshooting
+- [使用指南（简体中文）](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/GUIDE.md): 完整中文安装与设置指南
+- [Security & Privacy](https://github.com/Gotit-zhx/top-switch/blob/main/docs/SECURITY.md) ([简体中文](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/SECURITY.md)): Exact Accessibility event scope, local storage, and source audit map
+- [Homebrew & SHA-256 Verification](https://github.com/Gotit-zhx/top-switch/blob/main/docs/HOMEBREW.md) ([简体中文](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/HOMEBREW.md)): Tap, upgrade, uninstall, and checksum verification
 - [Changelog](https://github.com/Gotit-zhx/top-switch/blob/main/docs/CHANGELOG.md): Release history and technical notes
 - [Homebrew Cask Definition](https://github.com/Gotit-zhx/top-switch/blob/main/Casks/topswitch.rb): Version, URL, SHA-256, and zap paths
 

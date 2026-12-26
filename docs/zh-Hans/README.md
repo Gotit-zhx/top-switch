@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/app-icon.png" width="84" height="84" alt="TopSwitch 应用图标">
+  <img src="../assets/app-icon.png" width="84" height="84" alt="TopSwitch 应用图标">
 </p>
 
 <h1 align="center">TopSwitch</h1>
@@ -12,7 +12,7 @@
   <a href="https://github.com/Gotit-zhx/top-switch/releases/latest"><img src="https://img.shields.io/github/v/release/Gotit-zhx/top-switch?label=%E7%89%88%E6%9C%AC&color=0EA5E9&style=flat-square" alt="最新版本"></a>
   <a href="https://github.com/Gotit-zhx/top-switch/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Gotit-zhx/top-switch/ci.yml?branch=main&label=CI&style=flat-square" alt="CI 状态"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B%20%C2%B7%20Universal-475569?style=flat-square" alt="macOS 13+ Apple Silicon & Intel">
-  <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT 开源协议"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT 开源协议"></a>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
   <a href="https://gotit-zhx.github.io/top-switch/zh/compare/">竞品对比</a> ·
   <a href="GUIDE.md">使用指南</a> ·
   <a href="FAQ.md">常见问题</a> ·
-  <a href="../README.md">English</a>
+  <a href="../../README.md">English</a>
 </p>
 
 ---
@@ -29,9 +29,9 @@
 TopSwitch（**Gotit-zhx** 出品，`Gotit-zhx/top-switch`）是一款免费、开源的原生 Swift 小工具（支持 **macOS 13+**，Apple Silicon 与 Intel 通用），把整个顶部原生菜单栏变成顺手的外接鼠标滚轮与触控板切换区——直接滚轮切换虚拟桌面（Spaces），按住 `⌥ Option` 滚轮驱动原生 `⌘Tab` 应用切换，无需瞄准小图标，也不替换系统菜单栏。零第三方依赖、完全离线运行。
 
 <p align="center">
-  <img src="assets/demo-space-switch-zh.svg" width="264" alt="切换桌面">
-  <img src="assets/demo-app-switch-zh.svg" width="264" alt="切换应用">
-  <img src="assets/demo-smart-zone-zh.svg" width="264" alt="窗口内起滑防误触">
+  <img src="../assets/demo-space-switch-zh.svg" width="264" alt="切换桌面">
+  <img src="../assets/demo-app-switch-zh.svg" width="264" alt="切换应用">
+  <img src="../assets/demo-smart-zone-zh.svg" width="264" alt="窗口内起滑防误触">
 </p>
 
 ## 核心特性
@@ -43,10 +43,10 @@ TopSwitch（**Gotit-zhx** 出品，`Gotit-zhx/top-switch`）是一款免费、�
 - **轻量、私密、零联网** — 尊重已有系统桌面快捷键；持久签名保留升级后的辅助功能权限，无统计、无联网、不记录输入历史。
 
 <p align="center">
-  <a href="assets/settings-window.png">
+  <a href="../assets/settings-window.png">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/settings-window-dark.png">
-      <img src="assets/settings-window.png" width="740" alt="TopSwitch 切换行为与方向设置界面">
+      <source media="(prefers-color-scheme: dark)" srcset="../assets/settings-window-dark.png">
+      <img src="../assets/settings-window.png" width="740" alt="TopSwitch 切换行为与方向设置界面">
     </picture>
   </a>
 </p>
@@ -76,7 +76,7 @@ TopSwitch 是免费开源软件，采用项目自签名证书发布、未购买 
 
 <p align="center">
   <a href="https://gotit-zhx.github.io/dock-flip/zh/">
-    <img src="assets/series-companion-zh.svg" width="740" alt="TopSwitch 与 DockFlip 上下边缘搭档">
+    <img src="../assets/series-companion-zh.svg" width="740" alt="TopSwitch 与 DockFlip 上下边缘搭档">
   </a>
 </p>
 
@@ -89,10 +89,10 @@ TopSwitch 是免费开源软件，采用项目自签名证书发布、未购买 
   <a href="FAQ.md">常见问题</a> ·
   <a href="HOMEBREW.md">Homebrew 与校验</a> ·
   <a href="SECURITY.md">安全与隐私</a> ·
-  <a href="CHANGELOG.md">更新日志</a> ·
+  <a href="../CHANGELOG.md">更新日志</a> ·
   <a href="https://github.com/Gotit-zhx/top-switch/issues/new/choose">反馈</a>
 </p>
 
 <p align="center">
-  <sub><a href="../README.md">English</a> · <a href="README.md">文档目录</a> · <a href="CONTRIBUTING.md">参与贡献</a> · <a href="../llms.txt">llms.txt</a> · <a href="https://github.com/Gotit-zhx">@Gotit-zhx</a> · <a href="../LICENSE">MIT</a></sub>
+  <sub><a href="../../README.md">English</a> · <a href="../README.md">文档目录</a> · <a href="../CONTRIBUTING.md">参与贡献</a> · <a href="../../llms.txt">llms.txt</a> · <a href="https://github.com/Gotit-zhx">@Gotit-zhx</a> · <a href="../../LICENSE">MIT</a></sub>
 </p>
