@@ -5,7 +5,7 @@
 <h1 align="center">TopSwitch</h1>
 
 <p align="center">
-  在 macOS 顶部菜单栏任意位置滚动鼠标滚轮或触控板，单手切换虚拟桌面（Spaces）与原生 <code>⌘Tab</code> 应用。
+  在 macOS 顶部菜单栏任意位置滚动，切换虚拟桌面（Spaces）与原生 <code>⌘Tab</code> 应用。
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 
 ---
 
-TopSwitch（**Gotit-zhx** 出品，`Gotit-zhx/top-switch`）是一款免费、开源的原生 Swift 小工具（支持 **macOS 13+**，Apple Silicon 与 Intel 通用），把整个顶部原生菜单栏变成顺手的外接鼠标滚轮与触控板切换区——直接滚轮切换虚拟桌面（Spaces），按住 `⌥ Option` 滚轮驱动原生 `⌘Tab` 应用切换，无需瞄准小图标，也不替换系统菜单栏。零第三方依赖、完全离线运行。
+TopSwitch（**Gotit-zhx** 开发，`Gotit-zhx/top-switch`）是一款面向 **macOS 13+**（Apple Silicon 与 Intel 通用）的开源 Swift 工具。它支持用鼠标滚轮或触控板在原生菜单栏全宽范围内直接滚动切换，无需瞄准状态栏图标，也不替换系统菜单栏；无第三方依赖，不发起网络请求，采用 MIT 协议开源。
 
 <p align="center">
   <img src="../assets/demo-space-switch-zh.svg" width="264" alt="切换桌面">
@@ -34,26 +34,26 @@ TopSwitch（**Gotit-zhx** 出品，`Gotit-zhx/top-switch`）是一款免费、�
   <img src="../assets/demo-smart-zone-zh.svg" width="264" alt="窗口内起滑防误触">
 </p>
 
-## 核心特性
+## 功能
 
-- **全宽菜单栏滚动切换** — 移至顶栏任意位置滚动即可切桌面；按住 `⌥ Option`（可自定义）滚动驱动原生 `⌘Tab` 切换栏，松开确认、`Esc` 取消。
-- **窗口起滑防误切** — 在网页、文档或画布内开始滚动，即使指针中途飘进菜单栏，依然只滚动原窗口。
-- **兼容 Mos / LinearMouse** — 鼠标滚轮与触控板独立设定方向；优先读取原始滚轮增量并过滤平滑滚动转发产生的重复触发。
-- **实时试滑与逐屏检查** — 在设置内直接试滑调节灵敏度（默认 `22 pt` / `250 ms`），支持 5–60 分钟定时暂停、应用例外与逐屏快捷键诊断。
-- **轻量、私密、零联网** — 尊重已有系统桌面快捷键；持久签名保留升级后的辅助功能权限，无统计、无联网、不记录输入历史。
+- **全宽菜单栏手势** — 在菜单栏任意位置滚动即可切换桌面；按住 `⌥ Option` 滚动可驱动原生 `⌘Tab` 切换栏（松开确认，`Esc` 取消）。
+- **窗口起滑防误触** — 在窗口内开始的滚动，即使指针中途移入菜单栏，仍继续作用于原窗口。
+- **兼容 Mos 与 LinearMouse** — 桌面与应用可分别设置鼠标滚轮与触控板方向；有级滚轮优先读取原始增量，并过滤平滑滚动转发产生的重复事件。
+- **实时试滑与逐屏检查** — 在设置内直接试滑调参（默认 `22 pt` / `250 ms`），支持 5–60 分钟定时暂停、按应用例外与逐屏快捷键检查。
+- **离线本地运行** — 只读获取现有调度中心快捷键，不收集数据；采用持久签名证书以便升级后保留权限。
 
 <p align="center">
   <a href="../assets/settings-window.png">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="../assets/settings-window-dark.png">
-      <img src="../assets/settings-window.png" width="740" alt="TopSwitch 切换行为与方向设置界面">
+      <img src="../assets/settings-window.png" width="740" alt="TopSwitch 切换行为设置界面">
     </picture>
   </a>
 </p>
 
 ## 安装
 
-支持 **macOS 13 及以上版本**（Apple Silicon 与 Intel 通用）。
+支持 **macOS 13+**（Apple Silicon 与 Intel 通用）。
 
 **Homebrew**
 
@@ -61,18 +61,18 @@ TopSwitch（**Gotit-zhx** 出品，`Gotit-zhx/top-switch`）是一款免费、�
 brew install --cask gotit-zhx/tap/topswitch
 ```
 
-**直接下载** — 从 [GitHub Releases](https://github.com/Gotit-zhx/top-switch/releases/latest) 获取最新 `.dmg`，将 **TopSwitch.app** 拖入「应用程序」打开，并按引导开启**辅助功能**权限。
+**直接下载** — 从 [GitHub Releases](https://github.com/Gotit-zhx/top-switch/releases/latest) 下载最新 `.dmg`，将 **TopSwitch.app** 拖入「应用程序」，打开后按提示授予**辅助功能**权限。
 
 <details>
 <summary>首次打开提示「无法验证开发者」？</summary>
 
-TopSwitch 是免费开源软件，采用项目自签名证书发布、未购买 Apple 付费公证。确认来自本仓库 [Releases](https://github.com/Gotit-zhx/top-switch/releases/latest)（建议顺手核对 `.sha256`）后，可参考 [Apple 官方说明](https://support.apple.com/zh-cn/102445)在「系统设置 → 隐私与安全性」中允许打开。
+TopSwitch 使用自签名证书发布，未经 Apple 公证。确认来自本仓库 [Releases](https://github.com/Gotit-zhx/top-switch/releases/latest)（可核对同版本 `.sha256` 文件）后，可参考 [Apple 官方说明](https://support.apple.com/zh-cn/102445)在「系统设置 → 隐私与安全性」中允许打开。
 
 </details>
 
-## 同系列搭档
+## 同系列应用
 
-**TopSwitch** 管屏幕顶部的菜单栏，同系列的 [**DockFlip**](https://github.com/Gotit-zhx/dock-flip)（[中文官网](https://gotit-zhx.github.io/dock-flip/zh/)）管屏幕底部的程序坞——点按前台图标收放窗口，在调度中心右键关闭预览。两者独立运行，按需搭配。
+**TopSwitch** 负责顶部菜单栏。同系列独立工具 [**DockFlip**](https://github.com/Gotit-zhx/dock-flip)（[中文官网](https://gotit-zhx.github.io/dock-flip/zh/)）负责底部程序坞，可点按前台图标隐藏、最小化或循环切换窗口，并在调度中心右键关闭预览。
 
 <p align="center">
   <a href="https://gotit-zhx.github.io/dock-flip/zh/">

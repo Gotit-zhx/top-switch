@@ -10,7 +10,7 @@ Contributions of all kinds are welcome—bug reports, documentation improvements
 
 - **Questions & ideas**: Use **Settings → About → Feedback** or [GitHub Issues](https://github.com/Gotit-zhx/top-switch/issues/new/choose) (English or Chinese are both welcome). Include your TopSwitch version, macOS version, input device, reproduction steps, and status summary; redact personal data from screenshots.
 - **Docs & localization**: PRs improving English or Simplified Chinese (`zh-Hans`) copy are always appreciated.
-- **Security vulnerabilities**: Never post exploit details in public Issues—see [Security & Privacy](SECURITY.md#reporting-bugs--security-vulnerabilities).
+- **Security vulnerabilities**: Never post exploit details in public Issues—see [Security & Privacy](SECURITY.md#reporting-bugs-and-security-vulnerabilities).
 
 ---
 

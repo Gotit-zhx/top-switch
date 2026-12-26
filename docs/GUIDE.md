@@ -1,45 +1,36 @@
 # TopSwitch User Guide
 
-[Overview](../README.md) · [Website](https://gotit-zhx.github.io/top-switch/) · [Install](#install) · [First-time setup](#first-time-setup) · [Menu bar](#menu-bar-controls) · [Settings](#settings) · [FAQ](FAQ.md) · [Feedback](#feedback) · [简体中文](zh-Hans/GUIDE.md)
+[Overview](../README.md) · [Website](https://gotit-zhx.github.io/top-switch/) · [Docs Index](README.md) · [FAQ](FAQ.md) · [Homebrew & SHA-256](HOMEBREW.md) · [Security & Privacy](SECURITY.md) · [简体中文](zh-Hans/GUIDE.md)
+
+[Install](#install) · [First-time setup](#first-time-setup) · [Menu bar & General](#menu-bar-and-general-settings) · [Spaces & apps](#switching-spaces-and-apps) · [Directions & shortcuts](#directions-triggers-and-shortcuts) · [Sensitivity](#gesture-preview-and-sensitivity) · [Pause & exceptions](#timed-pause-and-app-exceptions) · [Feedback](#troubleshooting-and-feedback)
 
 ---
 
 ## Install
 
-Requires **macOS 13 or later** (native on both Apple silicon and Intel Macs).
+Requires **macOS 13 or later** (Apple Silicon and Intel Universal).
 
-### Direct download
-
-1. Download the latest `.dmg` from [**GitHub Releases**](https://github.com/Gotit-zhx/top-switch/releases/latest).
-2. Open the DMG and drag **TopSwitch** into **Applications**.
-3. Launch TopSwitch from Applications or Spotlight.
-
-<details>
-<summary><strong>macOS says it can’t verify the developer?</strong></summary>
-
-TopSwitch is a free, self-signed open-source app and isn’t notarized through Apple’s paid program, so macOS may pause on first launch.
-
-- Confirm you downloaded it from this repository’s [GitHub Releases](https://github.com/Gotit-zhx/top-switch/releases/latest) (you can also verify the matching `.sha256` file).
-- Follow [Apple’s official instructions](https://support.apple.com/en-us/102445) under **System Settings → Privacy & Security** to allow it.
-- If macOS ever warns that the file is damaged or harmful, stop and delete it instead of opening it.
-
-</details>
-
-### Homebrew
-
-> Review the [cask definition](../Casks/topswitch.rb) (mirrored in [`Gotit-zhx/homebrew-tap`](https://github.com/Gotit-zhx/homebrew-tap)). Using the fully qualified cask name taps the repository and authorizes only `topswitch` automatically — no separate `brew tap` or `brew trust` step needed.
+- **Direct download**: Download the latest `.dmg` from [GitHub Releases](https://github.com/Gotit-zhx/top-switch/releases/latest), drag **TopSwitch.app** into **Applications**, and launch it from Applications or Spotlight.
+- **Homebrew**: Install in one command via [`Gotit-zhx/homebrew-tap`](https://github.com/Gotit-zhx/homebrew-tap) (synced with [`Casks/topswitch.rb`](../Casks/topswitch.rb)):
 
 ```bash
 brew install --cask gotit-zhx/tap/topswitch
 ```
 
-For upgrading, uninstalling, or verifying checksums, see [Homebrew & Verification (中文)](HOMEBREW.md).
+> [!NOTE]
+> TopSwitch uses a project self-signing certificate and is not notarized by Apple. If macOS pauses on first launch, see [Checksum verification](HOMEBREW.md#checksum-verification) and [Apple’s instructions](https://support.apple.com/en-us/102445).
 
 ---
 
 ## First-time setup
 
-Until you grant Accessibility access, only the welcome window is available. Closing it quits TopSwitch.
+TopSwitch requires macOS **Accessibility** permission to recognize menu bar scrolling and trigger Space or app switching. Before permission is granted, only the welcome window is shown; menu bar icons, settings, and shortcuts remain unavailable.
+
+1. Launch **TopSwitch** from **Applications**.
+2. Click **Allow in System Settings** (or press Return). A guide card appears beside System Settings.
+3. Turn on the switch next to **TopSwitch**. If it is not listed, drag the TopSwitch row from the guide card into the list—or click `+` to add it from Applications—then enable its switch.
+4. Once **Access granted** appears, click **Get Started** (if previously paused, click **Resume** first).
+5. Scroll anywhere on the menu bar to switch Spaces, or hold `⌥ Option` and scroll to pick an app, then release to confirm (app switching works even with a single Space).
 
 <p align="center">
   <a href="assets/onboarding-sheet-en.png">
@@ -50,120 +41,147 @@ Until you grant Accessibility access, only the welcome window is available. Clos
   </a>
 </p>
 
-1. Click **Allow in System Settings** or press Return.
-2. Turn on **TopSwitch** in the permission list. If it’s missing, drag the TopSwitch row from the guide card into the list or click `+` to add it from Applications, then make sure its switch is on.
-3. When you see **Access granted**, click **Get Started** (if previously paused, click **Resume** first).
-4. Scroll anywhere in the menu bar to switch Spaces. Hold `⌥ Option` and scroll to pick an app, then release to confirm (you can try app switching even if you only have one Space).
-
-If the pane doesn’t open automatically, go to **System Settings → Privacy & Security** and choose **Accessibility** (**Device Control and Data Access** on macOS 27 or later).
-
-Once granted, TopSwitch unlocks Settings and applies your preferences. If you revoke access later, TopSwitch stops monitoring, closes Settings, hides its icons, and returns to the welcome window.
+> [!NOTE]
+> - **Guide card did not appear?** Click **Allow in System Settings** again, or open **System Settings → Privacy & Security → Accessibility** (**Device Control and Data Access** on macOS 27+).
+> - **Closing the welcome window**: Closing the window, pressing `⌘W`, or pressing `Esc` before granting access quits TopSwitch.
+> - **Permission changes**: Once granted, future launches skip onboarding. If access is revoked later, TopSwitch stops monitoring and returns to the welcome window; re-enabling restores your saved preferences.
 
 ---
 
-## Menu bar controls
+## Menu bar and General settings
 
-- **Click** — Pause or resume TopSwitch, open **Settings…** (`⌘,`), or **Quit TopSwitch** (`⌘Q`). If monitoring is interrupted, choose **Restart Monitoring**.
-- **Right-click** (or **Control-click**) — Pause for 5–60 minutes, adjust the exception rule for the frontmost app, open **Manage App Exceptions…**, or open **About TopSwitch**.
-- **Option-click** — Open **Diagnostics…** or **Copy Diagnostic Summary**.
+- **Left-click**: Pause or resume TopSwitch, open **Settings…** (`⌘,`), or **Quit TopSwitch** (`⌘Q`). If monitoring is interrupted, choose **Restart Monitoring**.
+- **Right-click** (or **Control-click**): Start a timed pause, adjust the exception rule for the frontmost app, open **Manage App Exceptions…**, or open **About TopSwitch**.
+- **Option-click**: Open **Diagnostics…** to inspect displays and system shortcuts, or choose **Copy Diagnostic Summary**.
 
-The default global shortcut for Settings is **`⌃⌥⌘,`**. If you hide the menu bar icon, reopen TopSwitch from Applications or Spotlight to reach Settings.
+The default global shortcut for Settings is **`⌃⌥⌘,`**. If you hide the menu bar icon and disable the shortcut, reopen TopSwitch from Applications or Spotlight to open Settings.
 
----
+After resizing the Settings window vertically, longer lists scroll within your chosen height; when content shrinks below that height, the window shrinks to fit. Switching tabs or languages recalculates window size automatically.
 
-## Settings
+In **Settings → General**, you can:
+- Enable or pause TopSwitch, switch between English and Simplified Chinese, open **Diagnostics**, and enable **Launch at Login**.
+- Configure the global Settings shortcut.
+- Toggle **Show Icon in Menu Bar** and **Show Icon in Dock** independently (hiding the menu bar icon reveals a **Quit TopSwitch** button at the bottom left of General; enabling the Dock icon also shows TopSwitch in `⌘Tab`).
 
-Point anywhere in the menu bar and scroll with a mouse wheel or swipe with two fingers. When switching apps, release `⌥ Option` to confirm or press `Esc` to cancel. A gesture that starts inside a window keeps scrolling that window even if the pointer drifts into the menu bar.
-
-After you resize Settings vertically, longer lists scroll within the height you chose. The window shrinks when the content gets shorter than that height. Changing tabs or languages recalculates the height.
-
-<table>
-  <tr>
-    <th width="50%" align="center">Sensitivity</th>
-    <th width="50%" align="center">App Exceptions</th>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="middle">
-      <a href="assets/sensitivity-en.png">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/sensitivity-en-dark.png">
-          <img src="assets/sensitivity-en.png" width="420" alt="Live gesture preview with swipe distance and scroll wheel interval sliders">
-        </picture>
-      </a>
-    </td>
-    <td width="50%" align="center" valign="middle">
-      <a href="assets/exceptions-en.png">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/exceptions-en-dark.png">
-          <img src="assets/exceptions-en.png" width="420" alt="App Exceptions pausing switching in specific apps">
-        </picture>
-      </a>
-    </td>
-  </tr>
-</table>
-
-- **Per-device directions** — Open **Direction…** under Space or App switching to invert horizontal and vertical directions independently for your mouse wheel and trackpad.
-- **Shortcuts** — Choose **Swap Triggers** under **Switching** to exchange the Space and app gestures without resetting other preferences. Customize the global Settings shortcut under **General**.
-- **Bypass Switching** — Hold the bypass key before you start scrolling to pass the gesture through. If you choose `⌥ Option`, both `⌥` and `⌃⌥` bypass switching. Pick triggers that leave out `⌥` or change the bypass key. If an older configuration assigns both actions the same trigger, app switching takes priority unless bypass applies.
-- **Sensitivity & preview** — Test swipes in place and adjust trigger distance (`22 pt` default) or scroll wheel interval (`250 ms` default) without leaving your desktop.
-- **App Exceptions** — Drag `.app` bundles into the list (or press `⌘N`) to disable switching in specific apps, search when listing more than 5 apps, or switch modes to enable switching **only** in listed apps.
+<p align="center">
+  <a href="assets/settings-window-en.png">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/settings-window-en-dark.png">
+      <img src="assets/settings-window-en.png" width="560" alt="TopSwitch Switching settings">
+    </picture>
+  </a>
+</p>
 
 ---
 
-## FAQ & Troubleshooting
+## Switching Spaces and apps
 
-<details>
-<summary><strong>Why does TopSwitch need Accessibility access? Does it collect data?</strong></summary>
+Move the pointer onto the top menu bar of the target display and scroll—**the entire width of the menu bar responds**, without aiming at the TopSwitch icon.
 
-macOS requires Accessibility access to detect scrolling in the menu bar and trigger system Space or app-switcher shortcuts.
+| Default gesture | Behavior |
+| --- | --- |
+| Scroll wheel up, or two-finger swipe left on trackpad | Switch to the adjacent Space on the left |
+| Scroll wheel down, or two-finger swipe right on trackpad | Switch to the adjacent Space on the right |
+| Scroll starts inside a window and drifts into the menu bar | Continues scrolling that window; lift or stop and start on the menu bar to switch |
 
-TopSwitch runs 100% locally without network requests, analytics, or automatic crash reporting. It never stores keystrokes, scroll history, or screen contents. See [Security & Privacy (中文)](SECURITY.md) for full details.
+- At the leftmost or rightmost Space, further scrolling stays on the current Space without wrapping.
+- In full-screen apps or with an auto-hidden menu bar, move the pointer to the top edge of the screen before scrolling.
+- For stepped mouse wheels, TopSwitch prefers raw system deltas when available; see [mouse-tool troubleshooting](FAQ.md#third-party-tools-and-scenarios) if a smooth-scrolling utility alters direction or step size.
+- With multiple displays, TopSwitch detects the menu bar on whichever display holds the pointer. Use **Diagnostics** to verify recognition after connecting or rearranging displays.
 
-</details>
+### App switching
 
-<details>
-<summary><strong>Scrolling in the menu bar isn’t switching Spaces — what should I check?</strong></summary>
+Hold **`⌥ Option`** and scroll on the menu bar to open macOS’s native `⌘Tab` switcher. Keep holding `⌥ Option` to move through apps—the pointer can leave the menu bar once the switcher is open.
 
-Open **Settings → General → Diagnostics** (or Option-click the menu bar icon → **Diagnostics…**) to inspect each display and system shortcut status. Press `⌘R` to refresh or `⌘[` to go back.
+- **Confirm**: Release `⌥ Option`, or click an icon in the switcher.
+- **Cancel**: Press `Esc` (default). Residual scroll momentum after confirming or canceling is ignored.
+- **Modifierless mode**: Choose **Swap Triggers** in **Settings → Switching** to scroll for apps without holding a key; selection confirms automatically after roughly `0.85 s` of idle time, or immediately on Return or click.
+- **Typing mid-switch**: Pressing ordinary letter keys such as `W` or `S` cancels selection and passes the keystroke through.
 
-1. If you have only one desktop, open Mission Control and click `+` at the top right to add another.
-2. In **System Settings → Keyboard → Keyboard Shortcuts → Mission Control**, make sure **Move left a space** and **Move right a space** are enabled and use distinct shortcuts.
-
-</details>
-
-<details>
-<summary><strong>Can I pause it during meetings, remote desktops, or games?</strong></summary>
-
-- **Timed pause**: Right-click the menu bar icon → **Pause for** → 5, 15, 30, or 60 minutes.
-- **Per-app exception**: Bring the app to the front, right-click the menu bar icon, and choose **Add … to exceptions** (in **Only use in listed apps** mode, choose **Stop switching in …**; an empty list in that mode pauses switching everywhere).
-
-</details>
-
-<details>
-<summary><strong>Using LinearMouse, Mos, or other smooth-scrolling utilities?</strong></summary>
-
-For a stepped wheel, TopSwitch prefers the raw delta when available. Trackpad swipes still use distance in points. If a utility forwards only processed events, the original wheel direction or step size may be lost. If it blocks scrolling at both the HID and session layers, TopSwitch won’t receive a gesture.
-
-Try the preview in **Settings → Sensitivity**, then test in the target app. If only one app behaves differently, check its rules in LinearMouse or Mos.
-
-</details>
-
-<details>
-<summary><strong>How do I reset settings or uninstall TopSwitch?</strong></summary>
-
-- **Reset** — Confirm **Reset to Defaults…** in **Settings → General** to restore preferences and shortcuts, re-enable switching, clear app exceptions, and end timed pauses. Login items and system permissions stay unchanged.
-- **Uninstall**: Quit TopSwitch and move it to the Trash, or run `brew uninstall --cask topswitch` (add `--zap` to also remove preferences).
-
-</details>
+> [!NOTE]
+> While macOS’s native `⌘Tab` switcher is open, pressing `Q` quits the highlighted app and `H` hides it—this is built-in macOS behavior. Press `Esc` and release modifiers first if you intend to resume typing.
 
 ---
 
-## Feedback
+## Directions, triggers, and shortcuts
 
-You can reach feedback forms from [**Settings → About**](assets/about-en.png) or directly on GitHub (issues are public; please omit personal info):
+In **Settings → Switching**, enable or disable **Switch Spaces** and **Switch Apps** independently. Click **Direction…** under either item to invert horizontal and vertical directions separately for mouse wheels and trackpads.
+
+Click the trigger control on any row to change it or record a key combination (press `Esc` while recording to cancel):
+- **Space & App triggers**: Choose **Scroll**, a single modifier, a modifier combination (hold the modifiers and release all to save), or **Swap Triggers**. When both actions are enabled, they must use distinct triggers.
+- **Bypass Switching**: Hold the bypass key before scrolling to pass the gesture through to the window below. Any trigger containing the bypass key is suppressed (for example, `⌥` suppresses both `⌥` and `⌃⌥`); choose triggers without it or [change the bypass key](FAQ.md#how-do-i-resolve-trigger-key-conflicts).
+- **Cancel App Switch**: Defaults to `Esc` and accepts a single non-modifier key (excluding `Tab`, `Q`, `H`, and Return).
+- **Settings Shortcut**: Click the shortcut field in **Settings → General** to record a new combination (recording while disabled enables it automatically). Press `Delete` or click **Clear** to clear it; occupied combinations preserve the prior shortcut.
+
+Clicking **Reset to Defaults…** at the bottom of **General** asks for confirmation, then restores default shortcuts and sensitivity, re-enables switching, **clears App Exceptions, and ends any timed pause**. Login Items and Accessibility permissions remain unchanged.
+
+---
+
+## Gesture preview and sensitivity
+
+Open **Settings → Sensitivity**, pick **Spaces** or **Apps** in **Gesture Preview**, and scroll inside the dashed pad. **No trigger key is required and your current desktop does not switch** (preview works even while TopSwitch is paused). Click the reset arrow in the top-right corner to retry.
+
+<p align="center">
+  <a href="assets/sensitivity-en.png">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/sensitivity-en-dark.png">
+      <img src="assets/sensitivity-en.png" width="560" alt="TopSwitch Gesture Preview and Sensitivity settings">
+    </picture>
+  </a>
+</p>
+
+| Setting | Default | Adjustment guidance |
+| --- | --- | --- |
+| **Swipe trigger distance** | `22 pt` | Range `8–60 pt`. Increase (e.g. `32 pt`) if light brushes trigger switches; decrease (e.g. `16 pt`) if swipes frequently fall short. |
+| **Scroll wheel interval** | `250 ms` | Range `100–600 ms`. Increase (e.g. `350 ms`) if one wheel detent skips multiple Spaces; decrease for faster repeated stepping. |
+| **Prevent window scroll on Space switch** | On | When off, the Space-switching scroll event also passes to the underlying window; app switching still consumes scroll events to avoid drifting pages. |
+
+Slider changes apply immediately; click the stepper arrows to adjust in `1 pt` or `10 ms` increments. Click **Undo Changes** to revert to values from before opening the window, or **Restore Defaults** to return to `22 pt` / `250 ms`.
+
+---
+
+## Timed pause and App Exceptions
+
+Choose the pause mechanism that fits the situation:
+
+| Scenario | Action | Resumes when |
+| --- | --- | --- |
+| Skip a single scroll gesture | Hold the configured **Bypass Switching** key while scrolling | Immediately upon releasing the key |
+| Meetings or screen sharing | Right-click menu bar icon → **Pause for** → 5 / 15 / 30 / 60 min | Automatically when the timer expires, or via **Resume Now** |
+| Remote desktops, presentations, or games | Bring app to front, right-click menu bar icon → **Add … to exceptions** | Automatically when switching away from that app |
+| Stop using for an extended period | Choose **Pause TopSwitch** in the menu bar or turn off the switch in **General** | Manually re-enabled (persists across relaunch) |
+
+In **Settings → App Exceptions**, both modes share one list:
+
+<p align="center">
+  <a href="assets/exceptions-en.png">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/exceptions-en-dark.png">
+      <img src="assets/exceptions-en.png" width="560" alt="TopSwitch App Exceptions settings">
+    </picture>
+  </a>
+</p>
+
+| Scope mode | Listed apps | Unlisted apps |
+| --- | --- | --- |
+| **Disable in listed apps (default)** | Switching paused | Switching active |
+| **Only use in listed apps** | Switching active | Switching paused (empty list pauses everywhere) |
+
+Add recent apps, drag one or more `.app` bundles onto the list, or press `⌘N` (**Add App…**) to pick from disk; click the minus button to remove. When more than 5 apps are listed, search by name or bundle identifier. TopSwitch matches by bundle identifier.
+
+> [!NOTE]
+> Timed pauses and App Exceptions apply concurrently: if the frontmost app is excluded, ending a timed pause still keeps switching paused while that app remains active.
+
+---
+
+## Troubleshooting and feedback
+
+For Space switching diagnostics, system shortcuts, Mos / LinearMouse compatibility, or Login Items, see the [FAQ & Troubleshooting](FAQ.md).
+
+Open [**Settings → About**](assets/about-en.png) (or right-click the menu bar icon → **About TopSwitch**) or use GitHub directly (issues are public; redact personal details):
 
 - [Ask a question](https://github.com/Gotit-zhx/top-switch/issues/new?template=question.yml) · [Suggest a feature](https://github.com/Gotit-zhx/top-switch/issues/new?template=feature_request.yml) · [Report a bug](https://github.com/Gotit-zhx/top-switch/issues/new?template=bug_report.yml) · [Browse issues](https://github.com/Gotit-zhx/top-switch/issues)
 
 ---
 
-**Companion app**: [**DockFlip**](https://github.com/Gotit-zhx/dock-flip) lets you click the active app’s Dock icon to hide, minimize, or cycle windows and right-click Mission Control previews to close. Both work independently. [Download DockFlip](https://github.com/Gotit-zhx/dock-flip/releases/latest) · [Docs Index](README.md) · [@Gotit-zhx](https://github.com/Gotit-zhx) · [MIT License](../LICENSE)
+**Companion app**: [**DockFlip**](https://github.com/Gotit-zhx/dock-flip) clicks active Dock icons to hide, minimize, or cycle windows and right-clicks Mission Control previews to close them. [Download DockFlip](https://github.com/Gotit-zhx/dock-flip/releases/latest) · [Docs Index](README.md) · [@Gotit-zhx](https://github.com/Gotit-zhx) · [MIT License](../LICENSE)
