@@ -1,14 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: "📖 User Guide & FAQ (English)"
+  - name: Documentation
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md
-    about: Setup, permissions, sensitivity tuning, diagnostics, and troubleshooting
-  - name: "📖 使用指南与常见问题（简体中文）"
+    about: User guide, sensitivity tuning, diagnostics, and FAQ (English).
+  - name: 文档与常见问题（简体中文）
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/GUIDE.md
-    about: 安装、辅助功能权限、灵敏度调节、切换检查与排查
-  - name: "🔒 Security & Privacy"
+    about: 安装、权限设置、使用指南与常见排查说明。
+  - name: Security & privacy
     url: https://github.com/Gotit-zhx/top-switch/blob/main/docs/SECURITY.md
-    about: Event scope and private vulnerability reporting (do not open public security issues)
-  - name: "✨ Companion App · DockFlip"
+    about: Event scope and private vulnerability reporting.
+  - name: DockFlip
     url: https://github.com/Gotit-zhx/dock-flip
-    about: Issues about Dock click toggling or Mission Control close belong in DockFlip
+    about: Companion app for Dock click toggling and Mission Control close.

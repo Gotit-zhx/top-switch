@@ -1,78 +1,69 @@
-name: "Bug Report"
-description: "Report missed scrolls, direction issues, crashes, or mouse-tool compatibility bugs (EN / 中文)"
+name: Bug report
+description: Report a problem or unexpected behavior.
 title: "[Bug] "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Write in **English or 简体中文**. Issues are public — redact personal paths, usernames, and private content before posting.
+        English or 简体中文 welcome. Check the [FAQ](https://github.com/Gotit-zhx/top-switch/blob/main/docs/FAQ.md) ([中文](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/FAQ.md)) first, and redact personal paths or private content before posting.
 
   - type: input
-    id: app-version
+    id: version
     attributes:
-      label: "TopSwitch version"
-      description: "Settings → About (e.g. 1.3.5)"
-      placeholder: "1.3.5"
+      label: TopSwitch version
+      description: Found in Settings → About.
+      placeholder: 1.3.5 (DMG / Homebrew)
     validations:
       required: true
 
   - type: input
-    id: macos
+    id: os
     attributes:
-      label: "macOS & chip"
-      placeholder: "e.g. macOS 15.4 · Apple Silicon (M2)"
+      label: macOS & hardware
+      placeholder: macOS 15.4, Apple Silicon (M2)
     validations:
       required: true
 
   - type: dropdown
-    id: install
+    id: input
     attributes:
-      label: "Install method"
+      label: Input device
       options:
-        - "GitHub Releases (.dmg)"
-        - "Homebrew Cask"
-        - "Source build"
-    validations:
-      required: true
-
-  - type: dropdown
-    id: input-device
-    attributes:
-      label: "Input device"
-      options:
-        - "External mouse (stepped wheel)"
-        - "External mouse (smooth scroll / Logitech / Magic Mouse)"
-        - "Trackpad"
-        - "Mouse + Trackpad"
+        - External mouse (stepped wheel)
+        - External mouse (smooth scroll / Logitech / Magic Mouse)
+        - Trackpad
+        - Mouse and trackpad
     validations:
       required: true
 
   - type: textarea
-    id: description
+    id: behavior
     attributes:
-      label: "What happened & steps to reproduce"
-      description: "Describe the bug, expected behavior, and how to reproduce it (include frequency)."
+      label: Current vs. expected behavior
+      description: A concise description of what happened and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps to trigger the issue, and whether it happens consistently.
       placeholder: |
-        **Expected:** ...
-        **Actual:** ...
-        **Steps:**
         1. ...
         2. ...
+        3. ...
     validations:
       required: true
 
   - type: textarea
     id: diagnostics
     attributes:
-      label: "Diagnostics & environment (optional)"
-      description: "Option-click the menu bar icon → Copy Diagnostic Summary. Include Switching Diagnostics, multi-display layout, or scroll tools (Mos, LinearMouse, Logi Options+) if relevant."
-      placeholder: "Paste diagnostic summary, scroll tools, or drag screenshots here..."
-
-  - type: checkboxes
-    id: checks
-    attributes:
-      label: "Checklist"
-      options:
-        - label: "I checked existing issues/FAQ and removed personal info from logs or screenshots."
-          required: true
+      label: Diagnostics & additional context
+      description: |
+        Option-click the menu bar icon and choose **Copy Diagnostic Summary**.
+        Include Switching Diagnostics, multi-display layout, scroll utilities (Mos, LinearMouse, Logi Options+), or drag screenshots here.
+      placeholder: Optional diagnostic summary, scroll tools, screenshots, or screen recording...
+    validations:
+      required: false

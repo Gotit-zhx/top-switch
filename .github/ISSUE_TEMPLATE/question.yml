@@ -1,22 +1,24 @@
-name: "Question"
-description: "Ask about setup, permissions, sensitivity tuning, or mouse tools (EN / 中文)"
+name: Question
+description: Ask about setup, permissions, sensitivity, or mouse-tool compatibility.
 title: "[Question] "
 labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        Write in **English or 简体中文**. Quick answers are often in the [User Guide](https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md) ([中文](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/GUIDE.md)) or [FAQ](https://github.com/Gotit-zhx/top-switch/blob/main/docs/FAQ.md) ([中文](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/FAQ.md)).
+        English or 简体中文 welcome. Quick answers are often in the [User Guide](https://github.com/Gotit-zhx/top-switch/blob/main/docs/GUIDE.md) ([中文](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/GUIDE.md)) or [FAQ](https://github.com/Gotit-zhx/top-switch/blob/main/docs/FAQ.md) ([中文](https://github.com/Gotit-zhx/top-switch/blob/main/docs/zh-Hans/FAQ.md)).
 
   - type: textarea
     id: question
     attributes:
-      label: "Question"
+      label: Question
     validations:
       required: true
 
   - type: textarea
     id: context
     attributes:
-      label: "Context (optional)"
-      description: "TopSwitch/macOS version, mouse/trackpad setup, and anything you already tried."
+      label: Context
+      description: TopSwitch/macOS version, input device, and anything you have already tried.
+    validations:
+      required: false
