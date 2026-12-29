@@ -57,16 +57,17 @@ python3 scripts/build_site.py --out _site --sync-root --check
 
 ---
 
-## 3. 同级 GEO & SEO 统一优化目录索引（Local Workspace Hub）
+## 3. 同级产品线总控与 GEO/SEO 中枢索引（Local Workspace Hub）
 
-与本仓库同级的跨项目优化中枢位于本地工作区 `../macos-plugins-geo-seo/`（可在多根工作区 `../macos-plugins.code-workspace` 中与 `dock-flip`、`top-switch` 一同打开）：
+与本仓库同级的跨项目总控与优化中枢位于本地工作区 `../macos-plugins-hub/`（可在多根工作区 `../macos-plugins.code-workspace` 中与 `dock-flip`、`top-switch` 一同打开）：
 
 | 目标内容 | 本地相对路径（相对于 `top-switch/` 根目录） |
 | --- | --- |
-| 优化中枢总索引与多项目注册表 | `../macos-plugins-geo-seo/README.md` · `../macos-plugins-geo-seo/projects.json` |
-| **TopSwitch 深度 GEO/SEO 策略档案**（关键词簇、实测事实库、站外文案） | `../macos-plugins-geo-seo/projects/top-switch.md` |
-| 全局现状看板、站外分发台账与 AI 引用监测 Prompt | `../macos-plugins-geo-seo/STATUS.md` |
-| 发版与功能升级维护手册（SOP） | `../macos-plugins-geo-seo/MAINTENANCE.md` |
-| GEO & SEO 头部方法论参考 | `../macos-plugins-geo-seo/METHODOLOGY.md` |
-| 一键跨项目漂移巡检与同步脚本 | `python3 ../macos-plugins-geo-seo/scripts/audit_all.py --project top-switch --sync --live` |
+| 总控索引与多项目注册表（SSOT） | `../macos-plugins-hub/README.md` · `../macos-plugins-hub/projects.json` |
+| 一键工作区拉取与状态脚本 | `../macos-plugins-hub/scripts/bootstrap.sh` |
+| **TopSwitch 深度 GEO/SEO 策略档案**（关键词簇、实测事实库、站外文案） | `../macos-plugins-hub/geo-seo/projects/top-switch.md` |
+| 全局现状看板、站外分发台账与 AI 引用监测 Prompt | `../macos-plugins-hub/geo-seo/STATUS.md` |
+| 发版与功能升级维护手册（SOP） | `../macos-plugins-hub/geo-seo/MAINTENANCE.md` |
+| GEO & SEO 头部方法论参考 | `../macos-plugins-hub/geo-seo/METHODOLOGY.md` |
+| 一键跨项目漂移巡检与同步脚本 | `python3 ../macos-plugins-hub/scripts/audit_all.py --project top-switch --sync --live` |
 | 姊妹项目 DockFlip 仓库与索引 | `../dock-flip/docs/GEO_SEO.md` |
