@@ -17,7 +17,7 @@ permissions:
 jobs:
   release:
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       TOPSWITCH_REQUIRE_GLASS: "1"
 
