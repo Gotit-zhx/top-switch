@@ -9,47 +9,56 @@ import os
 private enum ThreadAllocProfiler {
     typealias MallocLoggerFn = @convention(c) (UInt32, UInt, UInt, UInt, UInt, UInt32) -> Void
 
-    struct State {
+    private struct State {
         var active: Int32 = 0
         var count: Int64 = 0
-        var targetThread: pthread_t?
+        var targetThreadBits: UInt = 0
         var prev: MallocLoggerFn?
     }
 
+    private struct StateStorage: @unchecked Sendable {
+        let ptr: UnsafeMutablePointer<State>
+    }
+
     private static let lock = OSAllocatedUnfairLock()
-    nonisolated(unsafe) private static var state = State()
+    // Immutable raw-pointer storage avoids Swift debug exclusivity checks (`swift_beginAccess`)
+    // inside the process-wide `malloc_logger` hook when other test threads allocate concurrently.
+    private static let storage: StateStorage = {
+        let ptr = UnsafeMutablePointer<State>.allocate(capacity: 1)
+        ptr.initialize(to: State())
+        return StateStorage(ptr: ptr)
+    }()
 
     private static let logger: MallocLoggerFn = { typeFlags, a1, a2, a3, res, frames in
-        if let prev = state.prev { prev(typeFlags, a1, a2, a3, res, frames) }
-        if state.active != 0 && (typeFlags & 2) != 0,
-            let target = state.targetThread,
-            pthread_equal(pthread_self(), target) != 0
+        let state = storage.ptr
+        if let prev = state.pointee.prev { prev(typeFlags, a1, a2, a3, res, frames) }
+        if state.pointee.active != 0 && (typeFlags & 2) != 0,
+            UInt(bitPattern: pthread_self()) == state.pointee.targetThreadBits
         {
-            state.count &+= 1
+            state.pointee.count &+= 1
         }
     }
 
     static func countAllocations(_ body: () -> Void) -> UInt64? {
         guard let sym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "malloc_logger") else { return nil }
         let loggerPtr = sym.assumingMemoryBound(to: MallocLoggerFn?.self)
+        let state = storage.ptr
         lock.lock()
         defer { lock.unlock() }
-        state.targetThread = pthread_self()
-        state.count = 0
-        state.prev = loggerPtr.pointee
+        state.pointee.targetThreadBits = UInt(bitPattern: pthread_self())
+        state.pointee.count = 0
+        let previous = loggerPtr.pointee
+        state.pointee.prev = previous
         OSMemoryBarrier()
-        state.active = 1
+        state.pointee.active = 1
         OSMemoryBarrier()
         loggerPtr.pointee = logger
         body()
-        state.active = 0
+        state.pointee.active = 0
         OSMemoryBarrier()
-        loggerPtr.pointee = state.prev
+        loggerPtr.pointee = previous
         OSMemoryBarrier()
-        let total = UInt64(max(0, state.count))
-        state.prev = nil
-        state.targetThread = nil
-        return total
+        return UInt64(max(0, state.pointee.count))
     }
 }
 
