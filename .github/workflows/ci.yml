@@ -11,8 +11,11 @@ on:
       - "llms*.txt"
       - "CITATION.cff"
       - "LICENSE"
+      - "scripts/build_site.py"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE.md"
+      - ".github/workflows/pages.yml"
+      - ".github/dependabot.yml"
   pull_request:
     branches: [ main ]
     paths-ignore:
@@ -23,29 +26,44 @@ on:
       - "llms*.txt"
       - "CITATION.cff"
       - "LICENSE"
+      - "scripts/build_site.py"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE.md"
+      - ".github/workflows/pages.yml"
+      - ".github/dependabot.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint-and-test:
-    runs-on: macos-26
-    timeout-minutes: 20
+    runs-on: macos-15-intel
+    timeout-minutes: 30
     env:
       TOPSWITCH_REQUIRE_GLASS: "1"
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check toolchain, static hot-path boundaries, and code formatting
+      - name: Select latest Xcode 26+
         run: |
+          XCODE_APP="$(find /Applications -maxdepth 1 -name 'Xcode_2[6-9]*.app' | sort -V | tail -n 1)"
+          if [[ -z "$XCODE_APP" ]]; then
+            echo "No Xcode 26+ installation found under /Applications" >&2
+            ls -d /Applications/Xcode*.app >&2 || true
+            exit 1
+          fi
+          XCODE_APP="$(cd "$XCODE_APP" && pwd -P)"
+          sudo xcode-select --switch "$XCODE_APP/Contents/Developer"
           xcodebuild -version
           xcrun --sdk macosx --show-sdk-version
+
+      - name: Check static hot-path boundaries and code formatting
+        run: |
           make lint-hot-path
           make lint
 
