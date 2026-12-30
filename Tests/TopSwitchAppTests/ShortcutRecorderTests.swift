@@ -109,7 +109,10 @@ extension TopSwitchAppSuite {
                     && settings.spaceSwitchModifier.isEmpty)
 
             recorder.activeTarget = .spaceSwitchModifier
-            for flags: NSEvent.ModifierFlags in [.control, [.control, .shift], .shift, [.shift, .option], .option, []] {
+            let modifierSequence: [NSEvent.ModifierFlags] = [
+                .control, [.control, .shift], .shift, [.shift, .option], .option, []
+            ]
+            for flags in modifierSequence {
                 _ = recorder.replayLocalKey(56, flags: flags, type: .flagsChanged)
             }
             #expect(settings.spaceSwitchModifier == [.shift, .option])
