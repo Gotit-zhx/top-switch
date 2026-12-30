@@ -184,7 +184,7 @@ private struct FormContentMeasureModifier: ViewModifier {
 /// 引用桥接器，避免 `NSHostingController.rootView` 重置或 SwiftUI 闭包 diff 吞掉高度汇报回调。
 @MainActor
 final class SettingsHeightObserver {
-    var onContentHeightChanged: ((CGFloat) -> Void)?
+    var onContentHeightChanged: ((CGFloat, SettingsTab) -> Void)?
 }
 
 /// AppKit hosts the pane selector and title. Forms inherit the window's appearance.
@@ -215,6 +215,7 @@ struct SettingsWindowView: View {
     }
 
     var body: some View {
+        let activeTab = navigation.selectedTab
         Form {
             activePane
                 .modifier(FormContentMeasureModifier(coordinateSpaceName: Self.formSpace))
@@ -225,10 +226,10 @@ struct SettingsWindowView: View {
             guard let bounds, bounds.span > 1 else { return }
             let measured = ceil(bounds.span + Self.groupedFormVerticalChrome)
             if measured.isFinite && measured > 1 {
-                heightObserver?.onContentHeightChanged?(measured)
+                heightObserver?.onContentHeightChanged?(measured, activeTab)
             }
         }
-        .id(navigation.selectedTab)
+        .id(activeTab)
         .id(settings.appLanguage)
         .onDisappear {
             appState.shortcutRecorder.stopRecording()

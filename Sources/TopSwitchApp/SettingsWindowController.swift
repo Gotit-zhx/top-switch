@@ -39,8 +39,8 @@ final class SettingsWindow: NSWindow, NSToolbarDelegate {
         isReleasedWhenClosed = false
         titlebarSeparatorStyle = .automatic
         isMovableByWindowBackground = false
-        heightObserver.onContentHeightChanged = { [weak self] height in
-            self?.handleReportedHeight(height)
+        heightObserver.onContentHeightChanged = { [weak self] height, tab in
+            self?.handleReportedHeight(height, from: tab)
         }
         contentViewController = hostingController
 
@@ -109,7 +109,9 @@ final class SettingsWindow: NSWindow, NSToolbarDelegate {
     }
 
     /// 供单元测试直接注入 SwiftUI PreferenceKey 汇报的测量高度
-    func handleReportedHeight(_ height: CGFloat) {
+    func handleReportedHeight(_ height: CGFloat, from tab: SettingsTab? = nil) {
+        // 离场页签的异步 onPreferenceChange 可能在切页后才到达（macOS 15 复现过）
+        if let tab, tab != appState.navigation.selectedTab { return }
         guard height.isFinite, height > 1 else { return }
         hasReportedPreferenceHeight = true
         lastMeasuredHeight = ceil(height)

@@ -302,6 +302,7 @@ extension TopSwitchAppSuite {
             window.fitContentNow()
             window.setContentSize(NSSize(width: 620, height: 300))
             window.handleLiveResizeEnded()
+            window.handleReportedHeight(188, from: .general)
             window.handleReportedHeight(400)
             window.fitContentNow()
             #expect(abs(window.contentRect(forFrameRect: window.frame).height - 300) <= 1.0)
@@ -374,8 +375,22 @@ extension TopSwitchAppSuite {
                 let window = controller.settingsWindow
                 window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 defer { controller.closeAndRelease() }
-                RunLoop.main.run(until: Date().addingTimeInterval(0.10))
-                window.fitContentNow()
+                var previous = window.frame
+                var stable = 0
+                for _ in 0..<10 {
+                    window.layoutIfNeeded()
+                    window.contentView?.layoutSubtreeIfNeeded()
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.06))
+                    window.fitContentNow()
+                    let current = window.frame
+                    if abs(current.width - previous.width) < 0.5 && abs(current.height - previous.height) < 0.5 {
+                        stable += 1
+                        if stable >= 2 { break }
+                    } else {
+                        stable = 0
+                        previous = current
+                    }
+                }
                 let host = try #require(window.contentView)
                 try saveIfRequested(host.superview ?? host, name)
                 if let scroll = formScroller(host), let document = scroll.documentView {
