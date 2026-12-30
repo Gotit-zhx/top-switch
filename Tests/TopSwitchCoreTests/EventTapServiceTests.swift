@@ -522,42 +522,60 @@ struct EventTapServiceTests {
     @Test("Modifierless idle auto-commit, click deferral, and teardown cleanup (E13-E19)")
     @MainActor
     func idleAutoCommitAndClickDeferral() {
-        let idle = EventTapReplay(direct: true)
-        let more = EventTapReplay(direct: true)
+        // Immediate cancel, pause, and teardown paths (isolated from wall-clock auto-commit budgets)
         let escape = EventTapReplay(direct: true)
-        let small = EventTapReplay(direct: true)
-        let pause = EventTapReplay(direct: true)
-        let teardown = EventTapReplay(direct: true)
-
-        for r in [idle, more, escape, pause, teardown] { r.scroll() }
-        small.scroll(phase: .began)
+        escape.scroll()
         escape.interact(.keyDown, code: 53)
+        #expect(escape.trace == ["prev", "cancel"])
+
+        let pause = EventTapReplay(direct: true)
+        pause.scroll()
         _ = pause.trace
         pause.settings.isEnabled = false
         pause.tap.setPaused(true)
+        #expect(pause.trace == ["prev", "reset"] && !pause.tap.isAppSwitchSessionActive)
+
+        let teardown = EventTapReplay(direct: true)
+        teardown.scroll()
         _ = teardown.trace
         teardown.tap.runtime.teardownTaps(on: CFRunLoopGetCurrent())
-
-        for _ in 0..<5 {
-            Thread.sleep(forTimeInterval: 0.10)
-            small.scroll(delta: 1, phase: .changed)
-        }
-        #expect(idle.trace == ["prev"])
-        more.scroll()
-        for _ in 0..<5 {
-            Thread.sleep(forTimeInterval: 0.10)
-            small.scroll(delta: 1, phase: .changed)
-        }
-        #expect(more.trace == ["prev", "prev"])
-        #expect(Self.waitFor(1.5) { idle.trace == ["prev", "commit"] })
-        #expect(escape.trace == ["prev", "cancel"])
-        #expect(small.trace == ["prev"])
-        #expect(pause.trace == ["prev", "reset"] && !pause.tap.isAppSwitchSessionActive)
         #expect(!teardown.tap.isAppSwitchSessionActive)
         #expect(teardown.tap.inputState.withLock { $0.session.idleCommitWorkItem == nil })
         #expect(teardown.trace == ["prev", "cancel"] || teardown.trace == ["prev", "reset"])
 
-        #expect(Self.waitFor(1.5) { more.trace == ["prev", "prev", "commit"] })
+        // E13 & E15: idle auto-commits after 0.85s while periodic tiny frames keep small alive past idle's commit
+        let idle = EventTapReplay(direct: true)
+        let small = EventTapReplay(direct: true)
+        idle.scroll()
+        small.scroll(phase: .began)
+        #expect(idle.trace == ["prev"])
+        var lastPulse = Date()
+        var pulseIndex = 0
+        let idleCommitted = Self.waitFor(2.5) {
+            let now = Date()
+            if now.timeIntervalSince(lastPulse) >= 0.15 {
+                lastPulse = now
+                pulseIndex += 1
+                small.scroll(delta: pulseIndex.isMultiple(of: 2) ? -1 : 1, phase: .changed)
+            }
+            return idle.trace == ["prev", "commit"]
+        }
+        #expect(idleCommitted)
+        #expect(small.trace == ["prev"])
+        small.interact(.keyDown, code: 53)
+
+        // E14: an additional scroll extends idleCommitDeadline and commits after the extended deadline
+        let more = EventTapReplay(direct: true)
+        more.settings.wheelCooldownSeconds = RecognizerConfig.wheelCooldownRange.lowerBound
+        more.scroll()
+        let firstDeadline = more.tap.inputState.withLock { $0.session.idleCommitDeadline }
+        Thread.sleep(forTimeInterval: 0.15)
+        #expect(more.trace == ["prev"])
+        more.scroll()
+        let extendedDeadline = more.tap.inputState.withLock { $0.session.idleCommitDeadline }
+        #expect(extendedDeadline > firstDeadline)
+        #expect(more.trace == ["prev", "prev"])
+        #expect(Self.waitFor(2.5) { more.trace == ["prev", "prev", "commit"] })
 
         // E17: rapid restart after click flushes pending click commit first
         let rapid = EventTapReplay(direct: true)
