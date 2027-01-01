@@ -138,14 +138,31 @@ jobs:
 
       - name: Sync Cask to Gotit-zhx/homebrew-tap
         env:
+          TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
-          if [[ -z "$TAP_TOKEN" ]]; then
-            echo "HOMEBREW_TAP_TOKEN not set; Gotit-zhx/homebrew-tap will sync automatically via sync-casks.yml."
+          TAP_DIR="${RUNNER_TEMP}/homebrew-tap"
+          KEY_PATH="${RUNNER_TEMP}/homebrew-tap-deploy-key"
+          KNOWN_HOSTS="${RUNNER_TEMP}/homebrew-tap-known-hosts"
+          cleanup() {
+            rm -f "$KEY_PATH" "$KNOWN_HOSTS"
+            rm -rf "$TAP_DIR"
+          }
+          trap cleanup EXIT
+
+          if [[ -n "$TAP_DEPLOY_KEY" ]]; then
+            printf '%s\n' "$TAP_DEPLOY_KEY" > "$KEY_PATH"
+            chmod 600 "$KEY_PATH"
+            printf '%s\n' "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$KNOWN_HOSTS"
+            export GIT_SSH_COMMAND="ssh -i \"${KEY_PATH}\" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=\"${KNOWN_HOSTS}\""
+            git clone --depth 1 "git@github.com:Gotit-zhx/homebrew-tap.git" "$TAP_DIR"
+          elif [[ -n "$TAP_TOKEN" ]]; then
+            git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/Gotit-zhx/homebrew-tap.git" "$TAP_DIR"
+          else
+            echo "Neither HOMEBREW_TAP_DEPLOY_KEY nor HOMEBREW_TAP_TOKEN is set; Gotit-zhx/homebrew-tap will sync via sync-casks.yml."
             exit 0
           fi
-          TAP_DIR="${RUNNER_TEMP}/homebrew-tap"
-          git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/Gotit-zhx/homebrew-tap.git" "$TAP_DIR"
+
           cp Casks/topswitch.rb "${TAP_DIR}/Casks/topswitch.rb"
           cd "$TAP_DIR"
           if ! git diff --quiet Casks/topswitch.rb; then
